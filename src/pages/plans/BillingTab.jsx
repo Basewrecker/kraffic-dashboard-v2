@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowRight, Download, Loader2 } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import Modal from '../../components/ui/Modal'
 import ConfirmPopover from '../../components/prompts/ConfirmPopover'
 import { PlatformIcon } from '../../components/dashboard/icons'
@@ -11,26 +11,30 @@ import UsageRing from '../../plan/UsageRing'
 import RollNumber from '../../plan/RollNumber'
 import CardArt from '../../billing/CardArt'
 import { reducedMotion } from '../../lib/motionTokens'
-import { TODAY, addMonths, daysUntil, fullDate, money, monthName, period, shortDate } from '../../billing/format.js'
+import { TODAY, addMonths, daysUntil, fullDate, money, monthName, shortDate } from '../../billing/format.js'
 import { WORKSPACE, priceOf, whyOff } from '../../billing/state.js'
-import { B, Btn, DateTip, InlineError, Pending, PerMonth, Skeleton, StatusPill, SubStatus, TextLink } from '../../billing/ui.jsx'
+import { B, Btn, DateTip, InlineError, Pending, PerMonth, Skeleton, StatusPill, SubStatus, Tabs, TextLink } from '../../billing/ui.jsx'
+import { InvoiceTable, KpiStrip, MonthTable, OverviewLoading, TopicList, UsageHero } from './BillingParts'
 
 // Screen 4. Manage subscription: the "Billing" tab of the Plans page (/plans?tab=billing). Not a page of its own: it
 // exists once the client has a subscription (active, cancelling, past due, ended).
-// Round 2 (owner, 2026-11-28: "much more weight, detail and polish"). At 1440 a 2/3 + 1/3 grid, three rows:
-//   1. the hero (the one big thing: the plan's name in display size, its pill, the price, the one black button and a
-//      countdown ring) · Next payment (the date in display size, the amount, the card, how far through the period)
-//   2. Usage (three meters with a 3-month sparkline each; an upgrade nudge from 80%) · Payment method (the premium card)
-//   3. Spend (the last 6 invoices as bars) above the invoice list · Activity (plan changes, payments, card updates)
-// then a quiet "Cancel plan" row. A scheduled change puts a banner (before → after, the date, Withdraw) above the grid.
-// Ended: the ended hero and "Your data", then spend, invoices and activity. 390: one column, in that order.
-// Entry: heading → hero → details, 60ms apart (.enter); the rings, bars and sparklines fill and the numbers roll once
-// the cards are in. Reduced motion: everything at its final state.
+// Walbox round (owner, 2026-11-28: "the Walbox Subscriptions screen I'm attaching. Apply its structure in our design
+// system"). Its own header: a "Plans / Billing" breadcrumb (the way back to the Plans tab), "Billing" and one line
+// ("Growth · $3,500/mo · renews Dec 27"), the state's buttons on the right; then sub-tabs (?view=):
+//   Overview        the KPI strip (Plan · Prompts used · Next payment, a faint area behind each number), "Your plan in
+//                   use" (the big number, the topic split, the last 6 months against the plan's limit), recent invoices
+//   Usage           the three meters with a 6-month sparkline each, every topic, month by month
+//   Invoices        the spend chart and the full table
+//   Payment method  the card and its states, the next payment, the activity
+// A scheduled change puts its banner above the strip. Ended: Overview (the ended card, "Your data", recent invoices,
+// activity) and Invoices. 390: one column; the strip stacks.
+// Entry: header → blocks, 60ms apart (.enter); bars, areas and the split fill and the numbers roll once the cards are
+// in. Reduced motion: everything at its final state.
 // Who: the owner does everything; a team member reads (and sees "Card on file", no brand or digits, here and in the
 // activity); an admin viewing as a client reads. For both every money action is disabled with its reason in the dark
 // tip. Both can download invoices.
 // Previews: ?show=loading|error (the whole tab) · ?card=loading|error|none|expired|expiring (the card on file, read
-// live each time the tab opens, so it loads and fails on its own) · ?invoices=none|many|error (the list and the spend
+// live each time the tab opens, so it loads and fails on its own) · ?invoices=none|many|error (the table and the spend
 // chart) · ?meters=error · ?activity=error · ?dl=fail · ?save=fail · ?change=pick|<plan> · ?cancel=1 · ?usage=warn|near
 const NOT_NOW = 'Not available right now. Try again later.'
 const MEMBER_OFF = 'Only the account owner can manage billing.'
@@ -91,28 +95,6 @@ function BigDate({ iso, size = 'text-display-sm', muted = false }) {
   )
 }
 
-// ---------------------------------------------------------------- the countdown ring
-// A thin track with an ink arc for the share of the period left; the day count rolls in the middle. Never amber or red
-// (those belong to the usage meters and errors).
-function Countdown({ days, total, words, on, delay }) {
-  const S = 176, W = 8, r = (S - W) / 2, c = 2 * Math.PI * r
-  const pct = Math.max(0, Math.min(1, total ? days / total : 0))
-  return (
-    <div role="img" aria-label={`${days} ${words}`} className="relative grid size-[144px] shrink-0 place-items-center self-center md:size-[176px]">
-      <svg viewBox={`0 0 ${S} ${S}`} aria-hidden className="absolute inset-0 size-full -rotate-90">
-        <circle cx={S / 2} cy={S / 2} r={r} fill="none" stroke="var(--bill-track)" strokeWidth={W} />
-        <circle cx={S / 2} cy={S / 2} r={r} fill="none" stroke="var(--ink)" strokeWidth={W} strokeLinecap="round"
-          strokeDasharray={c} strokeDashoffset={c * (1 - (on ? Math.max(pct, 0.015) : 0))}
-          className="transition-[stroke-dashoffset] duration-[900ms] ease-[var(--motion-ease-out)] motion-reduce:transition-none" style={{ transitionDelay: delay }} />
-      </svg>
-      <span aria-hidden className="relative flex flex-col items-center">
-        <RollNumber value={on ? days : 0} duration={900} className="text-[40px] leading-[40px] font-bold tracking-[-0.04em] text-stone-900 md:text-display-sm" />
-        <span className="mt-1 max-w-[104px] text-center text-[12px] leading-4 text-stone-500 md:text-[13px] md:leading-[18px]">{words}</span>
-      </span>
-    </div>
-  )
-}
-
 // ---------------------------------------------------------------- the hero
 // how the plan's features read on the hero's bottom strip (catalog data, at most three) and since when the client is with us
 function Features({ b, ended = false }) {
@@ -133,71 +115,6 @@ function Features({ b, ended = false }) {
       {[p.refresh, p.call].filter(Boolean).slice(0, 2).map((f) => <li key={f}>{f}</li>)}
       {first && <li className="md:ml-auto">With us since <B>{monthName(first.date)} {first.date.slice(0, 4)}</B></li>}
     </ul>
-  )
-}
-
-function PlanHero({ b, off, dead, saveFailed, on }) {
-  const [confirm, setConfirm] = useState(null)
-  const [opening, setOpening] = useState(null)
-  const paused = b.seller === 'paused'
-  const leave = (kind) => { setOpening(kind); setTimeout(() => navigate(`/plans/pay?kind=${kind}&plan=${b.plan.id}&back=${encodeURIComponent('/plans' + window.location.search)}`), 700) }
-  const p = b.plan
-  const offAll = off ?? (dead ? MEMBER_OFF : null)
-  const changeOff = offAll ?? (paused ? NOT_NOW : b.status === 'pastdue' ? 'Pay the overdue invoice to switch plans.' : null)
-  // the ring: days to renewal (active), days left on the plan (cancelling), days left to pay (past due)
-  const ring = b.status === 'pastdue' ? { days: b.daysLeft, total: 14, words: b.daysLeft === 1 ? 'day left to pay' : 'days left to pay' }
-    : b.status === 'cancelling' ? { days: daysUntil(b.paidThrough), total: daysUntil(b.paidThrough, addMonths(b.paidThrough, -1)), words: 'days left on your plan' }
-      : { days: daysUntil(b.renews), total: daysUntil(b.renews, addMonths(b.renews, -1)), words: daysUntil(b.renews) === 1 ? 'day to renewal' : 'days to renewal' }
-  return (
-    <section aria-labelledby="bill-plan" className={`${hero} flex h-full flex-col`}>
-      <div className="flex flex-1 flex-col gap-6 p-6 md:flex-row md:items-center md:justify-between md:gap-8 md:p-8">
-        <div className="min-w-0 flex-1">
-          <p className={label}>Your plan</p>
-          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
-            <h2 id="bill-plan" className="text-[48px] leading-[48px] font-bold tracking-[-0.04em] text-stone-900 md:text-display">{p.name}</h2>
-            <SubStatus b={b} />
-          </div>
-
-          {b.status === 'pastdue' ? (
-            <>
-              <p className="mt-5 flex items-baseline gap-2 tabular-nums"><span className="text-[28px] leading-8 font-bold tracking-[-0.02em] text-stone-900">{money(b.due.amount)}</span><span className="text-[15px] leading-[22px] text-stone-600">overdue</span></p>
-              <p className="mt-1.5 max-w-[460px] text-[14px] leading-5 text-stone-600 text-pretty">
-                Your {monthName(b.failedOn)} payment didn’t go through. <Pending n="decision 11">Pay by <DateTip iso={b.graceEnd} bold /> to keep your plan.</Pending>
-              </p>
-            </>
-          ) : (
-            <>
-              <Pending as="p" n="decision 6" className="mt-5 flex items-baseline gap-2 tabular-nums">
-                <span className="text-[28px] leading-8 font-bold tracking-[-0.02em] text-stone-900">{money(b.price)}</span><span className="text-[15px] leading-[22px] text-stone-600">per month</span>
-              </Pending>
-              {b.status === 'active' && <p className="mt-1.5 text-[14px] leading-5 text-stone-600 tabular-nums">Renews <DateTip iso={b.renews} bold /> · billed monthly</p>}
-              {b.status === 'cancelling' && <p className="mt-1.5 max-w-[460px] text-[14px] leading-5 text-stone-600 text-pretty">Paid up until <DateTip iso={b.paidThrough} bold />. Your plan won’t renew.</p>}
-            </>
-          )}
-          {paused && <p className="mt-2 max-w-[460px] text-[13px] leading-[18px] text-stone-500 text-pretty">Payments are being reconnected. Your plan and access are not affected.</p>}
-
-          <div className="mt-6 flex flex-wrap items-center gap-2">
-            {b.status === 'pastdue' && (
-              <>
-                <Btn look="ink" size="lg" off={offAll ?? (paused ? NOT_NOW : null)} busy={opening === 'invoice'} onClick={() => leave('invoice')}>Pay {money(b.due.amount)} now</Btn>
-                <Btn look="line" size="lg" off={changeOff} onClick={() => setParams({ change: 'pick' })}>Change plan</Btn>
-              </>
-            )}
-            {b.status === 'cancelling' && <Btn look="ink" size="lg" off={offAll} onClick={(e) => setConfirm(e.currentTarget)}>Resume plan</Btn>}
-            {/* a scheduled change: the banner's Withdraw is the one black button, so Change plan steps down to a line */}
-            {b.status === 'active' && <Btn look={b.scheduled ? 'line' : 'ink'} size="lg" off={changeOff} onClick={() => setParams({ change: b.scheduled?.plan.id ?? 'pick' })}>Change plan</Btn>}
-            {b.status !== 'pastdue' && <Btn look="quiet" size="lg" onClick={() => setParams({ tab: 'plans' })}>Compare plans</Btn>}
-          </div>
-          {saveFailed && <InlineError className="mt-4" onRetry={() => setParams({ save: null })}>Couldn’t save that change. Nothing was changed.</InlineError>}
-        </div>
-        <Countdown {...ring} on={on} delay={after(1)} />
-      </div>
-      <Features b={b} />
-      {confirm && (
-        <ConfirmPopover anchor={confirm} title={`Resume ${p.name}?`} body={`It renews ${shortDate(b.paidThrough)} at ${money(b.price)} per month.`} confirmLabel="Resume plan" cancelLabel="Not now"
-          onConfirm={() => { setConfirm(null); setParams({ sub: 'active', msg: 'resumed' }) }} onCancel={() => setConfirm(null)} />
-      )}
-    </section>
   )
 }
 
@@ -444,24 +361,25 @@ function Meter({ m, i, on }) {
 }
 // the next plan up in the same group, with a price (never Enterprise's "Talk to us")
 const nextUp = (plan) => { const g = PLANS.filter((p) => p.group === plan.group); const i = g.findIndex((p) => p.id === plan.id); return g.slice(i + 1).find((p) => priceOf(p.id) != null && !p.custom) ?? null }
-function Nudge({ b, m, off }) {
+// plain: inside another card (the Overview's "Your plan in use"): no border or fill of its own
+function Nudge({ b, m, off, plain = false }) {
   const up = nextUp(b.plan)
   const [busy, setBusy] = useState(false)
   if (!up) return null
   const key = m.key
   const go = () => { setBusy(true); setTimeout(() => navigate(`/plans/checkout?billing=live&sub=active&plan=${up.id}&from=${b.plan.id}`), 300) }
   return (
-    <div className="lift mt-3 flex flex-col gap-3 rounded-xl border border-line bg-[var(--color-surface-raised)] p-4 sm:flex-row sm:items-center sm:justify-between md:px-5" data-nudge>
+    <div className={`flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between ${plain ? '' : 'lift mt-3 rounded-xl border border-line bg-[var(--color-surface-raised)] p-4 md:px-5'}`} data-nudge>
       <div className="min-w-0 text-pretty">
-        <p className="text-[15px] leading-[22px] text-stone-900">You’re at <B>{Math.min(m.used, m.limit)} of {m.limit}</B> {m.name.toLowerCase()}. {up.name} gives you <B>{up[key]}</B>.</p>
+        <p className="flex items-center gap-2 text-[15px] leading-[22px] text-stone-900"><span aria-hidden className={`size-2 shrink-0 rounded-full ${ringTone(m.used / m.limit) === 'full' ? 'bg-[var(--ring-full)]' : 'bg-[var(--ring-warn)]'}`} /><span>You’re at <B>{Math.min(m.used, m.limit)} of {m.limit}</B> {m.name.toLowerCase()}. {up.name} gives you <B>{up[key]}</B>.</span></p>
         <p className="mt-0.5 text-[13px] leading-[18px] text-stone-500 tabular-nums">{up.name} is <B className="!font-semibold !text-stone-700">{money(priceOf(up.id))}</B> per month, with {up.prompts} prompts, {up.competitors} competitors and {up.logins} logins.</p>
       </div>
       <Btn look="line" off={off} busy={busy} onClick={go} className="shrink-0">Upgrade to {up.name}</Btn>
     </div>
   )
 }
-function Usage({ b, on, off }) {
-  const params = useParams()
+// the three meters, and the fullest one when it's past 80% while the plan is active with nothing scheduled (the nudge)
+function metersOf(b) {
   const u = promptUsage()
   const usage = b.usage ?? {}
   const hist = b.usageHistory ?? []
@@ -471,15 +389,18 @@ function Usage({ b, on, off }) {
     { key: 'competitors', name: 'Competitors', used: usage.competitors ?? 0, limit: b.plan.competitors, points: pts('competitors', usage.competitors ?? 0), href: '/brands', where: 'Brand Setup' },
     { key: 'logins', name: 'Logins', used: usage.logins ?? 0, limit: b.plan.logins, points: pts('logins', usage.logins ?? 0), href: '/team', where: 'Team' },
   ]
-  // the nudge: the fullest meter from 80%, only while the plan is active with nothing scheduled
   const top = [...meters].sort((a, z) => z.used / z.limit - a.used / a.limit)[0]
-  const nudge = b.status === 'active' && !b.scheduled && top.used / top.limit >= 0.8
+  return { meters, top, nudge: b.status === 'active' && !b.scheduled && top.used / top.limit >= 0.8 }
+}
+function Usage({ b, on, off }) {
+  const params = useParams()
+  const { meters, top, nudge } = metersOf(b)
   const err = params.get('meters') === 'error'
   return (
     <section aria-labelledby="bill-usage" className={`${card} h-full`}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <h2 id="bill-usage" className={title}>Usage</h2>
-        <p className="text-[13px] leading-[18px] text-stone-500">Prompts are counted across all your brands</p>
+        <h2 id="bill-usage" className={title}>Your limits</h2>
+        <p className="text-[13px] leading-[18px] text-stone-500">The last 6 months · prompts are counted across all your brands</p>
       </div>
       {err ? <InlineError className="mt-4" onRetry={() => setParams({ meters: null })}>Usage couldn’t be loaded.</InlineError> : (
         <>
@@ -509,7 +430,7 @@ function SpendChart({ invoices, on }) {
         </div>
         {paid.length > 0 && <p className="text-[13px] leading-[18px] text-stone-600 tabular-nums">Since {monthName(from).slice(0, 3)} {from.slice(0, 4)} · <B>{money(Math.round(total / paid.length))}</B> a month on average</p>}
       </div>
-      <ol className="mt-5 grid h-[148px] items-end gap-3" style={{ gridTemplateColumns: `repeat(${six.length}, minmax(0, 1fr))` }} aria-label="Spend by invoice">
+      <ol className="mt-5 grid h-[176px] items-end gap-3" style={{ gridTemplateColumns: `repeat(${six.length}, minmax(0, 1fr))` }} aria-label="Spend by invoice">
         {six.map((inv, i) => {
           const newest = i === six.length - 1
           const hollow = inv.status !== 'Paid'
@@ -530,88 +451,6 @@ function SpendChart({ invoices, on }) {
         })}
       </ol>
     </div>
-  )
-}
-
-// invoice statuses are neutral pills; only "Overdue" has the red dot ("Paid" is drawn neutral: an open question)
-const InvoiceStatus = ({ s }) => <StatusPill tone={s === 'Overdue' ? 'overdue' : 'neutral'}>{s}</StatusPill>
-function DownloadBtn({ inv, onFail }) {
-  const [busy, setBusy] = useState(false)
-  const fail = new URLSearchParams(window.location.search).get('dl') === 'fail'
-  // shown on the row's hover and keyboard focus, always on touch screens; stays while it works
-  return (
-    <button type="button" aria-label={`Download invoice ${inv.number} (PDF)`} disabled={busy}
-      onClick={() => { setBusy(true); setTimeout(() => { setBusy(false); if (fail) onFail() }, 800) }}
-      className={`grid h-8 w-8 shrink-0 place-items-center rounded-md text-stone-600 outline-none transition-[opacity,background-color] duration-150 hover:bg-tint hover:text-stone-900 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-focus group-hover/inv:opacity-100 group-focus-within/inv:opacity-100 touch:opacity-100 ${busy ? 'opacity-100' : 'opacity-40'}`}>
-      {busy ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <Download size={16} aria-hidden />}
-    </button>
-  )
-}
-function InvoiceRow({ inv, b, off, failed, onFail, onRetry, paying, onPay }) {
-  const year = inv.date.slice(0, 4)
-  return (
-    <li className="group/inv -mx-2 rounded-lg px-2 py-3 transition-colors duration-150 hover:bg-[var(--color-nav-hover)]">
-      <div className="flex items-center gap-3">
-        <div className="min-w-0 flex-1">
-          <p className="text-[14px] leading-5 font-semibold text-stone-900">{monthName(inv.date)} {year}</p>
-          <p className="mt-0.5 text-[13px] leading-[18px] text-stone-500 tabular-nums">{period(inv.from, inv.to)}<span className="max-sm:block"><span className="max-sm:hidden"> · </span>{inv.number}</span></p>
-        </div>
-        <span className="flex shrink-0 flex-col items-end gap-1 sm:flex-row sm:items-center sm:gap-0">
-          <span className="text-right text-[14px] leading-5 font-bold text-stone-900 tabular-nums">{money(inv.amount)}</span>
-          <span className="flex justify-end sm:w-[100px]"><InvoiceStatus s={inv.status} /></span>
-        </span>
-        <span className="flex min-w-8 justify-end sm:w-14">
-          {inv.status === 'Overdue'
-            ? <Btn look="line" size="sm" off={off} disabled={b.seller === 'paused'} busy={paying} busyLabel="…" onClick={onPay}>Pay</Btn>
-            : <DownloadBtn inv={inv} onFail={onFail} />}
-        </span>
-      </div>
-      {failed && <InlineError className="mt-1.5" onRetry={onRetry}>Couldn’t download the invoice.</InlineError>}
-    </li>
-  )
-}
-function SpendAndInvoices({ b, off, on }) {
-  const params = useParams()
-  const [all, setAll] = useState(false)
-  const [failedRow, setFailedRow] = useState(params.get('dl') === 'fail' ? b.invoices[1]?.number ?? b.invoices[0]?.number : null)
-  const [opening, setOpening] = useState(false)
-  const err = params.get('invoices') === 'error'
-  const pay = () => { setOpening(true); setTimeout(() => navigate(`/plans/pay?kind=invoice&plan=${b.plan.id}&back=${encodeURIComponent('/plans' + window.location.search)}`), 700) }
-  const row = (inv) => (
-    <InvoiceRow key={inv.number} inv={inv} b={b} off={off} failed={failedRow === inv.number} onFail={() => setFailedRow(inv.number)} onRetry={() => setFailedRow(null)} paying={opening} onPay={pay} />
-  )
-  const latest = b.invoices.slice(0, 3)
-  const rest = b.invoices.slice(3)
-  return (
-    <section aria-labelledby="bill-spend" className={`${card} h-full`}>
-      <h2 id="bill-spend" className={title}>Spend</h2>
-      {err ? <InlineError className="mt-4" onRetry={() => setParams({ invoices: null })}>Invoices couldn’t be loaded.</InlineError>
-        : !b.invoices.length ? (
-          <div className="mt-4 flex flex-col items-start gap-1 rounded-xl border border-dashed border-[var(--color-line-strong)] px-5 py-8">
-            <p className="text-[15px] leading-[22px] font-semibold text-stone-900">No invoices yet</p>
-            {b.status !== 'ended' && <p className="text-[13px] leading-[18px] text-stone-500">Your spend and your first invoice show here after your first payment.</p>}
-          </div>
-        ) : (
-          <>
-            <div className="mt-4"><SpendChart invoices={b.invoices} on={on} /></div>
-            <div className="mt-7 flex items-baseline justify-between gap-3 border-t border-[var(--div)] pt-5">
-              <h3 className={title}>Invoices</h3>
-              <span className="text-[13px] leading-[18px] text-stone-500 tabular-nums">{b.invoices.length} in all · PDF</span>
-            </div>
-            <ul className="mt-1 divide-y divide-[var(--div)]">{latest.map(row)}</ul>
-            {rest.length > 0 && (
-              <>
-                {/* the older ones: the standard expand (grid rows 0fr ↔ 1fr, 200ms) */}
-                <div id="bill-invoices-more" inert={all ? undefined : ''}
-                  className={`grid transition-[grid-template-rows] duration-200 ease-[var(--motion-ease-out)] motion-reduce:transition-none ${all ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}>
-                  <ul className="min-h-0 divide-y divide-[var(--div)] overflow-hidden border-t border-[var(--div)]">{rest.map(row)}</ul>
-                </div>
-                <TextLink className="mt-2" aria-expanded={all} aria-controls="bill-invoices-more" onClick={() => setAll((v) => !v)}>{all ? 'Show fewer' : `Show all ${b.invoices.length}`}</TextLink>
-              </>
-            )}
-          </>
-        )}
-    </section>
   )
 }
 
@@ -826,69 +665,174 @@ function CancelPlan({ b }) {
   )
 }
 
-// the loading state: the layout's blocks (hero with its ring, the meters, the card, the bars, the timeline), no words
-function Loading() {
-  const S = Skeleton
+// ---------------------------------------------------------------- Spend (the Invoices tab)
+function SpendCard({ b, on }) {
+  const params = useParams()
+  const err = params.get('invoices') === 'error'
+  if (err || !b.invoices.length) return null // the table below says it once
+  return <section aria-label="Spend" className={card}><SpendChart invoices={b.invoices} on={on} /></section>
+}
+
+// ---------------------------------------------------------------- the header (Walbox: breadcrumb, title, one line, actions)
+// The one line: the plan · the price · what happens next, by state
+function OneLine({ b }) {
+  const price = <Pending n="decision 6"><B className="!font-semibold">{money(b.price)}</B>/mo</Pending>
+  const bits = b.status === 'ended' ? [<>ended <B className="!font-semibold">{shortDate(b.endedOn)}</B></>]
+    : b.status === 'pastdue' ? [price, <span className="inline-flex items-center gap-1.5"><span aria-hidden className="size-1.5 rounded-full bg-negative" />payment overdue</span>]
+      : b.status === 'cancelling' ? [price, <>ends <B className="!font-semibold">{shortDate(b.paidThrough)}</B></>]
+        : b.scheduled ? [price, <Pending n="decision 9">{b.scheduled.plan.name} from <B className="!font-semibold">{shortDate(b.scheduled.starts)}</B></Pending>]
+          : [price, <>renews <B className="!font-semibold">{shortDate(b.renews)}</B></>]
   return (
-    <div aria-busy="true" aria-label="Loading your billing details" className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-      <div className={`${hero} flex items-center justify-between gap-8 p-6 md:p-8`}>
-        <div className="flex flex-1 flex-col gap-3"><S className="h-4 w-20" /><S className="h-14 w-64 max-w-full" /><S className="mt-3 h-8 w-44" /><S className="h-4 w-52" /><div className="mt-4 flex gap-2"><S className="h-10 w-32" /><S className="h-10 w-32" /></div></div>
-        <S className="hidden size-[176px] shrink-0 !rounded-full md:block" />
+    <p className="mt-1.5 flex flex-wrap items-center gap-x-2 text-[14px] leading-5 text-stone-600 tabular-nums lg:text-[15px] lg:leading-[22px]">
+      <span className="font-semibold text-stone-900">{b.plan.name}</span>
+      {bits.map((x, i) => <span key={i} className="contents"><span aria-hidden className="text-stone-400">·</span><span>{x}</span></span>)}
+    </p>
+  )
+}
+
+// The header's buttons, by state. The page's one black button lives here, except when a scheduled change's Withdraw
+// (the banner) or the ended card's Subscribe again holds it.
+function HeaderActions({ b, off, dead }) {
+  const [confirm, setConfirm] = useState(null)
+  const [opening, setOpening] = useState(false)
+  const paused = b.seller === 'paused'
+  const offAll = off ?? (dead ? MEMBER_OFF : null)
+  const changeOff = offAll ?? (paused ? NOT_NOW : b.status === 'pastdue' ? 'Pay the overdue invoice to switch plans.' : null)
+  const leave = () => { setOpening(true); setTimeout(() => navigate(`/plans/pay?kind=invoice&plan=${b.plan.id}&back=${encodeURIComponent('/plans' + window.location.search)}`), 700) }
+  if (b.status === 'ended') return null
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      {b.status === 'active' && !b.scheduled && <Btn look="quiet" size="lg" onClick={() => setParams({ tab: 'plans', view: null })}>Compare plans</Btn>}
+      {b.status === 'cancelling' && <Btn look="quiet" size="lg" onClick={() => setParams({ tab: 'plans', view: null })}>Compare plans</Btn>}
+      {b.status === 'active' && <Btn look={b.scheduled ? 'line' : 'ink'} size="lg" off={changeOff} onClick={() => setParams({ change: b.scheduled?.plan.id ?? 'pick' })}>Change plan</Btn>}
+      {b.status === 'cancelling' && <Btn look="ink" size="lg" off={offAll} onClick={(e) => setConfirm(e.currentTarget)}>Resume plan</Btn>}
+      {b.status === 'pastdue' && (
+        <>
+          <Btn look="line" size="lg" off={changeOff} onClick={() => setParams({ change: 'pick' })}>Change plan</Btn>
+          <Btn look="ink" size="lg" off={offAll ?? (paused ? NOT_NOW : null)} busy={opening} onClick={leave}>Pay {money(b.due.amount)} now</Btn>
+        </>
+      )}
+      {confirm && (
+        <ConfirmPopover anchor={confirm} title={`Resume ${b.plan.name}?`} body={`It renews ${shortDate(b.paidThrough)} at ${money(b.price)} per month.`} confirmLabel="Resume plan" cancelLabel="Not now"
+          onConfirm={() => { setConfirm(null); setParams({ sub: 'active', msg: 'resumed' }) }} onCancel={() => setConfirm(null)} />
+      )}
+    </div>
+  )
+}
+
+// The Plans / Billing switch (owner: keep it reachable): Walbox's breadcrumb pill, "Plans" a link back to the Plans
+// tab. The bell sits across from it.
+function BillingHeader({ b, bell, testMode, off, dead, loading }) {
+  const params = useParams()
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex items-center justify-between gap-4">
+        <nav aria-label="Breadcrumb" className="inline-flex h-8 items-center rounded-lg border border-line bg-surface px-1 text-[13px] leading-[18px]">
+          <button type="button" onClick={() => setParams({ tab: 'plans', view: null, msg: null })} className="rounded-md px-2 py-1 text-stone-500 outline-none transition-colors duration-150 hover:bg-tint hover:text-stone-900 focus-visible:ring-2 focus-visible:ring-focus">Plans</button>
+          <span aria-hidden className="text-stone-400">/</span>
+          <span aria-current="page" className="px-2 font-medium text-stone-900">Billing</span>
+        </nav>
+        {bell}
       </div>
-      <div className={`${card} flex flex-col gap-3`}><S className="h-5 w-28" /><S className="h-14 w-40" /><S className="h-6 w-36" /><S className="mt-5 h-1.5 w-full" /><S className="mt-auto h-4 w-48" /></div>
-      <div className="flex flex-col gap-4">
-        <div className={`${card} flex flex-col gap-4`}><S className="h-5 w-20" /><div className="grid grid-cols-1 gap-3 sm:grid-cols-3">{[0, 1, 2].map((i) => <S key={i} className="h-[214px] !rounded-xl" />)}</div><S className="h-[76px] !rounded-xl" /></div>
-        <div className={`${card} flex flex-col gap-4`}><S className="h-5 w-16" /><S className="h-11 w-40" /><div className="flex h-[140px] items-end gap-3">{[60, 60, 100, 100, 100, 100].map((h, i) => <div key={i} aria-hidden className="flex-1 animate-pulse rounded-t-lg bg-tint motion-reduce:animate-none" style={{ height: `${h}%` }} />)}</div>{[0, 1, 2, 3].map((i) => <S key={i} className="h-11" />)}</div>
-      </div>
-      <div className="flex flex-col gap-4">
-        <div className={`${card} flex flex-col gap-4`}><S className="h-5 w-36" /><div className="flex items-center gap-5"><S className="aspect-[1.586] w-[184px] !rounded-[18px]" /><div className="flex flex-col gap-2"><S className="h-5 w-24" /><S className="h-4 w-28" /></div></div><S className="h-9 w-28" /></div>
-        <div className={`${card} flex flex-1 flex-col gap-5`}><S className="h-5 w-20" />{[0, 1, 2, 3, 4, 5, 6].map((i) => <div key={i} className="flex gap-4"><S className="size-[11px] shrink-0 !rounded-full" /><div className="flex flex-1 flex-col gap-1.5"><S className="h-4 w-3/4" /><S className="h-3.5 w-1/2" /></div></div>)}</div>
+      <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between md:gap-8">
+        <div className="min-w-0">
+          <h1 id="billing-first" tabIndex={-1} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[28px] leading-8 font-semibold tracking-[-0.025em] text-stone-900 outline-none lg:text-headline">
+            Billing
+            {testMode && <span className="tracking-normal"><StatusPill>Test mode</StatusPill></span>}
+          </h1>
+          {loading ? <Skeleton className="mt-2.5 h-5 w-72 max-w-full" /> : <OneLine b={b} />}
+          {b.who === 'viewas' && <p className="mt-1 text-[13px] leading-[18px] text-stone-500">Viewing as a client, so the plan can’t be changed here.</p>}
+          {dead && <p className="mt-1 text-[13px] leading-[18px] text-stone-500">Only the account owner can manage billing. You can read everything here and download invoices.</p>}
+          {params.get('save') === 'fail' && !params.get('change') && <InlineError className="mt-2" onRetry={() => setParams({ save: null })}>Couldn’t save that change. Nothing was changed.</InlineError>}
+        </div>
+        {!loading && <HeaderActions b={b} off={off} dead={dead} />}
       </div>
     </div>
   )
 }
 
-export default function BillingTab({ b }) {
+// ---------------------------------------------------------------- the tab
+// Sub-tabs (?view=): Overview · Usage · Invoices · Payment method. Ended: Overview · Invoices (no usage or card left).
+const VIEWS = [['overview', 'Overview'], ['usage', 'Usage'], ['invoices', 'Invoices'], ['card', 'Payment method']]
+export default function BillingTab({ b, bell = null, testMode = false, notice = null }) {
   const params = useParams()
   const show = params.get('show')
   const off = b.who === 'viewas' ? whyOff(b) : b.who === 'member' ? MEMBER_OFF : null
+  const viewOff = b.who === 'viewas' ? off : null
   const dead = b.who === 'member'
   const c = useCardOnFile(b)
   const on = useFillIn()
-  if (show === 'loading') return <Loading />
-  if (show === 'error') return <section className={card}><InlineError onRetry={() => setParams({ show: null })}>Your billing details couldn’t be loaded.</InlineError></section>
+  const u = promptUsage()
   const ended = b.status === 'ended'
-  const grid = 'grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]'
-  const viewOff = b.who === 'viewas' ? off : null
-  return (
-    <>
-      <h2 id="billing-first" tabIndex={-1} className="sr-only">Billing</h2>
-      {dead && <p {...at(0)} className="enter text-[13px] leading-[18px] text-stone-500">Only the account owner can manage billing. You can read everything here and download invoices.</p>}
-      {b.scheduled && !ended && <div {...at(0)}><ScheduledBanner b={b} off={off} /></div>}
-      {ended ? (
-        <div className={grid}>
+  const views = ended ? VIEWS.filter(([v]) => v === 'overview' || v === 'invoices') : VIEWS
+  const view = views.some(([v]) => v === params.get('view')) ? params.get('view') : 'overview'
+  const usageOff = off ?? (b.seller === 'paused' ? NOT_NOW : null)
+  const { top, nudge } = metersOf(b)
+
+  let body
+  if (show === 'loading') body = view === 'overview' ? <OverviewLoading /> : <div aria-busy="true" aria-label="Loading your billing details" className="flex flex-col gap-4"><Skeleton className="h-[240px] !rounded-2xl" /><Skeleton className="h-[320px] !rounded-2xl" /></div>
+  else if (show === 'error') body = <section className={card}><InlineError onRetry={() => setParams({ show: null })}>Your billing details couldn’t be loaded.</InlineError></section>
+  else if (view === 'usage') {
+    body = (
+      <>
+        <div {...at(1)}><Usage b={b} on={on} off={usageOff} /></div>
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <div {...at(2)}><TopicList u={u} on={on} /></div>
+          <div {...at(3)}><MonthTable b={b} u={u} /></div>
+        </div>
+      </>
+    )
+  } else if (view === 'invoices') {
+    body = (
+      <>
+        <div {...at(1)}><SpendCard b={b} on={on} /></div>
+        <div {...at(2)}><InvoiceTable b={b} off={off} heading="Invoices" /></div>
+      </>
+    )
+  } else if (view === 'card') {
+    body = (
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+        <div className="flex flex-col gap-4">
+          <div {...at(1)}><PaymentMethod b={b} c={c} off={viewOff} /></div>
+          <div {...at(2)}><NextPayment b={b} c={c} on={on} /></div>
+        </div>
+        <div {...at(3)} className="enter flex"><div className="flex-1"><Activity b={b} on={on} /></div></div>
+      </div>
+    )
+  } else if (ended) {
+    body = (
+      <>
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
           <div {...at(1)}><EndedHero b={b} off={off} /></div>
           <div {...at(2)}><YourData b={b} /></div>
-          <div {...at(3)}><SpendAndInvoices b={b} off={off} on={on} /></div>
+        </div>
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+          <div {...at(3)}><InvoiceTable b={b} off={off} heading="Invoices" /></div>
           <div {...at(4)}><Activity b={b} on={on} /></div>
         </div>
-      ) : (
-        // row 1 lines up (hero | Next payment); below, two stacks (Usage over Spend | Payment method over Activity, which
-        // takes the rest of the height). Under lg the stacks dissolve (contents) and the cards take their phone order
-        <div className={grid}>
-          <div {...at(1)}><PlanHero b={b} off={viewOff} dead={dead} saveFailed={params.get('save') === 'fail' && !params.get('change')} on={on} /></div>
-          <div {...at(2)}><NextPayment b={b} c={c} on={on} /></div>
-          <div className="flex flex-col gap-4 max-lg:contents">
-            <div {...at(3)} className="enter order-3"><Usage b={b} on={on} off={off ?? (b.seller === 'paused' ? NOT_NOW : null)} /></div>
-            <div {...at(5)} className="enter order-5"><SpendAndInvoices b={b} off={off} on={on} /></div>
-          </div>
-          <div className="flex flex-col gap-4 max-lg:contents">
-            <div {...at(4)} className="enter order-4"><PaymentMethod b={b} c={c} off={viewOff} /></div>
-            <div {...at(6)} className="enter order-6 flex-1"><Activity b={b} on={on} /></div>
-          </div>
+      </>
+    )
+  } else {
+    body = (
+      <>
+        {b.scheduled && <div {...at(1)}><ScheduledBanner b={b} off={off} /></div>}
+        <div {...at(1)}><KpiStrip b={b} c={c} u={u} on={on} /></div>
+        <div {...at(2)}><UsageHero b={b} u={u} on={on} nudge={nudge ? <Nudge b={b} m={top} off={usageOff} plain /> : null} /></div>
+        <div {...at(3)}><InvoiceTable b={b} off={off} limit={4} /></div>
+        {b.status !== 'cancelling' && <div {...at(4)}><CancelRow b={b} off={off} /></div>}
+      </>
+    )
+  }
+  return (
+    <>
+      <div {...at(0)}><BillingHeader b={b} bell={bell} testMode={testMode} off={viewOff} dead={dead} loading={show === 'loading'} /></div>
+      <div {...at(0)}>
+        <div className="no-scrollbar -mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
+          <Tabs id="bill-view" label="Billing" value={view} onChange={(v) => setParams({ view: v === 'overview' ? null : v, msg: null })} tabs={views} />
         </div>
-      )}
-      {!ended && b.status !== 'cancelling' && <div {...at(7)}><CancelRow b={b} off={off} /></div>}
+      </div>
+      {notice}
+      <div key={view} id="bill-view-panel" role="tabpanel" aria-labelledby={`bill-view-tab-${view}`} className="modal-step flex flex-col gap-4">{body}</div>
       {!ended && b.canAct && <ChangePlan b={b} />}
       {!ended && b.canAct && <CancelPlan b={b} />}
     </>

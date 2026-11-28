@@ -50,13 +50,18 @@ const HISTORY = [invoice(5, '2026-10-27'), invoice(4, '2026-09-27'), invoice(3, 
 const NOW = (status = 'Paid') => invoice(6, TODAY, status)
 const MANY = Array.from({ length: 16 }, (_, i) => invoice(16 - i, addMonths(TODAY, -i)))
 
-// SAMPLE usage over the last 3 months, one entry per month, oldest first (the Billing tab's sparklines). The app must
-// supply each meter's count at the end of each month (prompts across all brands, competitors on the busiest brand,
-// active logins). The current month's prompts are read live (promptUsage()), so the last point always matches the meter.
+// SAMPLE usage over the last 6 months, one entry per month, oldest first (the Billing tab's sparklines and its
+// "Your plan in use" chart). The app must supply each meter's count at the end of each month (prompts across all
+// brands, competitors on the busiest brand, active logins) and the plan the account was on then (its limit is the
+// chart's line). The current month's prompts are read live (promptUsage()), so the last point always matches the
+// meter. Walbox round: Jun–Aug added (the client was on Visibility, 100 prompts, until Aug 27).
 const USAGE_HISTORY = [
-  { month: '2026-09-01', prompts: 118, competitors: 3, logins: 2 },
-  { month: '2026-10-01', prompts: 139, competitors: 3, logins: 2 },
-  { month: '2026-11-01', prompts: 152, competitors: 4, logins: 2 },
+  { month: '2026-06-01', plan: 'visibility', prompts: 64, competitors: 2, logins: 1 },
+  { month: '2026-07-01', plan: 'visibility', prompts: 93, competitors: 3, logins: 2 },
+  { month: '2026-08-01', plan: 'growth', prompts: 108, competitors: 3, logins: 2 },
+  { month: '2026-09-01', plan: 'growth', prompts: 118, competitors: 3, logins: 2 },
+  { month: '2026-10-01', plan: 'growth', prompts: 139, competitors: 3, logins: 2 },
+  { month: '2026-11-01', plan: 'growth', prompts: 152, competitors: 4, logins: 2 },
 ]
 
 // SAMPLE account activity, newest first (the Billing tab's timeline). The app must supply the account's billing events:

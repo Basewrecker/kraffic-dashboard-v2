@@ -1431,6 +1431,7 @@ html[data-theme="dark"] { --bill-bar: #333333; --bill-bar-hover: #5E5E5E; --bill
 .tl-grow { transform-origin: top; animation: tl-grow 700ms var(--motion-ease-out) both; animation-delay: var(--d, 0ms); }
 @media (prefers-reduced-motion: reduce) {
   .bar-rise, .spark-draw, .spark-dot, .tl-grow { animation: none; }
+}
 /* ---------------------------------------------------------------------------
    The checkout, round 2 (pages/plans/Checkout.jsx, pages/plans/checkout/*). Tokens derive from --ink where they can, so
    they follow the theme; the rest have a light and a dark value.
@@ -1489,4 +1490,39 @@ html[data-theme="dark"] {
   .ck-pop, .ck-line-x, .ck-ring-draw { animation: mo-in 200ms linear both; animation-delay: 0ms; }
   .card-caret { animation: none; }
   .moment .mo-disc.ck-late, .moment .mo-check.ck-late { animation-delay: 0ms; }
+}
+
+/* ---------------------------------------------------------------------------
+   Billing, Walbox round (pages/plans/BillingTab.jsx, billing/Overview.jsx; the sidebar plan card): the faint area
+   behind each KPI's number, the topic split's graphite steps (ink first, "Other" lightest; no purple or yellow), the
+   table head's band. Light and dark.
+   --------------------------------------------------------------------------- */
+:root {
+  --bill-area: rgb(23 20 18 / 0.035);
+  --bill-area-line: #D6D3D1;
+  --bill-seg-1: var(--ink); --bill-seg-2: var(--data-c1); --bill-seg-3: var(--data-c2); --bill-seg-4: var(--data-c3); --bill-seg-5: #EDEBE9;
+  --bill-head: #FAFAF9;
+  --bill-limit: #78716C;
+}
+html[data-theme="dark"] {
+  --bill-area: rgb(255 255 255 / 0.03);
+  --bill-area-line: #3A3A3A;
+  --bill-seg-5: #2A2A2A;
+  --bill-head: #161616;
+  --bill-limit: #8A8A8A;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bill-area: rgb(255 255 255 / 0.03);
+  --bill-area-line: #3A3A3A;
+  --bill-seg-5: #2A2A2A;
+  --bill-head: #161616;
+  --bill-limit: #8A8A8A;
+} }
+/* a bar or the topic split filling from the left (transform only), after its card's entry (--d) */
+.bill-fill { transform-origin: left; transition: transform 700ms var(--motion-ease-out); transition-delay: var(--d, 0ms); }
+/* the plan limit's line drawing across the usage chart */
+.bill-limit-draw { animation: spark-wipe 800ms var(--motion-ease-out) both; animation-delay: var(--d, 0ms); }
+@media (prefers-reduced-motion: reduce) {
+  .bill-fill { transition: none; }
+  .bill-limit-draw { animation: none; }
 }

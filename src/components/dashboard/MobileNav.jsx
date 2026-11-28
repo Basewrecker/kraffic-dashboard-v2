@@ -5,7 +5,7 @@ import Logo from '../ui/Logo'
 import SiteLogo from '../ui/SiteLogo'
 import Sheet, { SheetItem } from '../ui/Sheet'
 import ThemeToggle from './ThemeToggle'
-import { HOME, NavLinks, PlanMeterRow, WorkspaceList, WorkspaceSwitcher } from './Sidebar'
+import { HOME, NavLinks, PlanCard, WorkspaceList, WorkspaceSwitcher } from './Sidebar'
 import { account, agencyClients } from '../../data/mock'
 import { useBackClose } from '../../hooks/useOverlay'
 import { useIsCompact } from '../../hooks/useMedia'
@@ -77,8 +77,8 @@ function NavDrawer({ open, onClose, path, nav, plain = false }) {
           <NavLinks path={path} nav={nav} onNavigate={() => { release(); onClose() }} />
         </div>
         <div className="flex shrink-0 flex-col gap-2 px-3 pt-3 pb-[max(12px,env(safe-area-inset-bottom))]">
-          {/* the plan meter row, then Getting started (its list opens above it). Notifications: the top bar's bell */}
-          <PlanMeterRow onNavigate={() => { release(); onClose() }} />
+          {/* the plan card, then Getting started (its list opens above it). Notifications: the top bar's bell */}
+          <PlanCard onNavigate={() => { release(); onClose() }} />
           <GettingStarted inline />
           <ThemeToggle />
           <WorkspaceSwitcher />

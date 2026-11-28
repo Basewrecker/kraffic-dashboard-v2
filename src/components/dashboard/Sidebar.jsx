@@ -10,10 +10,13 @@ import BetaTag from '../ui/BetaTag'
 import { agency, brand, recentBrands, role, switchBrand, visibleDirectory } from '../../store/workspace'
 import GettingStarted from '../../walkthrough/GettingStarted'
 import { UnreadPill, useNotificationsEntry } from '../../notifications/Notifications'
-import UsageRing from '../../plan/UsageRing'
+import { PlatformIcon } from './icons'
 import RollNumber from '../../plan/RollNumber'
 import { useMoment } from '../../billing/moment.js'
-import { PLANS_HREF, isSuperadmin, promptUsage } from '../../plan/plan.js'
+import { PLANS_HREF, activePlan, isSuperadmin, promptUsage, ringTone } from '../../plan/plan.js'
+import { PLANS } from '../../plan/catalog.js'
+import { billingState } from '../../billing/state.js'
+import { money, shortDate } from '../../billing/format.js'
 
 // grouped nav (same items and order as production); items without an href have no page yet.
 // Old routes redirect (see router.js REDIRECTS).
@@ -266,30 +269,83 @@ export function NotificationsRow({ compact = false }) {
   )
 }
 
-// The plan meter (as the app, #216): one 40px row at the bottom of the sidebar, a link to Plans. Card icon,
-// "Prompts", "152/200" in grey, and a small usage ring. The ring's arc is ink, amber from 80% used, red from 95%;
-// the number is always grey; no tints. A client never sees a count above the limit; a superadmin sees how far over.
-// After an upgrade the row shows the new limit once the confirmation has landed (it holds the old numbers while the
-// full-screen moment is up), then the ring refills and the numbers roll, so the upgrade shows up here too.
-export function PlanMeterRow({ onNavigate }) {
-  const live = promptUsage()
+// The plan card (Walbox round, owner 2026-11-28; replaces the 40px plan meter row): the engines the plan tracks as a
+// logo stack, the plan's name, "152 of 200 prompts · $3,500/mo", a usage bar and what happens next ("Renews Dec 27").
+// It opens Plans → Billing (Plans when there's no subscription). The bar is ink, amber from 80% used, red from 95%;
+// the numbers stay grey. A client never sees a count above the limit; a superadmin sees how far over. Demo: the demo
+// plan with "Demo ends …"; no plan: "No plan yet" and "See plans", no bar. Billing not live: no price, no date.
+// After an upgrade the card holds the old plan and numbers while the full-screen moment is up, then the bar refills
+// and the numbers roll to the new limit (as the old row did).
+const TONE_BAR = { ok: 'bg-ink', warn: 'bg-[var(--ring-warn)]', full: 'bg-[var(--ring-full)]' }
+function EngineStack({ engines }) {
+  const shown = engines.slice(0, 4)
+  const more = engines.length - shown.length
+  const tile = 'grid size-6 shrink-0 place-items-center rounded-full border border-line bg-surface ring-2 ring-[var(--color-surface-raised)] [&:not(:first-child)]:-ml-1.5'
+  return (
+    <span className="flex items-center" role="img" aria-label={engines.map((e) => e.label).join(', ')}>
+      {shown.map((e) => <span key={e.label} className={tile}>{e.engine ? <PlatformIcon id={e.engine} size={14} /> : <SiteLogo domain={e.domain} name={e.label} className="size-3.5 rounded-[3px]" initialClass="text-[8px]" />}</span>)}
+      {more > 0 && <span className={`${tile} text-[10px] leading-none font-semibold text-stone-600 tabular-nums`}>+{more}</span>}
+    </span>
+  )
+}
+export function PlanCard({ onNavigate }) {
+  const b = billingState()
+  const plan = PLANS.find((p) => p.id === activePlan().id) ?? PLANS[1]
+  const live = { ...promptUsage(), planId: plan.id }
   const { moment } = useMoment()
   const [u, setU] = useState(() => { try { return { ...live, ...JSON.parse(sessionStorage.getItem('auden:plan-meter:last') ?? '{}') } } catch { return live } })
+  const [filled, setFilled] = useState(false)
   useEffect(() => {
-    if (moment) return
-    const t = setTimeout(() => setU(live), 250) // a beat after the page draws, so the roll is seen
-    try { sessionStorage.setItem('auden:plan-meter:last', JSON.stringify({ used: live.used, limit: live.limit, real: live.real, pct: live.pct })) } catch { /* private window */ }
+    if (moment) return undefined
+    const t = setTimeout(() => { setU(live); setFilled(true) }, 250) // a beat after the page draws, so the fill and the roll are seen
+    try { sessionStorage.setItem('auden:plan-meter:last', JSON.stringify({ used: live.used, limit: live.limit, real: live.real, pct: live.pct, over: live.over, planId: live.planId })) } catch { /* private window */ }
     return () => clearTimeout(t)
-  }, [moment, live.used, live.limit, live.real]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [moment, live.used, live.limit, live.real, live.planId]) // eslint-disable-line react-hooks/exhaustive-deps
+  const shown = PLANS.find((p) => p.id === u.planId) ?? plan
+  const none = new URLSearchParams(window.location.search).get('plan') === 'none' || (b.live && ['none', 'ended', 'demo-ended'].includes(b.status))
   const over = u.over > 0 && isSuperadmin()
+  const href = b.hasSub ? `${PLANS_HREF}?tab=billing` : PLANS_HREF
+  const tone = ringTone(u.pct)
+  const go = (e) => { onNavigate?.(); linkClick(href)(e) }
+  const box = 'group/plan block w-full rounded-xl border border-line bg-[var(--color-surface-raised)] p-3 text-left outline-none transition-[border-color] duration-150 hover:border-[var(--color-line-strong)] focus-visible:ring-2 focus-visible:ring-focus'
+  if (none) {
+    return (
+      <a href={href} onClick={go} data-plan-meter aria-label="No plan yet. See plans" className={box}>
+        <span className="opacity-70"><EngineStack engines={PLANS[0].engines} /></span>
+        <span className="mt-2.5 block text-[14px] leading-5 font-semibold text-stone-900">{b.status === 'ended' ? `${b.plan.name} ended` : 'No plan yet'}</span>
+        <span className="block text-[12px] leading-4 text-stone-500">{b.status === 'ended' ? 'Subscribe again to keep tracking' : 'Pick a plan to start tracking'}</span>
+        <span className="mt-2 block text-[12px] leading-4 font-medium text-stone-900 group-hover/plan:underline">See plans</span>
+      </a>
+    )
+  }
+  const priced = b.pricesShown && b.hasSub && b.price != null
+  const demo = b.live && b.status === 'demo'
+  const next = !b.live ? null
+    : demo ? <>Demo ends <span className="text-stone-700">{shortDate(b.demoEnds)}</span></>
+      : b.status === 'pastdue' ? <span className="flex items-center gap-1.5"><span aria-hidden className="size-1.5 rounded-full bg-negative" />Payment overdue</span>
+        : b.status === 'cancelling' ? <>Ends <span className="text-stone-700">{shortDate(b.paidThrough)}</span></>
+          : b.scheduled ? <>{b.scheduled.plan.name} from <span className="text-stone-700">{shortDate(b.scheduled.starts)}</span></>
+            : b.status === 'pending' ? 'Payment processing'
+              : b.renews ? <>Renews <span className="text-stone-700">{shortDate(b.renews)}</span></> : null
   return (
-    <a href={PLANS_HREF} onClick={(e) => { onNavigate?.(); linkClick(PLANS_HREF)(e) }} data-plan-meter
-      aria-label={`Plan: ${u.used} of ${u.limit} prompts used. Open Plans`}
-      className="flex h-10 w-full items-center gap-2.5 rounded-md px-2 text-[14px] leading-5 font-medium text-ink outline-none transition-colors duration-150 hover:bg-nav-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus">
-      <CreditCard size={16} strokeWidth={1.5} aria-hidden className="shrink-0 text-stone-500" />
-      <span className="min-w-0 truncate">Prompts</span>
-      <span className="ml-auto shrink-0 text-[13px] leading-[18px] font-normal text-stone-500 tabular-nums"><RollNumber value={over ? u.real : u.used} />/<RollNumber value={u.limit} /></span>
-      <UsageRing pct={u.pct} size={16} stroke={2} />
+    <a href={href} onClick={go} data-plan-meter className={box}
+      aria-label={`${shown.name}${demo ? ' demo' : ''}: ${u.used} of ${u.limit} prompts used. Open ${b.hasSub ? 'Billing' : 'Plans'}`}>
+      <span className="flex items-center justify-between gap-2">
+        <EngineStack engines={shown.engines} />
+        {demo && <span className="inline-flex h-5 items-center rounded-full bg-tint px-2 text-[11px] leading-none font-medium text-stone-600">Demo</span>}
+      </span>
+      {/* the price sits on the name's line: "152 of 200 prompts · $3,500/mo" doesn't fit the 232px sidebar on one line */}
+      <span className="mt-2.5 flex items-baseline justify-between gap-2">
+        <span className="min-w-0 truncate text-[14px] leading-5 font-semibold text-stone-900">{shown.name}</span>
+        {priced && <span className="shrink-0 text-[12px] leading-4 text-stone-500 tabular-nums"><span className="font-semibold text-stone-700">{money(b.price)}</span>/mo</span>}
+      </span>
+      <span className="block truncate text-[12px] leading-4 text-stone-500 tabular-nums">
+        <span className="font-semibold text-stone-700"><RollNumber value={over ? u.real : u.used} /></span> of <RollNumber value={u.limit} /> prompts{over && <> · {u.over} over</>}
+      </span>
+      <span aria-hidden className="mt-2.5 block h-1 overflow-hidden rounded-full bg-[var(--bill-track)]">
+        <span className={`block h-full origin-left rounded-full transition-[transform,background-color] duration-[600ms] ease-[var(--motion-ease-out)] motion-reduce:transition-none ${TONE_BAR[tone]}`} style={{ transform: `scaleX(${filled ? Math.max(0.02, Math.min(1, u.pct)) : 0})` }} />
+      </span>
+      {next && <span className="mt-2 block text-[12px] leading-4 text-stone-500 tabular-nums">{next}</span>}
     </a>
   )
 }
@@ -358,10 +414,10 @@ export default function Sidebar({ path = '/overview', nav }) {
         <a href={HOME} title="Home" aria-label="Auden AI — Home" className="flex h-10 items-center rounded-lg px-3 outline-none transition-colors duration-150 hover:bg-[var(--tint)] focus-visible:ring-2 focus-visible:ring-focus"><Wordmark /></a>
       </div>
       <div className="nav-scroll mt-6 min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain px-3 pb-2"><NavLinks path={path} nav={nav} /></div>
-      {/* footer (as the app, #216): the plan meter row, Getting started (a row, while it is on), the theme switch,
+      {/* footer (as the app, #216; the plan card from the Walbox round): the plan card, Getting started (a row, while it is on), the theme switch,
           then the workspace (its menu holds Plans and Sign out). Notifications moved to the page header's bell */}
       <div className="flex shrink-0 flex-col gap-1 px-3 pb-3 pt-1">
-        <PlanMeterRow />
+        <PlanCard />
         <GettingStarted />
         <ThemeToggle />
         <WorkspaceSwitcher />

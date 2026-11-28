@@ -389,6 +389,12 @@ export default function PlansPage() {
     </>
   )
 
+  // the Billing tab draws its own header (Walbox round: a "Plans / Billing" breadcrumb, "Billing" and one line, its
+  // sub-tabs); the message after an action sits under its sub-tabs
+  if (billingTab && show !== 'empty') {
+    const notice = msg && <p role="status" className="flex items-center gap-2 text-[13px] leading-[18px] text-stone-700"><Check size={14} className="shrink-0 text-stone-500" aria-hidden /><span>{msg(b)}</span></p>
+    return <BillingTab b={b} testMode={testMode} notice={notice} bell={<HeaderBell hairline={false} />} />
+  }
   return (
     <>
       {header}
@@ -398,7 +404,7 @@ export default function PlansPage() {
       {msg && <p role="status" className="flex items-center gap-2 text-[13px] leading-[18px] text-stone-700"><Check size={14} className="shrink-0 text-stone-500" aria-hidden /><span>{msg(b)}</span></p>}
       {/* the tab's content moves with the step motion (200ms, 12px; a fade with reduced motion) */}
       <div key={tab} id="plans-panel" role={b.hasSub ? 'tabpanel' : undefined} aria-labelledby={b.hasSub ? `plans-tab-${tab}` : undefined} className={`flex flex-col gap-3 md:gap-4 ${b.hasSub ? 'modal-step' : ''}`}>
-        {b.hasSub && tab === 'billing' ? <BillingTab b={b} /> : plansTab}
+        {plansTab}
       </div>
 
       {confirm?.kind === 'withdraw' && (
