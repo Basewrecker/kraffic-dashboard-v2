@@ -22,6 +22,19 @@
   --text-h1--line-height: 36px;
   --text-h1--letter-spacing: -0.025em;
   --text-h1--font-weight: 600;
+  /* billing round 2 (owner, 2026-11-28): the one big number on a screen, and 40px page titles */
+  --text-display: 64px;
+  --text-display--line-height: 64px;
+  --text-display--letter-spacing: -0.045em;
+  --text-display--font-weight: 700;
+  --text-display-sm: 56px;
+  --text-display-sm--line-height: 56px;
+  --text-display-sm--letter-spacing: -0.04em;
+  --text-display-sm--font-weight: 700;
+  --text-page: 40px;
+  --text-page--line-height: 44px;
+  --text-page--letter-spacing: -0.03em;
+  --text-page--font-weight: 600;
   --text-kpi: 40px;
   --text-kpi--line-height: 44px;
   --text-kpi--letter-spacing: -0.03em;
@@ -1349,3 +1362,55 @@ html[data-theme="dark"] { --moment-bg: #0B0B0B; }
 :root { --moment-edge: transparent; }
 html[data-theme="dark"] { --moment-edge: rgb(255 255 255 / 0.12); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --moment-edge: rgb(255 255 255 / 0.12); } }
+
+/* ---------------------------------------------------------------------------
+   Billing round 2 (owner, 2026-11-28): depth, entry choreography, the premium card.
+   --------------------------------------------------------------------------- */
+:root {
+  /* depth: layered soft shadows on the main card; the summary sits a step higher. Subtle, never glossy */
+  --shadow-card: 0 1px 2px rgb(23 20 18 / 0.04), 0 6px 16px -6px rgb(23 20 18 / 0.08), 0 24px 48px -24px rgb(23 20 18 / 0.12);
+  --shadow-raised: 0 1px 2px rgb(23 20 18 / 0.05), 0 10px 24px -8px rgb(23 20 18 / 0.12), 0 32px 64px -32px rgb(23 20 18 / 0.18);
+  --shadow-lift: 0 2px 4px rgb(23 20 18 / 0.06), 0 16px 32px -12px rgb(23 20 18 / 0.18);
+  --color-surface-raised: #FFFFFF;
+}
+html[data-theme="dark"] {
+  --shadow-card: 0 0 0 1px rgb(255 255 255 / 0.04), 0 16px 40px -16px rgb(0 0 0 / 0.8);
+  --shadow-raised: 0 0 0 1px rgb(255 255 255 / 0.06), 0 24px 56px -20px rgb(0 0 0 / 0.9);
+  --shadow-lift: 0 0 0 1px rgb(255 255 255 / 0.08), 0 20px 40px -16px rgb(0 0 0 / 0.9);
+  --color-surface-raised: #151515;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --shadow-card: 0 0 0 1px rgb(255 255 255 / 0.04), 0 16px 40px -16px rgb(0 0 0 / 0.8);
+  --shadow-raised: 0 0 0 1px rgb(255 255 255 / 0.06), 0 24px 56px -20px rgb(0 0 0 / 0.9);
+  --shadow-lift: 0 0 0 1px rgb(255 255 255 / 0.08), 0 20px 40px -16px rgb(0 0 0 / 0.9);
+  --color-surface-raised: #151515;
+} }
+
+/* orchestrated entry: heading → main card → details. Put .enter on each block with --i: 0, 1, 2…  (60ms apart) */
+.enter { animation: mo-rise 420ms var(--motion-ease-out) both; animation-delay: calc(var(--i, 0) * 60ms); }
+/* hover lift on interactive cards (transform only; the shadow layer fades in) */
+.lift { position: relative; transition: transform 200ms var(--motion-ease-out); }
+.lift::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: var(--shadow-lift); opacity: 0; transition: opacity 200ms var(--motion-ease-out); pointer-events: none; }
+.lift:hover:not(:disabled), .lift[data-on] { transform: translateY(-2px); }
+.lift:hover:not(:disabled)::after, .lift[data-on]::after { opacity: 1; }
+/* chips and icons sliding in (engines added) */
+.slide-in { animation: slide-in 320ms var(--motion-ease-out) both; animation-delay: calc(var(--i, 0) * 50ms); }
+@keyframes slide-in { from { opacity: 0; transform: translateX(-8px) scale(0.9); } }
+/* a bar growing to its value (usage before → after) */
+.bar-grow { transform-origin: left; animation: bar-grow 600ms var(--motion-ease-out) both; animation-delay: var(--d, 0ms); }
+@keyframes bar-grow { from { transform: scaleX(0); } }
+
+/* the premium card (billing/CardArt.jsx): flips to its back for the security code; tilts toward the pointer */
+.card3d { perspective: 1200px; }
+.card3d-body { transform-style: preserve-3d; transition: transform 520ms var(--motion-ease-out); will-change: transform; }
+.card3d-face { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.card3d-back { transform: rotateY(180deg); }
+.card-brand-in { animation: card-brand 360ms var(--motion-ease-out) both; }
+@keyframes card-brand { from { opacity: 0; transform: translateY(6px) scale(0.85); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .enter, .slide-in, .bar-grow, .card-brand-in { animation: mo-in 200ms linear both; animation-delay: 0ms; }
+  .lift, .lift::after { transition: none; }
+  .lift:hover:not(:disabled), .lift[data-on] { transform: none; }
+  .card3d-body { transition: none; }
+}
