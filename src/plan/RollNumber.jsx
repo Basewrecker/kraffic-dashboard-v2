@@ -4,18 +4,20 @@ import { reducedMotion } from '../lib/motionTokens'
 // A number that rolls to its new value when it changes (600ms, ease-out): the sidebar meter and the plan pill after an
 // upgrade. The first value shows at once. Reduced motion: the new value at once.
 // format: how to write it (e.g. thousands commas)
+// Interruptible: a new value mid-roll rolls on from the number on screen, never jumps back to the old target.
 export default function RollNumber({ value, duration = 600, className = '', format = (x) => x }) {
   const [n, setN] = useState(value)
-  const prev = useRef(value)
+  const shown = useRef(value)
   useEffect(() => {
-    const from = prev.current
-    prev.current = value
-    if (from === value || reducedMotion()) { setN(value); return undefined }
+    const from = shown.current
+    if (from === value || reducedMotion()) { shown.current = value; setN(value); return undefined }
     let raf, t0
     const tick = (t) => {
       t0 ??= t
       const k = Math.min(1, (t - t0) / duration)
-      setN(Math.round(from + (value - from) * (1 - Math.pow(1 - k, 3))))
+      const x = Math.round(from + (value - from) * (1 - Math.pow(1 - k, 3)))
+      shown.current = x
+      setN(x)
       if (k < 1) raf = requestAnimationFrame(tick)
     }
     raf = requestAnimationFrame(tick)

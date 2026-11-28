@@ -1,10 +1,12 @@
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { reducedMotion } from '../lib/motionTokens'
 
 // The premium card picture (billing round 2): ink, a fine grain (an SVG noise texture, no gradient), a chip and the
 // contactless mark, the brand logo arriving once the number tells us which, the last 4, the name and the expiry.
-//   size 'lg' (the checkout's hero, tilts toward the pointer, flips for the security code) · 'sm' (the Billing tab)
+//   size 'xl' (the checkout's payment hero) · 'lg' · 'sm' (the Billing tab)
 //   number: the digits typed so far ('' for none) · name · exp ('MM/YY') · flipped: show the back (CVC focused) · cvc
+//   tilt: lean toward the pointer · stage: a ref to a larger element whose pointer the card follows (else the card's own)
+//   focus: 'number' | 'name' | 'exp' — the field being typed in; the card's other parts step back a little
 export const brandOf = (n = '') => (/^4/.test(n) ? 'visa' : /^(5[1-5]|2[2-7])/.test(n) ? 'mastercard' : /^3[47]/.test(n) ? 'amex' : null)
 
 export function BrandMark({ brand, light = true, size = 'md' }) {
@@ -30,41 +32,62 @@ const Chip = ({ big }) => (
 const Contactless = () => (
   <svg aria-hidden viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="rgb(255 255 255 / 0.7)" strokeWidth="1.6" strokeLinecap="round"><path d="M8.5 7.5a7 7 0 0 1 0 9" /><path d="M12 5a10.5 10.5 0 0 1 0 14" /><path d="M15.5 2.5a14 14 0 0 1 0 19" /></svg>
 )
+// the typing caret on the card while that field has focus
+const Caret = () => <span aria-hidden className="card-caret ml-px inline-block h-[0.95em] w-[2px] translate-y-[0.12em] rounded-full bg-[var(--moment-fg)]" />
 
-export default function CardArt({ number = '', name = '', exp = '', cvc = '', flipped = false, size = 'lg', tilt = false, last4 = null, brand: forced = null, className = '' }) {
-  const big = size === 'lg'
+export default function CardArt({ number = '', name = '', exp = '', cvc = '', flipped = false, size = 'lg', tilt = false, stage = null, focus = null, last4 = null, brand: forced = null, className = '' }) {
+  const xl = size === 'xl'
+  const big = size === 'lg' || xl
   const body = useRef(null)
+  const flip = useRef(flipped)
+  flip.current = flipped
   const n = number.replace(/\D/g, '')
   const brand = forced ?? brandOf(n)
   const four = last4 ?? (n.length >= (brand === 'amex' ? 15 : 16) ? n.slice(-4) : null)
   const groups = (n + '•'.repeat(Math.max(0, 16 - n.length))).slice(0, 16).replace(/(.{4})/g, '$1 ').trim()
   // a gentle tilt toward the pointer, back to flat when it leaves; never while flipped or with reduced motion
-  const onMove = (e) => {
-    if (!tilt || flipped || reducedMotion() || !body.current) return
-    const r = e.currentTarget.getBoundingClientRect()
-    const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5
-    body.current.style.transition = 'transform 120ms linear'
-    body.current.style.transform = `rotateX(${(-y * 10).toFixed(2)}deg) rotateY(${(x * 12).toFixed(2)}deg)`
+  const lean = (e, box) => {
+    if (!tilt || flip.current || reducedMotion() || !body.current) return
+    const r = body.current.getBoundingClientRect()
+    const area = box ?? r
+    const x = Math.max(-0.5, Math.min(0.5, (e.clientX - (r.left + r.width / 2)) / area.width))
+    const y = Math.max(-0.5, Math.min(0.5, (e.clientY - (r.top + r.height / 2)) / area.height))
+    body.current.style.transition = 'transform 160ms linear'
+    body.current.style.transform = `rotateX(${(-y * 10).toFixed(2)}deg) rotateY(${(x * 14).toFixed(2)}deg)`
   }
-  const onLeave = () => { if (!body.current) return; body.current.style.transition = ''; body.current.style.transform = flipped ? 'rotateY(180deg)' : '' }
-  const face = `card3d-face absolute inset-0 overflow-hidden rounded-[18px] border border-[var(--moment-edge)] bg-[var(--moment-bg)] text-[var(--moment-fg)] ${big ? 'p-6' : 'p-3.5'}`
+  const rest = () => { if (!body.current) return; body.current.style.transition = ''; body.current.style.transform = flip.current ? 'rotateY(180deg)' : '' }
+  useEffect(() => {
+    const el = stage?.current
+    if (!el || !tilt) return undefined
+    const move = (e) => lean(e, el.getBoundingClientRect())
+    el.addEventListener('pointermove', move)
+    el.addEventListener('pointerleave', rest)
+    return () => { el.removeEventListener('pointermove', move); el.removeEventListener('pointerleave', rest) }
+  }, [stage, tilt]) // eslint-disable-line react-hooks/exhaustive-deps
+  // flipping always wins over a tilt in progress
+  useEffect(() => { rest() }, [flipped]) // eslint-disable-line react-hooks/exhaustive-deps
+  const zone = (z) => `transition-opacity duration-200 ${focus && focus !== z ? 'opacity-55' : 'opacity-100'}`
+  const face = `card3d-face absolute inset-0 overflow-hidden rounded-[20px] border border-[var(--moment-edge)] bg-[var(--moment-bg)] text-[var(--moment-fg)] ${xl ? 'p-7' : big ? 'p-6' : 'p-3.5'}`
   return (
-    <div aria-hidden className={`card3d ${big ? 'w-full max-w-[400px]' : 'w-[184px] shrink-0'} ${className}`} onPointerMove={onMove} onPointerLeave={onLeave}>
-      <div ref={body} className="card3d-body relative aspect-[1.586] w-full rounded-[18px] shadow-[0_24px_48px_-20px_rgb(0_0_0/0.55)]" style={{ transform: flipped ? 'rotateY(180deg)' : undefined }}>
+    <div aria-hidden className={`card3d ${xl ? 'w-full max-w-[520px]' : big ? 'w-full max-w-[400px]' : 'w-[184px] shrink-0'} ${className}`} onPointerMove={stage ? undefined : (e) => lean(e)} onPointerLeave={stage ? undefined : rest}>
+      <div ref={body} className={`card3d-body relative aspect-[1.586] w-full rounded-[20px] ${xl ? 'shadow-[var(--shadow-card-art)]' : 'shadow-[0_24px_48px_-20px_rgb(0_0_0/0.55)]'}`} style={{ transform: flipped ? 'rotateY(180deg)' : undefined }}>
         {/* front */}
         <div className={face}>
           <Grain id={`grain-f-${size}`} />
           <div className="relative flex h-full flex-col">
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-3"><Chip big={big} />{big && <Contactless />}</div>
+              {/* the brand scales in once the number tells us which */}
               <span key={brand ?? 'none'} className="card-brand-in">{brand && <BrandMark brand={brand} size={big ? 'lg' : 'md'} />}</span>
             </div>
-            {/* sm (the Billing tab, 184px wide): only the last group, so the number stays on one line */}
-            <p className={`mt-auto whitespace-nowrap font-medium tabular-nums ${big ? 'text-[22px] leading-7 tracking-[0.14em]' : 'text-[14px] leading-5 tracking-[0.12em]'}`}>{big ? (four ? <>•••• •••• •••• <span className="tracking-[0.08em]">{four}</span></> : groups) : <>•••• {four ?? '••••'}</>}</p>
+            <p className={`mt-auto font-medium tabular-nums ${zone('number')} ${xl ? 'text-[25px] leading-8 tracking-[0.14em]' : big ? 'text-[22px] leading-7 tracking-[0.14em]' : 'text-[13px] leading-4 tracking-[0.1em]'}`}>
+              {/* sm (the Billing tab, 184px): only the last group, so the number stays on one line */}
+              {!big && !xl ? <span className="whitespace-nowrap">•••• {four ?? '••••'}</span> : four ? <>•••• •••• •••• <span key={four} className="card-brand-in inline-block tracking-[0.08em]">{four}</span></> : groups}
+            </p>
             {big && (
-              <div className="mt-4 flex items-end justify-between gap-4">
-                <span className="min-w-0"><span className="block text-[11px] leading-4 text-[var(--moment-muted)]">Card holder</span><span className="block truncate text-[15px] leading-5 font-medium">{name || 'Your name'}</span></span>
-                <span className="shrink-0 text-right"><span className="block text-[11px] leading-4 text-[var(--moment-muted)]">Expires</span><span className="block text-[15px] leading-5 font-medium tabular-nums">{exp || 'MM/YY'}</span></span>
+              <div className={`${xl ? 'mt-5' : 'mt-4'} flex items-end justify-between gap-4`}>
+                <span className={`min-w-0 ${zone('name')}`}><span className="block text-[11px] leading-4 text-[var(--moment-muted)]">Card holder</span><span className={`block truncate ${xl ? 'text-[16px] leading-6' : 'text-[15px] leading-5'} font-medium`}>{name || <span className="text-[var(--moment-muted)]">Your name</span>}{focus === 'name' && <Caret />}</span></span>
+                <span className={`shrink-0 text-right ${zone('exp')}`}><span className="block text-[11px] leading-4 text-[var(--moment-muted)]">Expires</span><span className={`block ${xl ? 'text-[16px] leading-6' : 'text-[15px] leading-5'} font-medium tabular-nums`}>{exp || <span className="text-[var(--moment-muted)]">MM/YY</span>}</span></span>
               </div>
             )}
             {!big && exp && <p className="mt-1 text-[11px] leading-4 text-[var(--moment-muted)] tabular-nums">{exp}</p>}
@@ -73,12 +96,12 @@ export default function CardArt({ number = '', name = '', exp = '', cvc = '', fl
         {/* back: the strip and the security code */}
         <div className={`${face} card3d-back !p-0`}>
           <Grain id={`grain-b-${size}`} />
-          <div className={`relative ${big ? 'mt-7 h-11' : 'mt-4 h-7'} bg-[rgb(0_0_0/0.55)]`} />
+          <div className={`relative ${xl ? 'mt-8 h-12' : big ? 'mt-7 h-11' : 'mt-4 h-7'} bg-[rgb(0_0_0/0.55)]`} />
           <div className={`relative flex items-center gap-3 ${big ? 'mt-5 px-6' : 'mt-3 px-3.5'}`}>
-            <span className={`flex-1 rounded bg-[rgb(255_255_255/0.85)] ${big ? 'h-9' : 'h-6'}`} />
-            <span className={`grid place-items-center rounded border-2 border-[var(--moment-fg)] font-semibold tabular-nums ${big ? 'h-9 w-16 text-[16px]' : 'h-6 w-10 text-[11px]'}`}>{cvc ? cvc.replace(/./g, '•') : 'CVC'}</span>
+            <span className={`flex-1 rounded bg-[rgb(255_255_255/0.85)] ${big ? 'h-10' : 'h-6'}`} />
+            <span className={`grid place-items-center rounded border-2 border-[var(--moment-fg)] font-semibold tabular-nums ${big ? 'h-10 w-[72px] text-[17px]' : 'h-6 w-10 text-[11px]'}`}>{cvc ? cvc.replace(/./g, '•') : 'CVC'}</span>
           </div>
-          {big && <p className="relative mt-4 px-6 text-[11px] leading-4 text-[var(--moment-muted)]">The 3 digits on the back of your card</p>}
+          {big && <p className="relative mt-4 px-6 text-[12px] leading-4 text-[var(--moment-muted)]">The 3 digits on the back of your card</p>}
         </div>
       </div>
     </div>

@@ -22,15 +22,17 @@ const daily = { text: 'Weekly', muted: ', then daily' }
 export const GROUPS = [{ id: 'dfy', label: 'Customized' }, { id: 'self', label: 'Self-serve' }]
 
 // rank orders plans for Upgrade / Switch: prompts tracked, then competitors, then logins
+// for: who the plan is for, one short line (the checkout's plan cards; mock copy, billing round 2 — the app reads it
+// from the sheet like every other plan field)
 export const PLANS = [
-  { id: 'visibility', group: 'dfy', name: 'Visibility', prompts: 100, competitors: 3, logins: 2, refresh: 'Weekly refresh', engines: e4, enginesLabel: '4 AI engines', call: 'Monthly scorecard' },
-  { id: 'growth', group: 'dfy', name: 'Growth', tag: 'Most chosen', prompts: 200, competitors: 5, logins: 3, refresh: 'Weekly refresh, then daily', engines: e5, enginesLabel: '5 AI engines', call: 'Monthly call' },
-  { id: 'authority', group: 'dfy', name: 'Authority', prompts: 300, competitors: 10, logins: 5, refresh: 'Weekly refresh, then daily', engines: e7, enginesLabel: '7 AI engines', call: 'Bi-weekly call' },
-  { id: 'enterprise', group: 'dfy', name: 'Enterprise', prompts: 500, promptsPlus: true, competitors: null, logins: null, refresh: 'Weekly refresh, then daily', engines: e7, enginesLabel: 'All AI engines', call: 'Bi-weekly call', custom: true },
+  { id: 'visibility', group: 'dfy', name: 'Visibility', for: 'For brands starting to track their AI answers', prompts: 100, competitors: 3, logins: 2, refresh: 'Weekly refresh', engines: e4, enginesLabel: '4 AI engines', call: 'Monthly scorecard' },
+  { id: 'growth', group: 'dfy', name: 'Growth', tag: 'Most chosen', for: 'For teams growing their share of AI answers', prompts: 200, competitors: 5, logins: 3, refresh: 'Weekly refresh, then daily', engines: e5, enginesLabel: '5 AI engines', call: 'Monthly call' },
+  { id: 'authority', group: 'dfy', name: 'Authority', for: 'For category leaders in crowded AI answers', prompts: 300, competitors: 10, logins: 5, refresh: 'Weekly refresh, then daily', engines: e7, enginesLabel: '7 AI engines', call: 'Bi-weekly call' },
+  { id: 'enterprise', group: 'dfy', name: 'Enterprise', for: 'For groups with many brands or custom needs', prompts: 500, promptsPlus: true, competitors: null, logins: null, refresh: 'Weekly refresh, then daily', engines: e7, enginesLabel: 'All AI engines', call: 'Bi-weekly call', custom: true },
   // self-serve: sample names and counts (the mock's own; the app reads them from the sheet)
-  { id: 'starter', group: 'self', name: 'Starter', prompts: 25, competitors: 2, logins: 1, refresh: 'Weekly refresh', engines: e4, enginesLabel: '4 AI engines', call: 'Email support' },
-  { id: 'plus', group: 'self', name: 'Plus', tag: 'Most chosen', prompts: 50, competitors: 3, logins: 2, refresh: 'Weekly refresh', engines: e4, enginesLabel: '4 AI engines', call: 'Email support' },
-  { id: 'pro', group: 'self', name: 'Pro', prompts: 100, competitors: 5, logins: 3, refresh: 'Weekly refresh, then daily', engines: e5, enginesLabel: '5 AI engines', call: 'Email support' },
+  { id: 'starter', group: 'self', name: 'Starter', for: 'For one brand getting a first read on AI search', prompts: 25, competitors: 2, logins: 1, refresh: 'Weekly refresh', engines: e4, enginesLabel: '4 AI engines', call: 'Email support' },
+  { id: 'plus', group: 'self', name: 'Plus', tag: 'Most chosen', for: 'For small teams tracking a focused prompt set', prompts: 50, competitors: 3, logins: 2, refresh: 'Weekly refresh', engines: e4, enginesLabel: '4 AI engines', call: 'Email support' },
+  { id: 'pro', group: 'self', name: 'Pro', for: 'For in-house teams doing GEO work themselves', prompts: 100, competitors: 5, logins: 3, refresh: 'Weekly refresh, then daily', engines: e5, enginesLabel: '5 AI engines', call: 'Email support' },
 ]
 
 const by = (dfy, self) => ({ visibility: dfy[0], growth: dfy[1], authority: dfy[2], enterprise: dfy[3], starter: self[0], plus: self[1], pro: self[2] })

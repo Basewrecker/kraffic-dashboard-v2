@@ -31,8 +31,8 @@ function Mark({ item, size = 14 }) {
   return I ? <I size={size} strokeWidth={1.5} className="shrink-0 text-stone-500" aria-hidden /> : null
 }
 
-// the segmented switch with a sliding ink fill and a count on each side
-function GroupSwitch({ value, onChange, counts, id }) {
+// the segmented switch with a sliding ink fill (also the checkout's step 1)
+export function GroupSwitch({ value, onChange, id }) {
   const refs = useRef({})
   const [pill, setPill] = useState(null)
   useLayoutEffect(() => {
@@ -88,7 +88,11 @@ function cardAction(plan, b, current) {
     case 'active':
       if (mine) return guard({ label: 'Manage subscription', look: 'soft', act: 'manage' })
       if (b.scheduled?.plan.id === plan.id) return guard({ label: <>Starts {date(b.scheduled.starts)}</>, look: 'soft', dead: true, link: 'Withdraw', helper: <>{plan.name} starts <B>{date(b.scheduled.starts)}</B>.</> })
-      return guard({ label: planAction(plan, current) === 'Upgrade' ? 'Upgrade at renewal' : 'Switch at renewal', look: 'soft', act: 'change', helper: <Pending n="decision 9">Starts <B>{date(b.renews)}</B>. No charge today.</Pending> })
+      // billing round 2 (owner): both go to the checkout. An upgrade starts today, charged in full (this overrides
+      // pending decision 9 for upgrades); a smaller plan still starts at the renewal with nothing charged today
+      return planAction(plan, current) === 'Upgrade'
+        ? guard({ label: 'Upgrade', look: 'soft', act: 'review', helper: 'Starts today.' })
+        : guard({ label: 'Switch', look: 'soft', act: 'review', helper: <Pending n="decision 9">Starts <B>{date(b.renews)}</B>. No charge today.</Pending> })
     case 'cancelling': return mine
       ? guard({ label: 'Resume', look: 'ink', act: 'resume', helper: <>Your plan ends <B>{date(b.paidThrough)}</B>.</> })
       : { label: planAction(plan, current) === 'Upgrade' ? 'Upgrade at renewal' : 'Switch at renewal', look: 'soft', off: b.who === 'viewas' ? 'Can’t change plans from this view' : 'Resume your plan to switch.' }
@@ -189,6 +193,7 @@ const MESSAGES = {
   scheduled: (b) => <>{b.scheduled?.plan.name} starts <B>{shortDate(b.scheduled?.starts)}</B>.</>,
   cancelled: (b) => <>Your plan ends <B>{shortDate(b.paidThrough)}</B>. You can resume before then.</>,
   paid: () => <>Payment received. Thank you.</>,
+  upgraded: (b) => <>You’re on {b.plan.name} now. It renews <B>{shortDate(b.renews)}</B>.</>, // after the checkout (round 2)
   card: () => <>Your card was updated.</>,
 }
 

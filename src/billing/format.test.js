@@ -1,12 +1,18 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { addMonths, daysLeftParts, daysUntil, money, period, shortDate } from './format.js'
+import { addMonths, daysLeftParts, daysUntil, money, period, shortDate, signedMoney } from './format.js'
 
 test('money: comma, no cents when whole, two decimals otherwise, a gap when missing', () => {
   assert.equal(money(3500), '$3,500')
   assert.equal(money(49.5), '$49.50')
   assert.equal(money(0), '$0')
   assert.equal(money(null), '—')
+})
+test('signedMoney: a plus or a true minus before the amount', () => {
+  assert.equal(signedMoney(2500), '+$2,500')
+  assert.equal(signedMoney(-1500), '−$1,500')
+  assert.equal(signedMoney(0), '$0')
+  assert.equal(signedMoney(null), '—')
 })
 test('dates: short month and day, the year only when it is not this year', () => {
   assert.equal(shortDate('2026-12-27', '2026-11-27'), 'Dec 27')

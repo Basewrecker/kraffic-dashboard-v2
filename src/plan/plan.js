@@ -4,6 +4,7 @@
 // "· Upgrade") · limit (at the limit: adding is off, with the reason) · over (over the limit: a client still sees the
 // limit, never "210 of 200"; ?as=superadmin shows how far over).
 import { kpis } from '../data/mock.js'
+import { PLANS } from './catalog.js'
 
 const q = () => new URLSearchParams(typeof window === 'undefined' ? '' : window.location.search)
 export const PLAN = { id: 'growth', name: 'Growth', prompts: 200, competitors: 5, logins: 3 }
@@ -11,8 +12,12 @@ export const PLAN = { id: 'growth', name: 'Growth', prompts: 200, competitors: 5
 export const DEMO_PLAN = { id: 'visibility', name: 'Visibility', prompts: 100, competitors: 3, logins: 2 }
 // the subscription state the billing previews set (billing/state.js keeps it for the tab; read here without importing
 // it, which would be a loop)
-const subNow = () => { const u = q().get('sub'); if (u) return u; try { return JSON.parse(sessionStorage.getItem('auden:billing:preview') ?? '{}').sub ?? null } catch { return null } }
-export const activePlan = () => (subNow() === 'demo' ? DEMO_PLAN : PLAN)
+const saved = (k) => { const u = q().get(k); if (u) return u; try { return JSON.parse(sessionStorage.getItem('auden:billing:preview') ?? '{}')[k] ?? null } catch { return null } }
+const subNow = () => saved('sub')
+// ?now=<plan id>: the account's plan after a change in the checkout (billing round 2: an upgrade starts at once), so
+// Plans, the sidebar meter and the limits show the new plan. Sticky like the other billing switches; a new ?sub= clears it
+const nowPlan = () => { const u = q(); if ((u.has('sub') || u.has('billing')) && !u.has('now')) return null; const id = saved('now'); const p = id && PLANS.find((x) => x.id === id && !x.custom); return p ? { id: p.id, name: p.name, prompts: p.prompts, competitors: p.competitors, logins: p.logins } : null }
+export const activePlan = () => nowPlan() ?? (subNow() === 'demo' ? DEMO_PLAN : PLAN)
 const PREVIEW = { warn: 170, near: 192, limit: 200, over: 221 }
 
 export const isSuperadmin = () => q().get('as') === 'superadmin'

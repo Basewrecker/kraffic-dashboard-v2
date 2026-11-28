@@ -12,6 +12,11 @@ export function money(n) {
   const whole = Math.round(n * 100) % 100 === 0
   return `$${n.toLocaleString('en-US', { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: whole ? 0 : 2 })}`
 }
+// a difference with its sign: "+$2,500", "−$1,500" (a true minus), "$0"
+export function signedMoney(n) {
+  if (n == null || Number.isNaN(n)) return '—'
+  return n > 0 ? `+${money(n)}` : n < 0 ? `−${money(-n)}` : money(0)
+}
 // "Dec 27"; the year only when it is not this year: "Jan 10, 2027". A missing value: "—"
 export function shortDate(iso, today = TODAY) {
   if (!iso) return '—'
