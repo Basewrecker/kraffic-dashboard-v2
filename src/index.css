@@ -1526,3 +1526,29 @@ html[data-theme="dark"] {
   .bill-fill { transition: none; }
   .bill-limit-draw { animation: none; }
 }
+   Screen 8, the superadmin billing view, Walbox round (pages/console/BillingAdminPage.jsx). Plans take the graphite
+   series ramp (ink, then --data-c1..c3), so no plan reads as a status: green stays for Active, red for overdue and
+   failures. The sparklines are a faint flat fill under a hairline (no gradient).
+   --------------------------------------------------------------------------- */
+:root {
+  --plan-1: var(--ink); --plan-2: var(--data-c1); --plan-3: var(--data-c2); --plan-4: var(--data-c3);
+  --wb-spark-line: color-mix(in srgb, var(--ink) 22%, transparent);
+  --wb-spark-fill: color-mix(in srgb, var(--ink) 4%, transparent);
+  --wb-ended: color-mix(in srgb, var(--ink) 30%, transparent);
+}
+html[data-theme="dark"] {
+  --plan-1: var(--ink); --plan-2: var(--data-c1); --plan-3: var(--data-c2); --plan-4: var(--data-c3);
+  --wb-spark-line: color-mix(in srgb, var(--ink) 30%, transparent);
+  --wb-spark-fill: color-mix(in srgb, var(--ink) 6%, transparent);
+  --wb-ended: color-mix(in srgb, var(--ink) 40%, transparent);
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --plan-1: var(--ink); --plan-2: var(--data-c1); --plan-3: var(--data-c2); --plan-4: var(--data-c3);
+  --wb-spark-line: color-mix(in srgb, var(--ink) 30%, transparent);
+  --wb-spark-fill: color-mix(in srgb, var(--ink) 6%, transparent);
+  --wb-ended: color-mix(in srgb, var(--ink) 40%, transparent);
+} }
+/* one dot per paying account, popping in column by column */
+.wb-dot { animation: wb-dot 320ms var(--motion-ease-out) both; animation-delay: calc(var(--i, 0) * var(--motion-stagger)); }
+@keyframes wb-dot { from { opacity: 0; transform: scale(0.3); } }
+@media (prefers-reduced-motion: reduce) { .wb-dot { animation: mo-in 200ms linear both; animation-delay: 0ms; } }

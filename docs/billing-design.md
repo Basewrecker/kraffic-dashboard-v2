@@ -123,7 +123,7 @@ What the mock fakes and the app must supply:
 - **Reduced motion** was coded (fades only, final states) but not looked at in a browser.
 - **Keyboard**: focus rings, tab order, Esc and focus return come from the shared Modal, drawer, menu and popover; not walked through screen by screen.
 - **1024 and 1600 wide** weren't checked; 1440 and 390 were.
-- The "Would block" and "Reason / Workspace" filters on screen 8 are drawn but don't filter the sample rows.
+- Screen 8 was rebuilt on Walbox's structure: see `docs/billing-walbox-admin.md` (its Would block filters now filter).
 - Screens 7 and 8 weren't tuned for 390 beyond not breaking (they're staff pages).
 
 ## Design review, 2026-11-28
