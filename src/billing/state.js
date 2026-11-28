@@ -42,8 +42,39 @@ export const PRICES = { visibility: 2000, growth: 3500, authority: 6000, enterpr
 export const priceOf = (planId) => PRICES[planId] ?? null
 
 const invoice = (n, date, status = 'Paid', amount = PRICES.growth) => ({ number: `INV-${String(n).padStart(4, '0')}`, date, from: date, to: addMonths(date, 1), amount, status })
-const HISTORY = [invoice(3, '2026-10-27'), invoice(2, '2026-09-27'), invoice(1, '2026-08-27')]
-const MANY = Array.from({ length: 16 }, (_, i) => invoice(16 - i, addMonths('2026-10-27', -i)))
+// SAMPLE invoice history (the app must supply the account's real invoices, newest first). The client started on
+// Visibility on Jun 27 and moved up to Growth on Aug 27, so the Billing tab's spend chart (the last 6 invoices) has a
+// step in it. NOW is this period's invoice (Nov 27): paid when active, overdue when past due; the ended states add
+// Dec 27 (INV-0007) on top, so every state's history agrees.
+const HISTORY = [invoice(5, '2026-10-27'), invoice(4, '2026-09-27'), invoice(3, '2026-08-27'), invoice(2, '2026-07-27', 'Paid', PRICES.visibility), invoice(1, '2026-06-27', 'Paid', PRICES.visibility)]
+const NOW = (status = 'Paid') => invoice(6, TODAY, status)
+const MANY = Array.from({ length: 16 }, (_, i) => invoice(16 - i, addMonths(TODAY, -i)))
+
+// SAMPLE usage over the last 3 months, one entry per month, oldest first (the Billing tab's sparklines). The app must
+// supply each meter's count at the end of each month (prompts across all brands, competitors on the busiest brand,
+// active logins). The current month's prompts are read live (promptUsage()), so the last point always matches the meter.
+const USAGE_HISTORY = [
+  { month: '2026-09-01', prompts: 118, competitors: 3, logins: 2 },
+  { month: '2026-10-01', prompts: 139, competitors: 3, logins: 2 },
+  { month: '2026-11-01', prompts: 152, competitors: 4, logins: 2 },
+]
+
+// SAMPLE account activity, newest first (the Billing tab's timeline). The app must supply the account's billing events:
+// kind 'payment' (amount, number, card) · 'failed' (a declined payment) · 'plan' (from → to: a subscribe, an upgrade
+// or a downgrade) · 'scheduled' (a change booked for the next renewal) · 'card' (a card replaced: from → to) ·
+// 'cancel' (cancelled, ends on a date) · 'ended' · 'resumed'. Only what happened: never a future event.
+const VISA = { brand: 'Visa', last4: '4242' }
+const PAST = [
+  { date: '2026-10-27', kind: 'payment', amount: PRICES.growth, number: 'INV-0005', card: VISA },
+  { date: '2026-10-03', kind: 'card', from: { brand: 'Mastercard', last4: '8210' }, to: VISA },
+  { date: '2026-09-27', kind: 'payment', amount: PRICES.growth, number: 'INV-0004', card: { brand: 'Mastercard', last4: '8210' } },
+  { date: '2026-08-27', kind: 'payment', amount: PRICES.growth, number: 'INV-0003', card: { brand: 'Mastercard', last4: '8210' } },
+  { date: '2026-08-27', kind: 'plan', from: 'Visibility', to: 'Growth' },
+  { date: '2026-07-27', kind: 'payment', amount: PRICES.visibility, number: 'INV-0002', card: { brand: 'Mastercard', last4: '8210' } },
+  { date: '2026-06-27', kind: 'payment', amount: PRICES.visibility, number: 'INV-0001', card: { brand: 'Mastercard', last4: '8210' } },
+  { date: '2026-06-27', kind: 'plan', from: null, to: 'Visibility' },
+]
+const PAID_NOW = { date: TODAY, kind: 'payment', amount: PRICES.growth, number: 'INV-0006', card: VISA }
 
 export function billingState() {
   const p = q()
@@ -68,21 +99,32 @@ export function billingState() {
   }
   // usage the Billing tab's meters show beside the prompts (promptUsage()): competitors and logins in use are samples
   // here; the app must supply them (the account's competitor count on its busiest brand, and its active logins)
-  const withSub = (extra) => ({ ...base, hasSub: true, renews, usage: { competitors: 4, logins: 2 }, card: { brand: 'Visa', last4: '4242', exp: '2028-04' }, invoices: p.get('invoices') === 'none' ? [] : p.get('invoices') === 'many' ? MANY : HISTORY, ...extra })
+  // ?invoices=none|many previews the list; with none there is no spend and no payment in the activity either
+  const list = (own) => (p.get('invoices') === 'none' ? [] : p.get('invoices') === 'many' ? MANY : own)
+  const acts = (own) => (p.get('invoices') === 'none' ? own.filter((a) => a.kind !== 'payment' && a.kind !== 'failed') : own)
+  const withSub = (extra) => ({ ...base, hasSub: true, renews, usage: { competitors: 4, logins: 2 }, usageHistory: USAGE_HISTORY, card: { brand: 'Visa', last4: '4242', exp: '2028-04' }, invoices: list([NOW(), ...HISTORY]), activity: acts([PAID_NOW, ...PAST]), ...extra })
   switch (sub) {
     case 'demo': return { ...base, hasSub: false, demoEnds: renews, demoDays: 30 }
     case 'pending': return { ...base, hasSub: false, pending: { plan: PLANS.find((x) => x.id === 'authority'), heldUntil: addDays(TODAY, 1), heldTime: '2:14 PM' } }
     case 'active': return withSub({})
-    case 'scheduled': return withSub({ status: 'active', scheduled: { plan: PLANS.find((x) => x.id === 'visibility'), starts: renews } })
-    case 'cancelling': return withSub({ paidThrough: renews })
+    case 'scheduled': {
+      const to = PLANS.find((x) => x.id === 'visibility')
+      return withSub({ status: 'active', scheduled: { plan: to, starts: renews }, activity: acts([{ date: TODAY, kind: 'scheduled', from: plan.name, to: to.name, starts: renews }, PAID_NOW, ...PAST]) })
+    }
+    case 'cancelling': return withSub({ paidThrough: renews, activity: acts([{ date: TODAY, kind: 'cancel', ends: renews }, PAID_NOW, ...PAST]) })
     case 'pastdue': {
-      const due = invoice(4, TODAY, 'Overdue')
-      return withSub({ renews: null, failedOn: TODAY, graceEnd: addDays(TODAY, days), daysLeft: days, due, invoices: [due, ...HISTORY] })
+      const due = NOW('Overdue')
+      return withSub({ renews: null, failedOn: TODAY, graceEnd: addDays(TODAY, days), daysLeft: days, due, invoices: list([due, ...HISTORY]),
+        activity: acts([{ date: TODAY, kind: 'failed', amount: due.amount, number: due.number, card: VISA }, ...PAST]) })
     }
     case 'ended': {
       const why = p.get('ended') ?? 'nonpay'
+      const last = invoice(7, '2026-12-27', why === 'nonpay' ? 'Void' : why === 'refund' ? 'Refunded' : 'Paid')
+      const lastAct = why === 'nonpay' ? [{ date: endedOn, kind: 'ended', plan: plan.name }, { date: '2026-12-27', kind: 'failed', amount: last.amount, number: last.number, card: VISA }]
+        : why === 'refund' ? [{ date: endedOn, kind: 'ended', plan: plan.name }, { date: '2026-12-27', kind: 'payment', amount: last.amount, number: last.number, card: VISA, returned: true }]
+          : [{ date: endedOn, kind: 'ended', plan: plan.name }, { date: '2027-01-03', kind: 'cancel', ends: endedOn }, { date: '2026-12-27', kind: 'payment', amount: last.amount, number: last.number, card: VISA }]
       return withSub({ renews: null, card: null, endedOn, endedWhy: why, keptUntil: addDays(endedOn, 90), pastKept: p.get('kept') === 'past',
-        invoices: why === 'nonpay' ? [{ ...invoice(5, '2026-12-27'), status: 'Void' }, invoice(4, '2026-11-27'), ...HISTORY] : why === 'refund' ? [{ ...invoice(5, '2026-12-27'), status: 'Refunded' }, invoice(4, '2026-11-27'), ...HISTORY] : [invoice(5, '2026-12-27'), invoice(4, '2026-11-27'), ...HISTORY] })
+        invoices: list([last, NOW(), ...HISTORY]), activity: acts([...lastAct, PAID_NOW, ...PAST]) })
     }
     case 'demo-ended': return { ...base, hasSub: false, demoEndedOn: '2026-11-20', keptUntil: addDays('2026-11-20', 90) }
     default: return { ...base, status: 'none', hasSub: false }

@@ -1414,3 +1414,21 @@ html[data-theme="dark"] {
   .lift:hover:not(:disabled), .lift[data-on] { transform: none; }
   .card3d-body { transition: none; }
 }
+
+/* The Billing tab, round 2 (pages/plans/BillingTab.jsx): the spend chart's bars (past invoices graphite, this one ink),
+   the usage sparklines' line, and the hero's countdown ring track. Light and dark. */
+:root { --bill-bar: #D6D3D1; --bill-bar-hover: #A8A29E; --bill-spark: #A8A29E; --bill-track: #EDEBE9; }
+html[data-theme="dark"] { --bill-bar: #333333; --bill-bar-hover: #5E5E5E; --bill-spark: #5E5E5E; --bill-track: #222222; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bill-bar: #333333; --bill-bar-hover: #5E5E5E; --bill-spark: #5E5E5E; --bill-track: #222222; } }
+/* a bar rising to its value (the spend chart), 50ms apart via --i after the card's own entry (--d) */
+.bar-rise { transform-origin: bottom; animation: bar-rise 600ms var(--motion-ease-out) both; animation-delay: calc(var(--d, 0ms) + var(--i, 0) * 50ms); }
+@keyframes bar-rise { from { transform: scaleY(0); } }
+/* a sparkline draws left to right (a clip-path wipe, so a stretched SVG's hairline stays crisp), its dots pop in after */
+.spark-draw { animation: spark-wipe 700ms var(--motion-ease-out) both; animation-delay: var(--d, 0ms); }
+@keyframes spark-wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+.spark-dot { transform-box: fill-box; transform-origin: center; animation: tl-pop 200ms var(--motion-ease-out) both; animation-delay: calc(var(--d, 0ms) + 600ms); }
+/* the timeline's line grows down behind its dots */
+.tl-grow { transform-origin: top; animation: tl-grow 700ms var(--motion-ease-out) both; animation-delay: var(--d, 0ms); }
+@media (prefers-reduced-motion: reduce) {
+  .bar-rise, .spark-draw, .spark-dot, .tl-grow { animation: none; }
+}

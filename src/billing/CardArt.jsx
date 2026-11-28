@@ -49,7 +49,7 @@ export default function CardArt({ number = '', name = '', exp = '', cvc = '', fl
   const onLeave = () => { if (!body.current) return; body.current.style.transition = ''; body.current.style.transform = flipped ? 'rotateY(180deg)' : '' }
   const face = `card3d-face absolute inset-0 overflow-hidden rounded-[18px] border border-[var(--moment-edge)] bg-[var(--moment-bg)] text-[var(--moment-fg)] ${big ? 'p-6' : 'p-3.5'}`
   return (
-    <div aria-hidden className={`card3d ${big ? 'w-full max-w-[400px]' : 'w-[168px]'} ${className}`} onPointerMove={onMove} onPointerLeave={onLeave}>
+    <div aria-hidden className={`card3d ${big ? 'w-full max-w-[400px]' : 'w-[184px] shrink-0'} ${className}`} onPointerMove={onMove} onPointerLeave={onLeave}>
       <div ref={body} className="card3d-body relative aspect-[1.586] w-full rounded-[18px] shadow-[0_24px_48px_-20px_rgb(0_0_0/0.55)]" style={{ transform: flipped ? 'rotateY(180deg)' : undefined }}>
         {/* front */}
         <div className={face}>
@@ -59,7 +59,8 @@ export default function CardArt({ number = '', name = '', exp = '', cvc = '', fl
               <div className="flex items-center gap-3"><Chip big={big} />{big && <Contactless />}</div>
               <span key={brand ?? 'none'} className="card-brand-in">{brand && <BrandMark brand={brand} size={big ? 'lg' : 'md'} />}</span>
             </div>
-            <p className={`mt-auto font-medium tabular-nums ${big ? 'text-[22px] leading-7 tracking-[0.14em]' : 'text-[13px] leading-4 tracking-[0.1em]'}`}>{four ? <>•••• •••• •••• <span className="tracking-[0.08em]">{four}</span></> : groups}</p>
+            {/* sm (the Billing tab, 184px wide): only the last group, so the number stays on one line */}
+            <p className={`mt-auto whitespace-nowrap font-medium tabular-nums ${big ? 'text-[22px] leading-7 tracking-[0.14em]' : 'text-[14px] leading-5 tracking-[0.12em]'}`}>{big ? (four ? <>•••• •••• •••• <span className="tracking-[0.08em]">{four}</span></> : groups) : <>•••• {four ?? '••••'}</>}</p>
             {big && (
               <div className="mt-4 flex items-end justify-between gap-4">
                 <span className="min-w-0"><span className="block text-[11px] leading-4 text-[var(--moment-muted)]">Card holder</span><span className="block truncate text-[15px] leading-5 font-medium">{name || 'Your name'}</span></span>

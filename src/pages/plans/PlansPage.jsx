@@ -261,7 +261,8 @@ export default function PlansPage() {
   const header = (
     <div className="flex items-start justify-between gap-6">
       <div className="min-w-0">
-        <h1 className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[22px] leading-7 font-semibold tracking-[-0.02em] text-stone-900 lg:text-h1">
+        <h1 className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[28px] leading-8 font-semibold tracking-[-0.025em] text-stone-900 lg:text-[40px] lg:leading-[44px] lg:tracking-[-0.03em]">
+          {/* 40px (the round-2 page title). Not the text-page class: it also matches --color-page and paints the title page-coloured */}
           Plans
           {/* a workspace in test mode shows prices only to its own admins, each page marked with the pill */}
           {testMode && (
