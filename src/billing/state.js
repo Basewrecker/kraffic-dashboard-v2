@@ -50,6 +50,22 @@ export const dueToday = (fromId, toId, daysLeft = 30, periodDays = 30) => {
   return d > 0 ? Math.round((d * daysLeft) / periodDays) : 0
 }
 
+// The checkout receipt (owner, 2026-11-29). SAMPLE standing in for the payment provider's upcoming-invoice preview:
+// the app MUST show the provider's own lines and total, never figures worked out in the browser. Returns
+//   { start, end, lines: [{ kind: 'plan' | 'credit', amount }], total }
+//   upgrade   the new plan for the rest of the period + "Unused time on <old plan>" (a negative credit)
+//   new       one line: the plan for its first month (a first subscription, or a demo subscribing)
+//   downgrade no lines, total 0 (it starts at the renewal)
+// Growth → Authority is the owner's own example ($5,600 − $3,120 = $2,480 for Nov 29 – Dec 27).
+const PREVIEW = { 'growth>authority': { start: '2026-11-29', plan: 5600, credit: -3120 } }
+export const invoicePreview = ({ fromId = null, toId, kind, today, renews }) => {
+  const price = priceOf(toId) ?? 0
+  if (kind === 'downgrade') return { start: renews, end: renews, lines: [], total: 0 }
+  if (kind !== 'upgrade' || !fromId) return { start: today, end: addMonths(today, 1), lines: [{ kind: 'plan', amount: price }], total: price }
+  const p = PREVIEW[`${fromId}>${toId}`] ?? { start: today, plan: price, credit: -(priceOf(fromId) ?? 0) }
+  return { start: p.start, end: renews, lines: [{ kind: 'plan', amount: p.plan }, { kind: 'credit', amount: p.credit }], total: p.plan + p.credit }
+}
+
 const invoice = (n, date, status = 'Paid', amount = PRICES.growth) => ({ number: `INV-${String(n).padStart(4, '0')}`, date, from: date, to: addMonths(date, 1), amount, status })
 // SAMPLE invoice history (the app must supply the account's real invoices, newest first). The client started on
 // Visibility on Jun 27 and moved up to Growth on Aug 27, so the Billing tab's spend chart (the last 6 invoices) has a

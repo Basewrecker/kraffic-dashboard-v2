@@ -42,10 +42,10 @@ export const GMark = () => (
 
 // the page's one black button. busy: a spinner in place of the label (same width); done: a check draws in, then the
 // Done moment takes over. off: disabled (the caller says why in words under it)
-export function PayButton({ label, onClick, busy = false, done = false, off = false }) {
+export function PayButton({ label, onClick, busy = false, done = false, off = false, tall = false }) {
   return (
     <button type="button" data-cx-pay onClick={onClick} disabled={off || busy || done} aria-busy={(busy && !done) || undefined} data-off={off ? '' : undefined}
-      className="relative inline-flex h-12 w-full items-center justify-center rounded-[10px] bg-ink px-5 text-[16px] leading-5 font-medium text-on-ink outline-none transition-[background-color,transform] duration-[var(--motion-menu-in)] enabled:hover:bg-ink-hover enabled:active:scale-[.98] focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 disabled:cursor-default data-[off]:opacity-40 motion-reduce:transform-none">
+      className={`relative inline-flex ${tall ? 'h-[52px]' : 'h-12'} w-full items-center justify-center rounded-[10px] bg-ink px-5 text-[16px] leading-5 font-medium text-on-ink outline-none transition-[background-color,transform] duration-[var(--motion-menu-in)] enabled:hover:bg-ink-hover enabled:active:scale-[.98] focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 disabled:cursor-default data-[off]:opacity-40 motion-reduce:transform-none`}>
       <span className={`tabular-nums ${busy || done ? 'invisible' : ''}`}>{label}</span>
       {busy && !done && <><span aria-hidden className="cx-spin absolute h-[18px] w-[18px] rounded-full border-2 border-[var(--cx-spin-track)] border-t-[var(--on-ink)]" /><span role="status" className="sr-only">Processing payment</span></>}
       {done && <span role="status" className="absolute grid place-items-center"><span className="sr-only">Paid</span><svg aria-hidden viewBox="0 0 20 20" width="20" height="20"><path d="M4.5 10.4l3.6 3.6 7.4-7.6" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" pathLength="1" className="cx-draw" /></svg></span>}

@@ -5,14 +5,14 @@ import { setParams, useParams } from '../../components/audit/parts'
 import { PLANS, planAction } from '../../plan/catalog.js'
 import { activePlan, promptUsage } from '../../plan/plan.js'
 import { TODAY, addMonths, money, shortDate } from '../../billing/format.js'
-import { WORKSPACE, billingState, dueToday, priceOf } from '../../billing/state.js'
+import { WORKSPACE, billingState, dueToday, invoicePreview, priceOf } from '../../billing/state.js'
 import { planChange } from '../../billing/change.js'
 import { getMoment, setMoment } from '../../billing/moment.js'
 import { brandOf } from '../../billing/CardArt'
 import { reducedMotion } from '../../lib/motionTokens'
-import { PayButton, Secured, Shell, digits } from './checkout/parts'
+import { PayButton, Shell, digits } from './checkout/parts'
 import PayForm from './checkout/PayForm'
-import Summary, { MobileBar, MobileHead, Terms } from './checkout/Summary'
+import Summary, { Footer, MobileBar, MobileHead } from './checkout/Summary'
 import Done from './checkout/Done'
 
 // The checkout, round 4 (owner, 2026-11-29): ONE page, as the payment provider's own Checkout (Semrush, Grok / X).
@@ -67,7 +67,10 @@ export default function Checkout() {
   const change = planChange(plan, current, { price, currentPrice: current ? priceOf(current.id) : null, hasSub, today: TODAY, renews, used: promptUsage().real,
     // the sample's figure (billing/state.js: the owner's $2,480 for Growth → Authority); the app reads the provider's
     prorated: hasSub && current && plan.id !== current.id ? dueToday(current.id, plan.id) : null })
-  const due = change.dueToday ?? price
+  // the receipt (owner, 2026-11-29): the payment provider's upcoming-invoice preview (a sample here); today's amount is
+  // its total, never worked out in the browser. A demo subscribing pays the full first month (one line).
+  const preview = invoicePreview({ fromId: current?.id, toId: plan.id, kind: hasSub ? change.kind : 'new', today: TODAY, renews })
+  const due = preview.total
 
   const readOnly = b.who !== 'owner'
   const [card, setCardState] = useState(TEST[show] ? { number: TEST[show], exp: '04 / 28', cvc: '123' } : { number: '', exp: '', cvc: '' })
@@ -167,16 +170,16 @@ export default function Checkout() {
   const shownPrice = rolled ? price : wasPrice
   const shownDue = rolled ? due : change.deferred ? 0 : change.prorated ? Math.max(0, due - (price - wasPrice)) : wasPrice
   const who = b.who === 'viewas' ? 'Can’t change plans from this view.' : readOnly ? <>Only the account owner can pay. Ask {ACCOUNT.name} ({WORKSPACE.owner}).</> : null
-  const label = change.deferred ? 'Confirm downgrade' : `Pay ${money(shownDue)}`
-  const button = <PayButton label={label} onClick={pay} busy={phase === 'busy' || walletBusy} done={phase === 'paid'} off={readOnly || Boolean(walletBusy)} />
+  const label = change.deferred ? 'Schedule change' : `Pay ${money(shownDue)}`
+  const btn = (tall) => <PayButton tall={tall} label={label} onClick={pay} busy={phase === 'busy' || walletBusy} done={phase === 'paid'} off={readOnly || Boolean(walletBusy)} />
+  const button = btn(false)
   const notes = (
     <>
       {who && <p className="mt-3 text-[14px] leading-5 text-stone-600 text-pretty">{who}</p>}
       {failed && <p role="alert" className="mt-3 flex items-start gap-1.5 text-[14px] leading-5 text-negative"><AlertCircle size={15} className="mt-0.5 shrink-0" aria-hidden />Couldn’t take the payment. Nothing was charged. Try again.</p>}
-      {change.deferred && <p className="mt-3 text-[14px] leading-5 text-stone-500 text-pretty">You keep {current?.name} until {shortDate(change.startsOn)}.</p>}
     </>
   )
-  const sum = { plan, current, change, price: shownPrice, wasPrice, renews, onChange: leave }
+  const sum = { plan, current, change, price: shownPrice, wasPrice, renews, preview, onChange: leave }
 
   return (
     <Shell onBack={leave}>
@@ -187,10 +190,10 @@ export default function Checkout() {
           <PayForm wallet={walletFor(params.get('wallet'))} walletBusy={walletBusy} onWallet={onWallet} onFile={onFile} cardOnFile={b.card && { brand: b.card.brand, last4: b.card.last4, exp: `${b.card.exp.slice(5, 7)}/${b.card.exp.slice(2, 4)}` }}
             onUseNew={() => { setUseNew(true); requestAnimationFrame(() => numberRef.current?.focus()) }} card={card} setCard={setCard} errors={errors} decline={decline} bank={bank}
             country={country} setCountry={setCountry} biz={biz} setBiz={setBiz} contact={contact} setContact={setContact} readOnly={readOnly} numberRef={numberRef} />
-          <div className="mt-8 lg:hidden"><Terms />{notes}<Secured /></div>
+          <div className="mt-8 lg:hidden">{notes}<Footer /></div>
         </div>
         <aside className="hidden lg:sticky lg:top-8 lg:block">
-          <Summary {...sum} due={shownDue} action={<div className="mt-6"><Terms /><div className="mt-4">{button}</div>{notes}<Secured /></div>} />
+          <Summary {...sum} due={shownDue} action={<div className="mt-6">{btn(true)}{notes}<Footer /></div>} />
         </aside>
       </div>
       <MobileBar due={shownDue} button={button} />
