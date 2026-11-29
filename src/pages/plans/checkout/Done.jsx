@@ -1,0 +1,71 @@
+import { useEffect, useState } from 'react'
+import { shortDate } from '../../../billing/format.js'
+import { reducedMotion } from '../../../lib/motionTokens'
+
+// Done (round 4): the flow's one bold moment. On ink: the ring closes into a check, one pulse, "You're on <plan>"
+// rises word by word, then each limit counts from the old plan to the new with the gain in green (~2.5s; a click
+// anywhere skips to the end). "See my plan" goes back to Plans, where the card lands as the current plan.
+// A downgrade: "<plan> starts <date>", the new limits as they will be, nothing counted, no green.
+
+function useCountFromTo(from, to, at, skip) {
+  const [n, setN] = useState(reducedMotion() || from == null ? to : from)
+  useEffect(() => {
+    if (skip || reducedMotion() || from == null) { setN(to); return undefined }
+    setN(from)
+    let raf, t0
+    const tick = (t) => { t0 ??= t; const k = Math.min(1, (t - t0) / 800); setN(Math.round(from + (to - from) * (1 - Math.pow(1 - k, 3)))); if (k < 1) raf = requestAnimationFrame(tick) }
+    const timer = setTimeout(() => { raf = requestAnimationFrame(tick) }, at)
+    return () => { clearTimeout(timer); cancelAnimationFrame(raf) }
+  }, [from, to, at, skip])
+  return n
+}
+function Gain({ label, from, to, skip, at, count }) {
+  const n = useCountFromTo(count ? from : null, to, at, skip)
+  const delta = from == null ? null : to - from
+  return (
+    <div className="flex min-w-0 flex-col items-center">
+      <span className="text-[13px] leading-[18px] text-[var(--moment-muted)]">{label}</span>
+      <span className="mt-1 flex flex-wrap items-baseline justify-center gap-x-2">
+        <span className="text-[32px] leading-9 font-bold tracking-[-0.035em] tabular-nums md:text-[48px] md:leading-[52px]">{n}</span>
+        {count && delta > 0 && <span className="mo-fade text-[15px] leading-5 font-semibold tabular-nums text-[var(--moment-up)]" style={{ '--d': `${at + 820}ms` }}>+{delta}</span>}
+      </span>
+      {from != null && from !== to && <span className="mt-0.5 text-[12px] leading-4 text-[var(--moment-muted)] tabular-nums">was {from}</span>}
+    </div>
+  )
+}
+
+export default function Done({ plan, current, change, email, renews, onPlan, onDashboard }) {
+  const [skip, setSkip] = useState(false)
+  const down = change.deferred
+  const was = current && current.id !== plan.id ? current : null
+  const words = down ? [plan.name, 'starts', shortDate(change.startsOn)] : ['You’re', 'on', plan.name]
+  const stop = (fn) => (e) => { e.stopPropagation(); fn(e) }
+  return (
+    <div role="status" data-skip={skip ? '' : undefined} onClick={() => setSkip(true)} aria-label={down ? `${plan.name} starts ${shortDate(change.startsOn)}` : `You’re on ${plan.name}`}
+      className="moment ck-done relative mx-auto flex min-h-[560px] max-w-[1040px] flex-col items-center justify-center overflow-hidden rounded-[24px] border border-[var(--moment-edge)] bg-[var(--moment-bg)] px-6 py-14 text-center text-[var(--moment-fg)]">
+      <span aria-hidden className="mo-pulse pointer-events-none absolute left-1/2 top-[124px] h-[96px] w-[96px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--moment-faint)]" style={{ '--mo-reach': 14 }} />
+      <svg viewBox="0 0 40 40" width="96" height="96" aria-hidden className="relative">
+        <circle cx="20" cy="20" r="17" fill="none" stroke="var(--moment-faint)" strokeWidth="2.5" />
+        <circle cx="20" cy="20" r="17" fill="none" stroke="var(--moment-fg)" strokeWidth="2.5" strokeLinecap="round" pathLength="100" transform="rotate(-90 20 20)" className="ck-ring-draw" />
+        <circle cx="20" cy="20" r="18.5" fill="var(--moment-fg)" className="mo-disc ck-late" />
+        <path d="M13 20.5l4.6 4.6L27.5 15" fill="none" stroke="var(--moment-bg)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" pathLength="30" className="mo-check ck-late" />
+      </svg>
+      <h1 className="relative mt-8 text-[40px] leading-[44px] font-bold tracking-[-0.04em] md:text-display">{words.map((w, i) => <span key={w}>{i > 0 && ' '}<span className="mo-word" style={{ '--d': `${780 + i * 80}ms` }}>{w}</span></span>)}</h1>
+      <p className="mo-fade relative mt-5 text-[15px] leading-[22px] text-[var(--moment-muted)]" style={{ '--d': '1050ms' }}>
+        {down ? <>You keep {current?.name} until then. Nothing was charged today.</> : <>Payment received. Your new limits are live{was ? ', right now' : ''}.</>}
+      </p>
+      <div className="mo-rise relative mt-9 grid w-full max-w-[600px] grid-cols-3 gap-4" style={{ '--d': '1150ms' }}>
+        {[['Prompts', 'prompts'], ['Competitors', 'competitors'], ['Logins', 'logins']].map(([l, k], i) => (
+          <Gain key={k} label={l} from={was ? was[k] : null} to={plan[k]} skip={skip} at={1250 + i * 90} count={!down} />
+        ))}
+      </div>
+      <div className="mo-fade relative mt-10 flex flex-col items-center gap-5" style={{ '--d': '2250ms' }}>
+        <p className="max-w-[460px] text-[14px] leading-5 text-[var(--moment-muted)] text-pretty">Your receipt is on its way to {email}. {down ? <>{plan.name} renews monthly from {shortDate(change.startsOn)}.</> : <>Renews {shortDate(renews)}.</>}</p>
+        <div className="flex flex-col-reverse gap-2 sm:flex-row">
+          <button type="button" onClick={stop(onDashboard)} className="inline-flex h-11 items-center justify-center rounded-full border border-[var(--moment-faint)] px-5 text-[14px] font-medium outline-none transition-colors duration-150 hover:bg-[var(--moment-faint)] focus-visible:ring-2 focus-visible:ring-[var(--moment-fg)]">Go to the dashboard</button>
+          <button type="button" data-cx-see-plan onClick={stop(onPlan)} className="inline-flex h-11 items-center justify-center rounded-full bg-[var(--moment-fg)] px-5 text-[14px] font-medium text-[var(--moment-bg)] outline-none transition-transform duration-150 active:scale-[.97] focus-visible:ring-2 focus-visible:ring-[var(--moment-fg)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--moment-bg)]">See my plan</button>
+        </div>
+      </div>
+    </div>
+  )
+}

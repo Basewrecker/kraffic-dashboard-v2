@@ -1,184 +1,92 @@
-import { useLayoutEffect, useRef } from 'react'
-import { AlertCircle, ArrowLeft, Lock, UserRound } from 'lucide-react'
-import { motionMs, motionValue, reducedMotion } from '../../../lib/motionTokens'
+import { ArrowLeft, Lock } from 'lucide-react'
 import Logo from '../../../components/ui/Logo'
-import { PlatformIcon } from '../../../components/dashboard/icons'
-import SiteLogo from '../../../components/ui/SiteLogo'
 
-// The checkout's shared pieces (billing round 2). Steps, inputs, the step's pill button, engine marks, chips, the frame.
-export const STEPS = [['plan', 'Plan'], ['details', 'Details'], ['payment', 'Payment'], ['done', 'Done']]
-export const stepIndex = (s) => STEPS.findIndex(([x]) => x === s)
+// The checkout's shared pieces, round 4 (owner, 2026-11-29: "Checkout = one simple page like Semrush / Grok-X
+// checkouts; clean beats full on a payment screen"). The frame, the field look (48px, one size for fields and labels),
+// the card-network and wallet marks (their official colours: the only hex in the checkout), the Pay button.
 export const digits = (s) => s.replace(/\D/g, '')
 
-// ---------------------------------------------------------------- the stepper (round 3)
-// advancing: the line to the next step draws (transform), then that step's dot fills with ink from the centre; a
-// finished step's number gives way to a check that draws in (stroke). Reduced motion: the final state at once
-export function Stepper({ at, onGo }) {
-  const i = stepIndex(at)
-  return (
-    <>
-      <ol className="hidden items-center md:flex" aria-label="Checkout steps">
-        {STEPS.map(([id, label], k) => {
-          const done = k < i || at === 'done'
-          const filled = k <= i
-          return (
-            <li key={id} className="flex items-center">
-              {k > 0 && (
-                <span aria-hidden className="relative mx-3 h-[2px] w-16 overflow-hidden rounded-full bg-[var(--color-line)]">
-                  <span className="absolute inset-0 origin-left rounded-full bg-ink transition-transform duration-[var(--motion-morph-long)] ease-[var(--motion-ease-out)] motion-reduce:transition-none" style={{ transform: `scaleX(${k <= i ? 1 : 0})`, transitionDelay: k <= i ? '0ms' : '160ms' }} />
-                </span>
-              )}
-              <button type="button" disabled={k >= i || at === 'done'} onClick={() => onGo(id)} aria-current={k === i ? 'step' : undefined}
-                className="flex items-center gap-2 rounded-full text-[13px] leading-[18px] outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-default enabled:hover:[&>span:last-child]:text-stone-900">
-                <span className={`relative grid h-6 w-6 shrink-0 place-items-center rounded-full text-[12px] font-semibold tabular-nums transition-shadow duration-200 ${k === i && at !== 'done' ? 'shadow-[0_0_0_4px_var(--ck-ring)]' : ''}`}>
-                  <span aria-hidden className={`absolute inset-0 rounded-full border ${filled ? 'border-ink' : 'border-[var(--color-line-strong)]'}`} />
-                  {/* the ink fill grows from the centre once the line has reached it */}
-                  <span aria-hidden className="absolute inset-0 rounded-full bg-ink transition-transform duration-[var(--motion-morph-long)] ease-[var(--motion-spring)] motion-reduce:transition-none" style={{ transform: `scale(${filled ? 1 : 0})`, transitionDelay: filled ? '260ms' : '0ms' }} />
-                  {done
-                    ? <svg viewBox="0 0 14 14" width="13" height="13" aria-label="Done" className="relative text-on-ink"><path d="M3 7.4l2.6 2.6L11 4.4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" pathLength="1" className="ck3-draw" style={{ '--d': k === i - 1 ? '120ms' : '0ms' }} /></svg>
-                    : <span className={`relative transition-colors duration-200 ${filled ? 'text-on-ink delay-200' : 'text-stone-500'}`}>{k + 1}</span>}
-                </span>
-                <span className={`transition-colors duration-150 ${k === i ? 'font-semibold text-stone-900' : k < i ? 'text-stone-700' : 'text-stone-500'}`}>{label}</span>
-              </button>
-            </li>
-          )
-        })}
-      </ol>
-      {/* phones: "Step 2 of 4" and a bar */}
-      <div className="w-full md:hidden">
-        <p className="text-[13px] leading-[18px] text-stone-600">Step <span className="font-semibold text-stone-900 tabular-nums">{i + 1}</span> of 4 · {STEPS[i][1]}</p>
-        <span aria-hidden className="mt-1.5 block h-1 overflow-hidden rounded-full bg-tint">
-          <span className="block h-full origin-left rounded-full bg-ink transition-transform duration-[var(--motion-morph-long)] ease-[var(--motion-ease-out)] motion-reduce:transition-none" style={{ transform: `scaleX(${(i + 1) / 4})` }} />
-        </span>
-      </div>
-    </>
-  )
+// a field: 48px, label above (medium), value regular, a soft ring on focus (.cx-field, index.css). `group` places it
+// inside the card block (shared borders): 'top' | 'bl' | 'br'
+export const fieldCls = (err, group = null) => {
+  const shape = group === 'top' ? 'rounded-t-[10px]' : group === 'bl' ? '-mt-px rounded-bl-[10px]' : group === 'br' ? '-ml-px -mt-px rounded-br-[10px]' : 'rounded-[10px]'
+  return `cx-field relative h-12 w-full border bg-surface px-3.5 text-[16px] leading-6 text-stone-900 outline-none placeholder:text-stone-400 disabled:cursor-not-allowed disabled:opacity-60 ${shape} ${err ? 'z-[1] border-negative' : 'border-line hover:border-[var(--color-line-strong)]'}`
+}
+// one type scale (owner's polish, 2026-11-29): section labels 15px medium · field text 16px regular · muted 14px
+export const labelCls = 'mb-2 block text-[15px] leading-5 font-medium text-stone-900'
+
+// the card networks, as small tiles (as the provider's own card field shows them)
+const Tile = ({ label, fill = '#FFFFFF', children }) => (
+  <svg role="img" aria-label={label} viewBox="0 0 24 16" width="24" height="16" className="block shrink-0">
+    <rect x="0.25" y="0.25" width="23.5" height="15.5" rx="2.5" fill={fill} stroke={fill === '#FFFFFF' ? '#D9D9D9' : fill} strokeWidth="0.5" />
+    {children}
+  </svg>
+)
+export function CardMark({ brand }) {
+  if (brand === 'visa') return <Tile label="Visa"><text x="12" y="10.7" textAnchor="middle" fontSize="7.4" fontWeight="800" fontStyle="italic" fontFamily="Arial, Helvetica, sans-serif" fill="#1434CB">VISA</text></Tile>
+  if (brand === 'mastercard') return <Tile label="Mastercard"><circle cx="9.6" cy="8" r="4.4" fill="#EB001B" /><circle cx="14.4" cy="8" r="4.4" fill="#F79E1B" fillOpacity="0.9" /></Tile>
+  if (brand === 'amex') return <Tile label="American Express" fill="#016FD0"><text x="12" y="10" textAnchor="middle" fontSize="5.6" fontWeight="800" fontFamily="Arial, Helvetica, sans-serif" fill="#FFFFFF" letterSpacing="0.2">AMEX</text></Tile>
+  return null
 }
 
-// ---------------------------------------------------------------- inputs: label above, a rounded field
-export const fieldCls = (err) => `h-11 w-full rounded-xl border bg-[var(--color-surface-raised)] px-3.5 text-[15px] leading-5 text-stone-900 outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-stone-400 disabled:cursor-not-allowed disabled:opacity-60 focus:ring-[3px] focus:ring-[var(--ck-ring)] ${err ? 'border-negative' : 'border-line hover:border-[var(--color-line-strong)] focus:border-[var(--ck-focus-line)]'}`
-export function Field({ id, label, optional, hint, account, error, children, className = '' }) {
-  return (
-    <div className={className}>
-      <label htmlFor={id} className="mb-1.5 flex items-baseline justify-between gap-2 text-[13px] leading-[18px] font-medium text-stone-700">
-        <span>{label}{optional && <span className="font-normal text-stone-500"> (optional)</span>}</span>
-        {/* prefilled from the account: a small hint, gone once they edit it */}
-        {account && <span className="ck-fade inline-flex items-center gap-1 text-[12px] leading-4 font-normal text-stone-500"><UserRound size={12} aria-hidden />From your account</span>}
-      </label>
-      {children}
-      {error ? <p className="mt-1.5 flex items-center gap-1.5 text-[12px] leading-4 text-negative"><AlertCircle size={13} aria-hidden />{error}</p>
-        : hint ? <p className="mt-1.5 text-[12px] leading-4 text-stone-500 text-pretty">{hint}</p> : null}
-    </div>
-  )
-}
-
-// the step's heading: the page title (40px) and one line under it
-export const Heading = ({ children, sub, aside, i = 0 }) => (
-  <div className="enter mb-6 flex flex-col gap-4 md:mb-8 md:flex-row md:items-end md:justify-between" style={{ '--i': i }}>
-    <div className="min-w-0">
-      <h1 className="text-[32px] leading-9 font-semibold tracking-[-0.03em] text-stone-900 md:text-[40px] md:leading-[44px]">{children}</h1>
-      {sub && <p className="mt-2 text-[15px] leading-[22px] text-stone-600 text-pretty">{sub}</p>}
-    </div>
-    {aside}
-  </div>
+export const AppleMark = () => <svg aria-hidden viewBox="0 0 16 18" width="16" height="18" className="-mt-0.5 fill-current"><path d="M13.2 9.6c0-2.1 1.7-3.1 1.8-3.2-1-1.4-2.5-1.6-3-1.6-1.3-.1-2.5.8-3.1.8-.7 0-1.7-.8-2.7-.7C4.8 4.9 3.5 5.7 2.8 7c-1.5 2.6-.4 6.4 1 8.5.7 1 1.5 2.1 2.6 2.1 1 0 1.4-.7 2.7-.7 1.2 0 1.6.7 2.7.7s1.8-1 2.5-2c.8-1.2 1.1-2.3 1.1-2.4 0 0-2.2-.8-2.2-3.6zM11.2 3.4C11.8 2.7 12.1 1.8 12 .9c-.8 0-1.8.5-2.4 1.2-.5.6-1 1.5-.9 2.4.9.1 1.8-.4 2.5-1.1z" /></svg>
+// Google's "G", in its own four colours (brand tokens, index.css)
+export const GMark = () => (
+  <svg aria-hidden viewBox="0 0 48 48" width="18" height="18">
+    <path fill="var(--gpay-blue)" d="M43.6 24.5c0-1.6-.1-3.1-.4-4.5H24v8.5h11c-.5 2.5-1.9 4.7-4.1 6.1v5.1h6.6c3.9-3.6 6.1-8.9 6.1-15.2z" />
+    <path fill="var(--gpay-green)" d="M24 44c5.5 0 10.2-1.8 13.5-4.9l-6.6-5.1c-1.8 1.2-4.2 2-6.9 2-5.3 0-9.8-3.6-11.4-8.4H5.8v5.3C9.1 39.5 16 44 24 44z" />
+    <path fill="var(--gpay-yellow)" d="M12.6 27.6c-.4-1.2-.6-2.4-.6-3.6s.2-2.5.6-3.6v-5.3H5.8C4.6 17.6 4 20.7 4 24s.6 6.4 1.8 8.9l6.8-5.3z" />
+    <path fill="var(--gpay-red)" d="M24 12c3 0 5.7 1 7.8 3l5.8-5.8C34.2 6 29.5 4 24 4 16 4 9.1 8.5 5.8 15.1l6.8 5.3C14.2 15.6 18.7 12 24 12z" />
+  </svg>
 )
 
-// the step's pill button: press 0.97; while paying it fills left to right as a progress bar; once paid (`done`) the
-// bar completes, the pill closes into a circle (clip-path) and a check draws in, then the Done step takes over
-export function PillButton({ label, onClick, busy, busyLabel = 'Processing payment…', off, full = true, big = false, done = false }) {
-  const h = big ? 'h-12 text-[16px]' : 'h-11 text-[15px]'
-  if (off) {
-    return (
-      <span tabIndex={0} aria-label={`${label}. ${off}`} className="group/pb relative block rounded-full outline-none focus-visible:ring-2 focus-visible:ring-focus">
-        <button type="button" disabled className={`${h} w-full cursor-not-allowed rounded-full bg-ink px-5 font-medium text-on-ink opacity-40`}>{label}</button>
-        <span role="tooltip" className="tip-dark pointer-events-none absolute bottom-full left-1/2 z-30 mb-2 w-max max-w-[280px] -translate-x-1/2 opacity-0 transition-opacity duration-150 group-hover/pb:opacity-100 group-focus-visible/pb:opacity-100">{off}</span>
-      </span>
-    )
-  }
+// the page's one black button. busy: a spinner in place of the label (same width); done: a check draws in, then the
+// Done moment takes over. off: disabled (the caller says why in words under it)
+export function PayButton({ label, onClick, busy = false, done = false, off = false }) {
   return (
-    <button type="button" onClick={onClick} disabled={busy || done} aria-busy={(busy && !done) || undefined} data-ck-primary data-done={done ? '' : undefined}
-      className={`ck3-morph relative inline-flex ${h} items-center justify-center overflow-hidden rounded-full bg-ink px-5 leading-5 font-medium text-on-ink outline-none transition-[background-color,transform] duration-150 hover:bg-ink-hover active:scale-[.97] focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 disabled:cursor-default motion-reduce:transform-none ${full ? 'w-full' : ''}`}>
-      <span aria-hidden data-run={busy && !done ? '' : undefined} data-done={done ? '' : undefined} className="pay-bar ck-pay-bar absolute inset-0 bg-[var(--ck-pay-fill)] motion-reduce:hidden" />
-      {done
-        ? <span role="status" className="relative grid place-items-center"><span className="sr-only">Paid</span><svg aria-hidden viewBox="0 0 20 20" width="22" height="22"><path d="M4.5 10.4l3.6 3.6 7.4-7.6" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" pathLength="1" className="ck3-draw" style={{ '--d': '180ms' }} /></svg></span>
-        : <span className="relative inline-flex items-center gap-2 tabular-nums">{busy && <span aria-hidden className="ck-spin h-4 w-4 rounded-full border-2 border-[var(--ck-pay-fill)] border-t-[var(--on-ink)]" />}{busy ? busyLabel : label}</span>}
+    <button type="button" data-cx-pay onClick={onClick} disabled={off || busy || done} aria-busy={(busy && !done) || undefined} data-off={off ? '' : undefined}
+      className="relative inline-flex h-12 w-full items-center justify-center rounded-[10px] bg-ink px-5 text-[16px] leading-5 font-medium text-on-ink outline-none transition-[background-color,transform] duration-[var(--motion-menu-in)] enabled:hover:bg-ink-hover enabled:active:scale-[.98] focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 disabled:cursor-default data-[off]:opacity-40 motion-reduce:transform-none">
+      <span className={`tabular-nums ${busy || done ? 'invisible' : ''}`}>{label}</span>
+      {busy && !done && <><span aria-hidden className="cx-spin absolute h-[18px] w-[18px] rounded-full border-2 border-[var(--cx-spin-track)] border-t-[var(--on-ink)]" /><span role="status" className="sr-only">Processing payment</span></>}
+      {done && <span role="status" className="absolute grid place-items-center"><span className="sr-only">Paid</span><svg aria-hidden viewBox="0 0 20 20" width="20" height="20"><path d="M4.5 10.4l3.6 3.6 7.4-7.6" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" pathLength="1" className="cx-draw" /></svg></span>}
     </button>
   )
 }
 
-// an engine's mark (Perplexity is a site logo)
-export function EngineMark({ e, size = 16 }) {
-  if (e.engine) return <PlatformIcon id={e.engine} size={size} />
-  return <SiteLogo domain={e.domain} name={e.label} className={`shrink-0 rounded-[4px] ${size >= 20 ? 'h-5 w-5' : size >= 16 ? 'h-4 w-4' : 'h-3.5 w-3.5'}`} initialClass="text-[8px]" />
-}
-// a row of engine marks; `fresh` ones slide in (their key changes with the plan, so they replay on a new pick)
-export function EngineRow({ engines, fresh = [], gone = [], size = 16, pick = '', slide = true }) {
-  const is = (list, e) => list.some((x) => x.label === e.label)
+// Apple Pay / Google Pay: the official black button (white on the dark page, the brands' own dark-mode variant),
+// full width, 48px; busy: a spinner in place of the mark
+export function WalletButton({ wallet, busy = false, disabled = false, onClick }) {
+  const label = wallet === 'apple' ? 'Apple Pay' : 'Google Pay'
   return (
-    <span className="inline-flex items-center gap-1.5">
-      {engines.map((e, k) => (
-        <span key={`${pick}-${e.label}`} title={e.label} data-eng={e.label} className={`grid place-items-center ${is(fresh, e) ? `${slide ? 'slide-in ' : ''}rounded-full ring-2 ring-[var(--ck-ring)] ring-offset-1 ring-offset-[var(--color-surface)]` : ''} ${is(gone, e) ? 'opacity-35' : ''}`} style={{ '--i': k }}>
-          <EngineMark e={e} size={size} />
-        </span>
-      ))}
-    </span>
+    <button type="button" disabled={disabled || busy} onClick={onClick} aria-label={`Pay with ${label}`} aria-busy={busy || undefined}
+      className="inline-flex h-12 w-full items-center justify-center gap-1.5 rounded-[10px] bg-[var(--cx-wallet-bg)] text-[18px] leading-6 font-medium tracking-[-0.01em] text-[var(--cx-wallet-fg)] outline-none transition-opacity duration-[var(--motion-menu-in)] enabled:hover:opacity-90 focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 disabled:cursor-default disabled:opacity-50">
+      {busy
+        ? <span aria-hidden className="cx-spin h-[18px] w-[18px] rounded-full border-2 border-[color-mix(in_srgb,var(--cx-wallet-fg)_28%,transparent)] border-t-[var(--cx-wallet-fg)]" />
+        : <>{wallet === 'apple' ? <AppleMark /> : <GMark />}<span>Pay</span></>}
+    </button>
   )
 }
 
-// the summary's engine marks (round 3): on a new pick the row re-arranges itself. The marks both plans have glide to
-// their new places, the new ones pop in one by one, and the count beside them slides with the row's end (FLIP: the
-// old place measured inside the row, then a transform back to none). Reduced motion: the new row at once
-export function FlipEngines({ engines, size = 14, label }) {
-  const row = useRef(null)
-  const was = useRef(null)
-  const key = engines.map((e) => e.label).join('|')
-  useLayoutEffect(() => {
-    const el = row.current
-    if (!el) return
-    const box = el.getBoundingClientRect()
-    const now = new Map([...el.querySelectorAll('[data-flip]')].map((n) => { const r = n.getBoundingClientRect(); return [n.dataset.flip, { x: r.left - box.left, y: r.top - box.top }] }))
-    const before = was.current
-    was.current = now
-    if (!before || reducedMotion()) return
-    let fresh = 0
-    el.querySelectorAll('[data-flip]').forEach((n) => {
-      const a = before.get(n.dataset.flip), b = now.get(n.dataset.flip)
-      if (a) {
-        if (a.x !== b.x || a.y !== b.y) n.animate([{ transform: `translate(${a.x - b.x}px, ${a.y - b.y}px)` }, { transform: 'none' }], { duration: motionMs('--motion-morph-long'), easing: motionValue('--motion-spring') })
-      } else {
-        n.animate([{ opacity: 0, transform: 'scale(0.4)' }, { opacity: 1, transform: 'none' }], { duration: 360, delay: 120 + fresh++ * 60, easing: motionValue('--motion-spring'), fill: 'backwards' })
-      }
-    })
-  }, [key])
-  return (
-    <span ref={row} className="relative inline-flex flex-wrap items-center gap-1.5">
-      {engines.map((e) => <span key={e.label} data-flip={e.label} title={e.label} className="grid place-items-center"><EngineMark e={e} size={size} /></span>)}
-      <span data-flip="__count" className="ml-1">{label}</span>
-    </span>
-  )
-}
-
-// a difference chip: "+100 prompts" — the number bold, the word regular. Neutral (tint): the green is the Done moment's
-export const Chip = ({ children, strong = false, className = '', style }) => (
-  <span style={style} className={`inline-flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 text-[13px] leading-[18px] tabular-nums ${strong ? 'bg-ink text-on-ink' : 'bg-tint text-stone-700'} ${className}`}>{children}</span>
+// under the Pay button: one small centred line
+export const Secured = () => (
+  <p className="mt-3 flex items-center justify-center gap-1.5 text-[13px] leading-[18px] text-stone-500"><Lock size={13} aria-hidden />Payments secured by Stripe</p>
 )
 
-// the frame: no sidebar; back arrow + mark + "Checkout" left, the stepper centred, "Secure checkout" right
-export function Shell({ step, onBack, onGo, children }) {
+// a quiet text button (Change, Edit, + Add business details)
+export const LinkBtn = ({ className = '', quiet = false, muted = false, children, ...rest }) => (
+  <button type="button" className={`rounded text-[14px] leading-5 ${muted ? 'font-normal text-stone-500 hover:text-stone-900' : 'font-medium text-stone-900'} ${quiet || muted ? 'decoration-transparent' : 'decoration-[var(--color-line-strong)]'} underline underline-offset-[3px] outline-none transition-colors duration-[var(--motion-menu-in)] hover:decoration-current focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-default disabled:opacity-50 ${className}`} {...rest}>{children}</button>
+)
+
+// the frame: back arrow, the product's mark and "Checkout", on the page's own width (1040px content, centred)
+export function Shell({ onBack, children }) {
   return (
-    <div className="min-h-screen bg-page">
-      <header className="sticky top-0 z-30 border-b border-[var(--div)] bg-[color-mix(in_srgb,var(--color-page)_88%,transparent)] backdrop-blur-md">
-        <div className="mx-auto flex max-w-[1600px] flex-col gap-3 px-4 py-3 md:h-16 md:flex-row md:items-center md:px-8 md:py-0">
-          <div className="flex items-center gap-2.5 md:w-56">
-            <button type="button" onClick={onBack} aria-label="Back" className="-ml-2 grid h-9 w-9 place-items-center rounded-lg text-stone-700 outline-none transition-colors duration-150 hover:bg-tint hover:text-stone-900 focus-visible:ring-2 focus-visible:ring-focus"><ArrowLeft size={18} aria-hidden /></button>
-            <Logo size={24} />
-            <span className="text-[16px] leading-6 font-semibold tracking-[-0.01em] text-stone-900">Checkout</span>
-          </div>
-          <div className="flex flex-1 justify-center"><Stepper at={step} onGo={onGo} /></div>
-          <div className="hidden items-center justify-end gap-1.5 text-[13px] leading-[18px] text-stone-500 md:flex md:w-56"><Lock size={13} aria-hidden />Secure checkout</div>
-        </div>
+    <div className="min-h-screen bg-surface">
+      <header className="mx-auto flex h-16 max-w-[1104px] items-center gap-2.5 px-4 md:h-20 md:px-8">
+        <button type="button" onClick={onBack} aria-label="Back to Plans" className="-ml-2 grid h-9 w-9 place-items-center rounded-lg text-stone-700 outline-none transition-colors duration-[var(--motion-menu-in)] hover:bg-tint hover:text-stone-900 focus-visible:ring-2 focus-visible:ring-focus"><ArrowLeft size={18} aria-hidden /></button>
+        <Logo size={22} />
+        <span className="text-[15px] leading-5 font-medium text-stone-900">Checkout</span>
       </header>
-      <main className="mx-auto max-w-[1600px] px-4 pb-44 pt-8 md:px-8 lg:pb-20 lg:pt-10">{children}</main>
+      <main className="mx-auto max-w-[1104px] px-4 pb-16 pt-2 md:px-8 md:pb-24 md:pt-6">{children}</main>
     </div>
   )
 }

@@ -1303,19 +1303,9 @@ html[data-theme="dark"] { --moment-bg: #0B0B0B; }
 .plan-row > article[data-landed] { animation: up-land 360ms var(--motion-ease-out); }
 @keyframes up-land { from { transform: scale(1.02); } }
 
-/* 2. review: the timeline draws in (dot, line, dot) once the total has settled (--tl-start) */
-.tl-dot { animation: tl-pop 140ms var(--motion-ease-out) both; animation-delay: var(--tl-start, 0ms); }
-.tl-dot-2 { animation-delay: calc(var(--tl-start, 0ms) + 200ms); }
-.tl-line { transform-origin: top; animation: tl-grow 140ms var(--motion-ease-out) both; animation-delay: calc(var(--tl-start, 0ms) + 80ms); }
-.tl-text { animation: tl-fade 200ms var(--motion-ease-out) both; animation-delay: var(--tl-start, 0ms); }
-.tl-text-2 { animation-delay: calc(var(--tl-start, 0ms) + 200ms); }
+/* a dot popping in, a line growing down (the Billing tab's sparkline dots and timeline) */
 @keyframes tl-pop { from { transform: scale(0); } }
 @keyframes tl-grow { from { transform: scaleY(0); } }
-@keyframes tl-fade { from { opacity: 0; transform: translateX(-4px); } }
-/* "Pay $3,500": while the payment page opens the button becomes a progress bar running left to right */
-.pay-bar { transform-origin: left; transform: scaleX(0); }
-.pay-bar[data-run] { animation: pay-run 900ms var(--motion-ease-out) forwards; }
-@keyframes pay-run { to { transform: scaleX(0.92); } }
 
 /* 3. the moment: confirming (the ring draws itself while we wait; a spinner, the one thing allowed to loop) */
 .mo-ring { transform-origin: center; transform-box: fill-box; animation: mo-spin 1.1s linear infinite; }
@@ -1346,18 +1336,12 @@ html[data-theme="dark"] { --moment-bg: #0B0B0B; }
 
 @media (prefers-reduced-motion: reduce) {
   .plan-row[data-picking] > article, .plan-row > article[data-picked] { transform: none; transition: opacity 150ms linear; }
-  .plan-row > article[data-landed], .tl-dot, .tl-line, .tl-text, .mo-pulse { animation: none; }
+  .plan-row > article[data-landed], .mo-pulse { animation: none; }
   .mo-pulse { opacity: 0; }
   .mo-close, .mo-disc, .mo-check, .mo-word, .mo-rise, .mo-out, .moment-reveal { animation-duration: 1ms; animation-delay: 0ms; }
   .moment .mo-fade { animation: mo-in 300ms linear both; animation-delay: 0ms; }
 }
 
-/* the checkout (pages/plans/Checkout.jsx): the left column slides in the direction of travel (--ck-dir: 1 forward,
-   -1 back); a revealed block (card fields, a declined note) fades up. Reduced motion: fades only */
-.ck-step { animation: ck-in var(--motion-step) var(--motion-ease-out) both; }
-@keyframes ck-in { from { opacity: 0; transform: translateX(calc(var(--ck-dir, 1) * var(--motion-step-slide) * 2)); } }
-.ck-reveal { animation: mo-rise 240ms var(--motion-ease-out) both; }
-@media (prefers-reduced-motion: reduce) { .ck-step { animation: mo-in 200ms linear both; } .ck-reveal { animation: mo-in 200ms linear both; } }
 /* the dark surfaces (card picture, the moment) get a hairline in dark mode, so they don't vanish on the black page */
 :root { --moment-edge: transparent; }
 html[data-theme="dark"] { --moment-edge: rgb(255 255 255 / 0.12); }
@@ -1433,52 +1417,26 @@ html[data-theme="dark"] { --bill-bar: #333333; --bill-bar-hover: #5E5E5E; --bill
   .bar-rise, .spark-draw, .spark-dot, .tl-grow { animation: none; }
 }
 /* ---------------------------------------------------------------------------
-   The checkout, round 2 (pages/plans/Checkout.jsx, pages/plans/checkout/*). Tokens derive from --ink where they can, so
-   they follow the theme; the rest have a light and a dark value.
+   The checkout's lasting pieces from round 2 (the field focus tokens, the card picture's shadow and caret for
+   billing/CardArt.jsx, Google Pay's colours, the Done moment's ring). Light and dark.
    --------------------------------------------------------------------------- */
 :root {
-  --ck-ring: color-mix(in srgb, var(--ink) 10%, transparent);        /* focus halo on fields, the current step's halo */
+  --ck-ring: color-mix(in srgb, var(--ink) 10%, transparent);        /* a focused field's soft halo */
   --ck-focus-line: color-mix(in srgb, var(--ink) 40%, transparent);  /* a focused field's border */
-  --ck-room: color-mix(in srgb, var(--ink) 14%, transparent);        /* a plan's room on the usage bars */
-  --ck-headroom: color-mix(in srgb, var(--ink) 34%, transparent);    /* the new room an upgrade adds */
-  --ck-over: color-mix(in srgb, var(--ink) 28%, transparent);        /* in use above a smaller plan's limit */
-  --ck-pay-fill: color-mix(in srgb, var(--on-ink) 22%, transparent); /* the Pay button's progress */
-  --ck-stage: #F4F3F1;   /* the card's stage: a step down from the page */
-  --ck-paper: #FAFAF9;   /* the invoice's bands */
   --shadow-card-art: 0 2px 4px rgb(23 20 18 / 0.10), 0 18px 36px -12px rgb(23 20 18 / 0.35), 0 40px 72px -28px rgb(23 20 18 / 0.35);
   /* Google Pay's "G": the brand's own four colours (a platform logo, like the engine marks) */
   --gpay-blue: #4285F4; --gpay-red: #EA4335; --gpay-yellow: #FBBC05; --gpay-green: #34A853;
 }
 html[data-theme="dark"] {
-  --ck-stage: #161616;
-  --ck-paper: #181818;
   --shadow-card-art: 0 0 0 1px rgb(255 255 255 / 0.06), 0 24px 48px -16px rgb(0 0 0 / 0.95);
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --ck-stage: #161616;
-  --ck-paper: #181818;
   --shadow-card-art: 0 0 0 1px rgb(255 255 255 / 0.06), 0 24px 48px -16px rgb(0 0 0 / 0.95);
 } }
 
-/* the usage bars and the old-limit tick move with transform only, and a new pick re-targets them mid-move */
-.ck-bar { transform-origin: left; transition: transform 640ms var(--motion-ease-out); }
-.ck-bar-tick { transition: transform 640ms var(--motion-ease-out); }
-/* a plan card arriving in the selected state; the radio's check pops */
-.ck-pop { animation: ck-pop 260ms var(--motion-ease-out) both; }
-@keyframes ck-pop { from { opacity: 0; transform: scale(0.4); } }
-/* a value typed into the invoice settles in */
-.ck-type { animation: mo-in 220ms var(--motion-ease-out) both; }
-.ck-fade { animation: mo-in 200ms var(--motion-ease-out) both; }
-/* the timeline's connecting lines draw in */
-.ck-line-x { transform-origin: left; animation: bar-grow 520ms var(--motion-ease-out) both; animation-delay: var(--d, 0ms); }
-@media (max-width: 767px) { .ck-line-x { transform-origin: top; animation-name: tl-grow; } }
-/* the busy spinner (the one loop allowed), the card caret */
-.ck-spin { animation: mo-spin 0.8s linear infinite; }
+/* the card picture's typing caret (billing/CardArt.jsx) */
 .card-caret { animation: ck-caret 1s steps(1) infinite; }
 @keyframes ck-caret { 50% { opacity: 0; } }
-/* Pay → a progress bar that keeps going until the answer comes (never reaches the end on its own) */
-.ck-pay-bar[data-run] { animation: ck-pay 1600ms cubic-bezier(0.2, 0.7, 0.3, 1) forwards; }
-@keyframes ck-pay { from { transform: scaleX(0); } to { transform: scaleX(0.94); } }
 /* Done: the ring draws closed, then the disc and the check (later than the return page's, the ring comes first) */
 .ck-ring-draw { stroke-dasharray: 100; animation: ck-ring 520ms var(--motion-ease-out) both; }
 @keyframes ck-ring { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
@@ -1486,8 +1444,7 @@ html[data-theme="dark"] {
 .moment .mo-check.ck-late { animation-delay: 640ms; }
 .ck-done .mo-pulse { animation-delay: 620ms; }
 @media (prefers-reduced-motion: reduce) {
-  .ck-bar, .ck-bar-tick { transition: none; }
-  .ck-pop, .ck-line-x, .ck-ring-draw { animation: mo-in 200ms linear both; animation-delay: 0ms; }
+  .ck-ring-draw { animation: mo-in 200ms linear both; animation-delay: 0ms; }
   .card-caret { animation: none; }
   .moment .mo-disc.ck-late, .moment .mo-check.ck-late { animation-delay: 0ms; }
 }
@@ -1520,11 +1477,8 @@ html[data-theme="dark"] {
 } }
 /* a bar or the topic split filling from the left (transform only), after its card's entry (--d) */
 .bill-fill { transform-origin: left; transition: transform 700ms var(--motion-ease-out); transition-delay: var(--d, 0ms); }
-/* the plan limit's line drawing across the usage chart */
-.bill-limit-draw { animation: spark-wipe 800ms var(--motion-ease-out) both; animation-delay: var(--d, 0ms); }
 @media (prefers-reduced-motion: reduce) {
   .bill-fill { transition: none; }
-  .bill-limit-draw { animation: none; }
 }
 /* ---------------------------------------------------------------------------
    Screen 8, the superadmin billing view, Walbox round (pages/console/BillingAdminPage.jsx). Plans take the graphite
@@ -1554,73 +1508,74 @@ html[data-theme="dark"] {
 @keyframes wb-dot { from { opacity: 0; transform: scale(0.3); } }
 @media (prefers-reduced-motion: reduce) { .wb-dot { animation: mo-in 200ms linear both; animation-delay: 0ms; } }
 
-/* Billing round 3 (Overview) */
-/* pages/plans/BillingParts.jsx, BillingTab.jsx: the KPI pictures, the usage chart's sequence, the competitor slots.
-   Only transform, opacity, clip-path and stroke move; all from the --motion tokens. Reduced motion: the final state. */
-/* bars rising one after another, 40ms apart; this month's lands last (a longer rise) */
-.b3-rise { transform-origin: bottom; animation: bar-rise var(--motion-morph-long) var(--motion-ease-out) both; animation-delay: calc(var(--d, 0ms) + var(--i, 0) * 40ms); }
-.b3-last { animation-duration: calc(var(--motion-morph-long) + 150ms); animation-delay: calc(var(--d, 0ms) + var(--i, 0) * 40ms + 120ms); }
-/* a value, a label or the limit's name fading in when its bar or line arrives */
-.b3-fade { animation: mo-in var(--motion-step) var(--motion-ease-out) both; animation-delay: var(--d, 0ms); }
-/* the plan change: the riser grows in ink, its dot and its date tag pop */
-.b3-riser { animation: tl-grow var(--motion-morph) var(--motion-ease-out) both; animation-delay: var(--d, 0ms); }
-.b3-pop { animation: tl-pop var(--motion-morph) var(--motion-spring) both; animation-delay: var(--d, 0ms); }
-.b3-tag { transform-origin: left bottom; animation: b3-tag var(--motion-morph) var(--motion-ease-out) both; animation-delay: var(--d, 0ms); }
-@keyframes b3-tag { from { opacity: 0; transform: translateY(4px) scale(0.9); } }
-/* the countdown ring's arc (stroke only; interruptible: a transition) */
-.b3-ring { transition: stroke-dashoffset 900ms var(--motion-ease-out); transition-delay: var(--d, 0ms); }
-/* Growth's free competitor slot: one slow pulse when the nudge first comes into view (a ring that swells and fades) */
-.b3-slot { position: relative; }
-.b3-slot-pulse { animation: b3-breathe 1600ms var(--motion-ease-out) 200ms 1 both; }
-.b3-slot-pulse::after { content: ""; position: absolute; inset: -1px; border-radius: inherit; border: 1.5px solid var(--ink); opacity: 0; animation: b3-pulse 1600ms var(--motion-ease-out) 200ms 1 both; }
-@keyframes b3-pulse { 0% { opacity: 0; transform: scale(1); } 25% { opacity: 0.7; } 100% { opacity: 0; transform: scale(1.45); } }
-@keyframes b3-breathe { 0%, 100% { transform: scale(1); } 30% { transform: scale(1.12); } }
-@media (prefers-reduced-motion: reduce) {
-  .b3-rise, .b3-last, .b3-fade, .b3-riser, .b3-pop, .b3-tag, .b3-slot-pulse, .b3-slot-pulse::after { animation: none; }
-  .b3-ring { transition: none; }
-}
-
-/* Checkout round 3 */
-/* (pages/plans/checkout/*, billing/CardArt.jsx xl). Motion on transform, opacity, clip-path and stroke only, from the
-   --motion tokens; reduced motion shows the final state. Tokens light and dark. */
-:root {
-  --ck3-hl: color-mix(in srgb, var(--ink) 9%, transparent);    /* an invoice line just edited */
-  --ck3-slot: color-mix(in srgb, var(--ink) 3%, transparent);  /* a competitor slot the new plan adds */
-}
-html[data-theme="dark"] {
-  --ck3-hl: color-mix(in srgb, var(--ink) 16%, transparent);
-  --ck3-slot: color-mix(in srgb, var(--ink) 6%, transparent);
-}
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --ck3-hl: color-mix(in srgb, var(--ink) 16%, transparent);
-  --ck3-slot: color-mix(in srgb, var(--ink) 6%, transparent);
-} }
-/* chips and slots popping in one by one (60ms apart, a slight scale) */
-.ck3-pop { animation: ck3-pop 340ms var(--motion-spring) both; animation-delay: calc(var(--i, 0) * 60ms); }
-@keyframes ck3-pop { from { opacity: 0; transform: scale(0.82); } }
-/* a check drawing in (pathLength="1") */
-.ck3-draw { stroke-dasharray: 1; animation: ck3-draw var(--motion-morph-long) var(--motion-ease-out) both; animation-delay: var(--d, 0ms); }
-@keyframes ck3-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-/* the invoice: an edited line flashes a tint, a whole new value types itself in */
-.ck3-hl { position: relative; }
-.ck3-hl::before { content: ""; position: absolute; inset: 0; border-radius: 4px; background: var(--ck3-hl); pointer-events: none; animation: ck3-hl 1100ms var(--motion-ease-out) both; }
-@keyframes ck3-hl { 0% { opacity: 0; } 12% { opacity: 1; } 100% { opacity: 0; } }
-.ck3-type { animation: ck3-type 420ms steps(var(--ck3-n, 12), end) both; }
-@keyframes ck3-type { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+/* Checkout round 3: what stays (billing/CardArt.jsx xl; the checkout no longer shows the card picture) */
 /* the card: the network morphs in; one light band crosses once the number is complete */
 .ck3-brand { display: inline-block; animation: ck3-brand 560ms var(--motion-spring) both; }
 @keyframes ck3-brand { from { clip-path: circle(0% at 50% 50%); transform: scale(0.6) rotate(-10deg); opacity: 0.4; } to { clip-path: circle(80% at 50% 50%); transform: none; opacity: 1; } }
 .ck3-sweep { transform: translateX(-140%) skewX(-18deg); animation: ck3-sweep 950ms var(--motion-ease-out) 140ms both; }
 @keyframes ck3-sweep { from { transform: translateX(-140%) skewX(-18deg); } to { transform: translateX(520%) skewX(-18deg); } }
-/* Pay: the bar completes, then the pill closes into a circle around the check */
-.ck3-morph { clip-path: inset(0 0 0 0 round 999px); transition: clip-path var(--motion-morph-long) var(--motion-spring), background-color 150ms, transform 150ms; }
-.ck3-morph[data-done] { clip-path: inset(0 calc(50% - 24px) 0 calc(50% - 24px) round 999px); }
-.ck-pay-bar[data-done] { animation: none; transform: scaleX(1); opacity: 0; transition: transform 200ms var(--motion-ease-out), opacity 200ms linear 240ms; }
 @media (prefers-reduced-motion: reduce) {
-  .ck3-pop, .ck3-brand { animation: mo-in 200ms linear both; animation-delay: 0ms; }
-  .ck3-draw { animation: none; stroke-dashoffset: 0; }
-  .ck3-hl::before { animation: none; opacity: 0; }
-  .ck3-type { animation: none; clip-path: none; }
+  .ck3-brand { animation: mo-in 200ms linear both; animation-delay: 0ms; }
   .ck3-sweep { display: none; }
-  .ck3-morph { transition: none; }
+}
+
+/* Billing trim (round 4) */
+/* pages/plans/BillingParts.jsx, the Overview: one short move each, after its card's entry (--d). The 6-month bars grow
+   together once; the topic bar and the prompts meter reveal left to right; the period ring's arc fills. Transform,
+   clip-path and stroke only. Reduced motion: the final state. */
+.bt-grow { transform-origin: bottom; animation: bar-rise 420ms var(--motion-ease-out) both; animation-delay: var(--d, 0ms); }
+.bt-reveal { clip-path: inset(0 100% 0 0); transition: clip-path 500ms var(--motion-ease-out); transition-delay: var(--d, 0ms); }
+.bt-reveal[data-on] { clip-path: inset(0 0 0 0); }
+.bt-ring { transition: stroke-dashoffset 500ms var(--motion-ease-out); transition-delay: var(--d, 0ms); }
+@media (prefers-reduced-motion: reduce) {
+  .bt-grow { animation: none; }
+  .bt-reveal, .bt-ring { transition: none; }
+  .bt-reveal[data-on] { clip-path: none; }
+}
+
+/* Checkout one-page */
+/* (pages/plans/Checkout.jsx, pages/plans/checkout/*, the Plans page's "What changes"; round 4, owner 2026-11-29:
+   "one simple page like Semrush / Grok-X checkouts; clean beats full"). Subtle motion only: a soft ring on a focused
+   field, a reveal for business details and "What changes", the Pay spinner and check. The Done moment (above) is the
+   flow's one big animation. From the --motion tokens; reduced motion shows the final state. Tokens light and dark. */
+:root {
+  --cx-panel: #F6F5F3;       /* the summary: a step off the white page, no shadow */
+  --cx-panel-line: #E7E5E4;  /* its hairline */
+  --cx-spin-track: color-mix(in srgb, var(--on-ink) 28%, transparent);
+  /* Apple Pay / Google Pay: the brands' official black button; on the dark page their white variant */
+  --cx-wallet-bg: #000000;
+  --cx-wallet-fg: #FFFFFF;
+}
+html[data-theme="dark"] {
+  --cx-panel: #1A1A1A;
+  --cx-panel-line: #2A2A2A;
+  --cx-wallet-bg: #FFFFFF;
+  --cx-wallet-fg: #000000;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --cx-panel: #1A1A1A;
+  --cx-panel-line: #2A2A2A;
+  --cx-wallet-bg: #FFFFFF;
+  --cx-wallet-fg: #000000;
+} }
+/* a field: the border darkens and a soft ring appears on focus (a field in error keeps its red) */
+.cx-field { transition: border-color var(--motion-menu-in) var(--motion-ease-out), box-shadow var(--motion-menu-in) var(--motion-ease-out); }
+.cx-field:focus-visible, input.cx-field:focus { z-index: 2; border-color: var(--ck-focus-line); box-shadow: 0 0 0 3px var(--ck-ring); }
+.cx-field[aria-invalid="true"]:focus { border-color: var(--negative); box-shadow: 0 0 0 3px color-mix(in srgb, var(--negative) 14%, transparent); }
+/* the page arriving; a block opening (height by grid rows, interruptible) */
+.cx-enter { animation: mo-in var(--motion-step) var(--motion-ease-out) both; }
+.cx-reveal { transition: grid-template-rows var(--motion-morph) var(--motion-ease-out), opacity var(--motion-morph) var(--motion-ease-out); }
+/* the card networks: the detected one stays lit, the others dim (opacity + greyscale) */
+.cx-brand { display: inline-flex; transition: opacity var(--motion-morph) var(--motion-ease-out), filter var(--motion-morph) var(--motion-ease-out); }
+/* the "Your plan" tag settling in when the card lands back on Plans */
+.cx-pop { display: inline-flex; animation: cx-pop var(--motion-menu-in) var(--motion-ease-out) both; }
+@keyframes cx-pop { from { opacity: 0; transform: scale(var(--motion-menu-scale)); } }
+/* Pay: the spinner (the one loop), then the check draws in (pathLength="1") */
+.cx-spin { animation: mo-spin 0.8s linear infinite; }
+.cx-draw { stroke-dasharray: 1; animation: cx-draw var(--motion-morph) var(--motion-ease-out) both; }
+@keyframes cx-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .cx-field, .cx-reveal, .cx-brand { transition: none; }
+  .cx-enter, .cx-pop, .cx-spin { animation: none; }
+  .cx-draw { animation: none; stroke-dashoffset: 0; }
 }
