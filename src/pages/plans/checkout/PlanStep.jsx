@@ -1,8 +1,11 @@
+import { useLayoutEffect } from 'react'
 import { ArrowRight, Check } from 'lucide-react'
 import RollNumber from '../../../plan/RollNumber'
 import { deltaLabel } from '../../../billing/change.js'
 import { money, shortDate, signedMoney } from '../../../billing/format.js'
-import { priceOf } from '../../../billing/state.js'
+import { TRACKED_COMPETITORS, billingState, priceOf } from '../../../billing/state.js'
+import SiteLogo from '../../../components/ui/SiteLogo'
+import { motionValue, reducedMotion } from '../../../lib/motionTokens'
 import { Pending } from '../../../billing/ui.jsx'
 import { GroupSwitch } from '../PlansPage'
 import { Chip, EngineRow, Heading } from './parts'
@@ -40,9 +43,10 @@ function PlanCard({ plan, on, mine, tag, change, current, locked, gone, readOnly
         {mine ? <span className="text-[13px] leading-[18px] text-stone-500">{locked ? 'You’re on this plan now.' : 'Your demo runs on this plan.'}</span>
           : gone ? <span className="text-[13px] leading-[18px] text-stone-500">No longer offered</span>
             : <>
-              {chips.map((c) => <Chip key={c.word}><D d={c} /></Chip>)}
-              {d.price != null && d.price !== 0 && <Chip><b className="font-semibold text-stone-900">{signedMoney(d.price)}</b>/mo</Chip>}
-              {change.deferred && <Chip className="border border-[var(--color-line-strong)] !bg-transparent">Takes effect <b className="font-semibold text-stone-900">{shortDate(renews)}</b></Chip>}
+              {/* picked: the chips pop in one by one (60ms apart); the key replays them on each new pick */}
+              {chips.map((c, k) => <Chip key={`${on}-${c.word}`} className={on ? 'ck3-pop' : ''} style={{ '--i': k }}><D d={c} /></Chip>)}
+              {d.price != null && d.price !== 0 && <Chip key={`${on}-price`} className={on ? 'ck3-pop' : ''} style={{ '--i': chips.length }}><b className="font-semibold text-stone-900">{signedMoney(d.price)}</b>/mo</Chip>}
+              {change.deferred && <Chip key={`${on}-starts`} className={`border border-[var(--color-line-strong)] !bg-transparent ${on ? 'ck3-pop' : ''}`} style={{ '--i': chips.length + 1 }}>Starts <b className="font-semibold text-stone-900">{shortDate(renews)}</b></Chip>}
             </>}
       </span>
       <span aria-hidden className="mt-4 h-px bg-line" />
@@ -80,17 +84,72 @@ function Bar({ used, limit, from = null, scale, tone = 'now' }) {
 }
 
 const ROWS = [
-  ['Competitors', (p) => p.competitors, 'competitor'],
   ['Logins', (p) => p.logins, 'login'],
 ]
+
+// the competitor slots (round 3): one slot per competitor the plan allows, on one row. The ones tracked today carry
+// their logos (the 4 on the busiest brand, billing/state.js); a slot free on today's plan is outlined; the slots the
+// new plan adds are dashed and pop in. So Growth 5 (4 tracked, 1 free) → Authority 10, and "Room for 6 more" spans the
+// free slot and the 5 new ones. A smaller plan: the tracked ones past its limit are dimmed and dashed ("above the new limit")
+function Slots({ plan, current, used }) {
+  const tracked = TRACKED_COMPETITORS.slice(0, used)
+  const n = Math.max(plan.competitors, used)
+  const room = Math.max(0, plan.competitors - used)
+  const over = Math.max(0, used - plan.competitors)
+  const slots = Array.from({ length: n }, (_, k) => (k < used ? { c: tracked[k], over: k >= plan.competitors } : { fresh: k >= current.competitors }))
+  const dl = deltaLabel(plan.competitors - current.competitors, 'competitor')
+  return (
+    <div className="mt-6 border-t border-line pt-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <p className="text-[14px] leading-5 font-medium text-stone-900">Competitors <span className="ml-1 font-normal text-stone-500 tabular-nums">{current.competitors} → <b className="font-semibold text-stone-900"><RollNumber value={plan.competitors} /></b> per brand</span></p>
+        {dl ? <Chip key={plan.id} className="ck3-pop"><D d={dl} /></Chip> : <span className="text-[13px] text-stone-500">Same</span>}
+      </div>
+      <ul className="mt-4 grid grid-cols-5 gap-2.5 md:grid-cols-10" aria-label={`${used} competitors tracked, room for ${room} more`}>
+        {slots.map((s, k) => (
+          <li key={s.fresh ? `${plan.id}-${k}` : k} className={`relative grid aspect-square place-items-center rounded-2xl ${s.c ? `border bg-[var(--color-surface-raised)] ${s.over ? 'border-dashed border-[var(--ck-focus-line)]' : 'border-line'}` : s.fresh ? 'ck3-pop border-[1.5px] border-dashed border-[var(--ck-focus-line)] bg-[var(--ck3-slot)]' : 'border-[1.5px] border-[var(--color-line-strong)]'}`}
+            style={s.fresh ? { '--i': k - current.competitors, animationDelay: `calc(200ms + ${k - current.competitors} * 60ms)` } : undefined} title={s.c?.name}>
+            {s.c && <span className={`flex min-w-0 flex-col items-center gap-1.5 px-1 ${s.over ? 'opacity-45' : ''}`}><SiteLogo domain={s.c.domain} name={s.c.name} className="h-8 w-8 rounded-lg md:h-9 md:w-9" /><span className="hidden max-w-full truncate text-[11px] leading-[14px] text-stone-600 md:block">{s.c.name}</span></span>}
+            {s.c && <span className="sr-only md:hidden">{s.c.name}</span>}
+          </li>
+        ))}
+      </ul>
+      {/* the bracket under the slots: what's tracked, and the room left (it spans exactly the empty slots) */}
+      <div className="mt-2.5 hidden grid-cols-10 gap-2.5 md:grid" aria-hidden>
+        {used > 0 && <span className="text-[12px] leading-4 text-stone-500" style={{ gridColumn: `1 / span ${Math.min(used, plan.competitors)}` }}><span className="mb-1.5 block h-1.5 rounded-b-md border-x border-b border-[var(--color-line-strong)]" />{Math.min(used, plan.competitors)} tracked today</span>}
+        {room > 0 && <span className="text-center text-[12px] leading-4 font-medium text-stone-900" style={{ gridColumn: `${used + 1} / span ${room}` }}><span className="mb-1.5 block h-1.5 rounded-b-md border-x border-b border-dashed border-[var(--ck-focus-line)]" />Room for {room} more</span>}
+        {over > 0 && <span className="text-center text-[12px] leading-4 text-stone-600" style={{ gridColumn: `${plan.competitors + 1} / span ${over}` }}><span className="mb-1.5 block h-1.5 rounded-b-md border-x border-b border-dashed border-[var(--ck-focus-line)]" />Above the new limit</span>}
+      </div>
+      <p className="mt-2.5 text-[13px] leading-[18px] text-stone-600 md:hidden">{Math.min(used, plan.competitors)} tracked · {room > 0 ? <b className="font-semibold text-stone-900">Room for {room} more</b> : over > 0 ? <>{over} above the new limit</> : 'No room left'}</p>
+    </div>
+  )
+}
+
+// the engines the new plan adds fly from the picked plan card's engine row into this one (transform only, 60ms apart)
+function useEngineFly(plan, added) {
+  useLayoutEffect(() => {
+    if (!added.length || reducedMotion()) return
+    added.forEach((e, k) => {
+      const from = document.querySelector(`[data-ck-plan="${plan.id}"] [data-eng="${e.label}"]`)
+      const to = document.querySelector(`[data-ck-wyg] [data-eng="${e.label}"]`)
+      if (!from || !to) return
+      const a = from.getBoundingClientRect(), b = to.getBoundingClientRect()
+      to.animate([
+        { transform: `translate(${a.left - b.left}px, ${a.top - b.top}px) scale(${a.width / b.width})`, opacity: 0.9 },
+        { transform: 'translate(0, -10px) scale(1.15)', opacity: 1, offset: 0.7 },
+        { transform: 'none', opacity: 1 },
+      ], { duration: 720, delay: 140 + k * 60, easing: motionValue('--motion-ease-out'), fill: 'backwards' })
+    })
+  }, [plan.id]) // eslint-disable-line react-hooks/exhaustive-deps
+}
 function WhatYouGet({ plan, current, change, used, scale, renews }) {
+  useEngineFly(plan, current && change.kind === 'upgrade' ? change.added : [])
   if (!current || change.kind === 'same' || change.kind === 'new') return null
   const down = change.kind === 'downgrade'
   const added = change.added.map((e) => e.label)
   const removed = change.removed.map((e) => e.label)
   const list = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}` : xs[0])
   return (
-    <section aria-label={`What you get with ${plan.name}`} className="rounded-[20px] border border-line bg-surface p-6 shadow-[var(--shadow-card)] md:p-7">
+    <section data-ck-wyg aria-label={`What you get with ${plan.name}`} className="rounded-[20px] border border-line bg-surface p-6 shadow-[var(--shadow-card)] md:p-7">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h2 className="text-[20px] leading-7 font-semibold tracking-[-0.015em] text-stone-900">{down ? <>What changes with {plan.name}</> : <>What you get with {plan.name}</>}</h2>
         <p className="text-[13px] leading-[18px] text-stone-500">Compared with your {current.name} plan{down && <>, from <b className="font-semibold text-stone-900">{shortDate(renews)}</b></>}</p>
@@ -119,6 +178,9 @@ function WhatYouGet({ plan, current, change, used, scale, renews }) {
         </p>
       </div>
 
+      {/* a demo has no usage yet: its plan's competitors, at most the 4 sample ones */}
+      <Slots plan={plan} current={current} used={billingState().usage?.competitors ?? Math.min(TRACKED_COMPETITORS.length, current.competitors)} />
+
       {/* the rest, side by side: today → with the new plan, and the change */}
       <dl className="mt-6 border-t border-line text-[14px] leading-5">
         {ROWS.map(([label, get, word]) => {
@@ -127,17 +189,17 @@ function WhatYouGet({ plan, current, change, used, scale, renews }) {
             <div key={label} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-b border-[var(--div)] py-3 md:grid-cols-[132px_minmax(0,1fr)_112px]">
               <dt className="text-stone-600">{label}</dt>
               <dd className="flex items-center gap-2 tabular-nums text-stone-600 max-md:col-start-1 max-md:row-start-2"><span>{get(current)}</span><ArrowRight size={14} className="text-stone-400" aria-hidden /><b className="font-semibold text-stone-900"><RollNumber value={get(plan)} /></b></dd>
-              <dd className="justify-self-end">{dl ? <Chip><D d={dl} /></Chip> : <span className="text-[13px] text-stone-500">Same</span>}</dd>
+              <dd className="justify-self-end">{dl ? <Chip key={plan.id} className="ck3-pop"><D d={dl} /></Chip> : <span className="text-[13px] text-stone-500">Same</span>}</dd>
             </div>
           )
         })}
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-b border-[var(--div)] py-3 md:grid-cols-[132px_minmax(0,1fr)_112px]">
           <dt className="text-stone-600">AI engines</dt>
           <dd className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 max-md:col-start-1 max-md:row-start-2">
-            <EngineRow key={plan.id} engines={down ? current.engines : plan.engines} fresh={change.added} gone={change.removed} pick={plan.id} size={18} />
+            <EngineRow key={plan.id} engines={down ? current.engines : plan.engines} fresh={change.added} gone={change.removed} pick={plan.id} size={20} slide={false} />
             <span className="text-[13px] leading-[18px] text-stone-500">{added.length ? <>Adds {list(added)}</> : removed.length ? <>Drops {list(removed)}</> : 'The same engines'}</span>
           </dd>
-          <dd className="justify-self-end">{change.deltas.engines ? <Chip><D d={deltaLabel(change.deltas.engines, 'engine')} /></Chip> : <span className="text-[13px] text-stone-500">Same</span>}</dd>
+          <dd className="justify-self-end">{change.deltas.engines ? <Chip key={plan.id} className="ck3-pop" style={{ '--i': 1 }}><D d={deltaLabel(change.deltas.engines, 'engine')} /></Chip> : <span className="text-[13px] text-stone-500">Same</span>}</dd>
         </div>
         {[['Refresh', current.refresh, plan.refresh], ['Review call', current.call, plan.call]].map(([label, a, b]) => (
           <div key={label} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-b border-[var(--div)] py-3 last:border-b-0 md:grid-cols-[132px_minmax(0,1fr)_112px]">

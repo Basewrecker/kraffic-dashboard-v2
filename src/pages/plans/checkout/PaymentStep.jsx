@@ -4,6 +4,8 @@ import CardArt, { BrandMark, brandOf } from '../../../billing/CardArt'
 import { money, shortDate } from '../../../billing/format.js'
 import { priceOf } from '../../../billing/state.js'
 import { Pending } from '../../../billing/ui.jsx'
+import Logo from '../../../components/ui/Logo'
+import SiteLogo from '../../../components/ui/SiteLogo'
 import { Field, Heading, digits, fieldCls } from './parts'
 
 // Step 3 · Payment (billing round 2). The wallets as proper buttons, "or pay by card", then the card picture as the
@@ -29,8 +31,9 @@ function Next({ plan, current, change, renews }) {
     ? [['Today', <>Nothing charged. You keep <b className="font-semibold text-stone-900">{current.name}</b> until then.</>],
       [shortDate(change.startsOn), <><b className="font-semibold text-stone-900">{plan.name}</b> starts and <b className="font-semibold text-stone-900 tabular-nums">{money(price)}</b> is charged.</>],
       ['Anytime', <>Cancel or change plans from Billing.</>]]
-    : [['Today', <><b className="font-semibold text-stone-900 tabular-nums">{money(change.dueToday)}</b> charged. {current && change.kind === 'upgrade' ? <>Access upgraded instantly.</> : <>Your plan starts right away.</>}</>],
-      [shortDate(renews), <>Renews at <b className="font-semibold text-stone-900 tabular-nums">{money(price)}</b>. We email you a week before.</>],
+    : [['Today', <><b className="font-semibold text-stone-900 tabular-nums">{money(change.dueToday)}</b> charged{change.prorated ? ', prorated for the rest of this month' : ''}. {current && change.kind === 'upgrade' ? <>Access upgraded instantly.</> : <>Your plan starts right away.</>}</>],
+      // no 7-day reminder exists in the app (round 3 check): the app only promises a reminder "before each charge"
+      [shortDate(renews), <>Renews at <b className="font-semibold text-stone-900 tabular-nums">{money(price)}</b>. We email you before each renewal.</>],
       ['Anytime', <>Cancel from Billing. No calls, no forms.</>]]
   return (
     <section aria-label="What happens next" className="enter mt-8 rounded-[20px] border border-line bg-surface p-6 md:p-7" style={{ '--i': 4 }}>
@@ -54,6 +57,27 @@ function Next({ plan, current, change, renews }) {
   )
 }
 
+// "We accept" (round 3): the card networks the form takes, the wallets when they're offered here, and who processes
+// the payment (owner, 2026-11-29: "Payments by Stripe", which overrides the old "clients never see Stripe" note)
+const Tile = ({ children, label }) => <li title={label} aria-label={label} className="grid h-9 min-w-[52px] place-items-center rounded-lg border border-line bg-[var(--color-surface-raised)] px-2.5">{children}</li>
+function Accepts({ wallets }) {
+  return (
+    <div className="enter mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between" style={{ '--i': 4 }}>
+      <div className="flex flex-wrap items-center gap-3">
+        <span className="text-[13px] leading-[18px] text-stone-500">We accept</span>
+        <ul className="flex flex-wrap items-center gap-1.5">
+          <Tile label="Visa"><BrandMark brand="visa" light={false} /></Tile>
+          <Tile label="Mastercard"><BrandMark brand="mastercard" light={false} /></Tile>
+          <Tile label="American Express"><BrandMark brand="amex" light={false} /></Tile>
+          {wallets && <Tile label="Apple Pay"><span className="inline-flex items-center gap-0.5 text-[14px] font-semibold text-stone-900"><AppleMark />Pay</span></Tile>}
+          {wallets && <Tile label="Google Pay"><span className="inline-flex items-center gap-1 text-[14px] font-semibold text-stone-900"><GMark />Pay</span></Tile>}
+        </ul>
+      </div>
+      <p className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12px] leading-4 text-stone-500"><span className="inline-flex items-center gap-1.5 whitespace-nowrap"><Lock size={12} aria-hidden />Encrypted, never stored on our servers</span><span className="inline-flex items-center gap-1.5 whitespace-nowrap">Payments by <SiteLogo domain="stripe.com" name="Stripe" className="h-4 w-4 rounded-[4px]" initialClass="text-[8px]" /><b className="font-semibold text-stone-700">Stripe</b></span></p>
+    </div>
+  )
+}
+
 export default function PaymentStep({ plan, current, change, renews, card, setCard, errors, decline, bank, onTryAnother, onApprove, onWallet, wallet, readOnly, numberRef, onCardFile, onFile = false }) {
   const stage = useRef(null)
   const [focus, setFocus] = useState(null)
@@ -63,7 +87,7 @@ export default function PaymentStep({ plan, current, change, renews, card, setCa
   return (
     <>
       <div className="min-w-0">
-        <Heading sub={change.deferred ? <>Nothing is charged today. {onFile ? 'Your card on file' : 'The card below'} pays for {plan.name} from <b className="font-semibold text-stone-900">{shortDate(change.startsOn)}</b>.</> : <>You’re charged <b className="font-semibold text-stone-900 tabular-nums">{money(change.dueToday)}</b> today, then <span className="tabular-nums">{money(priceOf(plan.id))}</span> each month until you cancel.</>}>Payment</Heading>
+        <Heading sub={change.deferred ? <>Nothing is charged today. {onFile ? 'Your card on file' : 'The card below'} pays for {plan.name} from <b className="font-semibold text-stone-900">{shortDate(change.startsOn)}</b>.</> : change.prorated ? <>You’re charged <b className="font-semibold text-stone-900 tabular-nums">{money(change.dueToday)}</b> today, prorated for the rest of this month, then <span className="tabular-nums">{money(priceOf(plan.id))}</span> each month from {shortDate(renews)}.</> : <>You’re charged <b className="font-semibold text-stone-900 tabular-nums">{money(change.dueToday)}</b> today, then <span className="tabular-nums">{money(priceOf(plan.id))}</span> each month until you cancel.</>}>Payment</Heading>
 
         {!onFile && !change.deferred && (
           <>
@@ -82,7 +106,7 @@ export default function PaymentStep({ plan, current, change, renews, card, setCa
 
         {onFile ? (
           <div className="enter flex flex-col items-center gap-6 rounded-[20px] border border-line bg-[var(--ck-stage)] p-8 md:flex-row md:items-center md:gap-12 md:p-12" style={{ '--i': 1 }}>
-            <CardArt size="xl" tilt last4="4242" brand="visa" exp="04/28" name="Maya Chen" className="md:!max-w-[480px]" />
+            <CardArt size="xl" tilt last4="4242" brand="visa" exp="04/28" name="Maya Chen" seller={<Logo size={30} />} className="md:!max-w-[480px]" />
             <div className="min-w-0">
               <p className="text-[13px] leading-[18px] text-stone-500">Card on file</p>
               <p className="mt-1 flex items-center gap-2 text-[18px] leading-6 font-semibold text-stone-900"><BrandMark brand="visa" light={false} />ending <span className="tabular-nums">4242</span></p>
@@ -104,7 +128,7 @@ export default function PaymentStep({ plan, current, change, renews, card, setCa
           <div ref={stage} className="enter grid grid-cols-1 items-center gap-8 rounded-[20px] border border-line bg-[var(--ck-stage)] p-6 md:p-8 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] xl:gap-7" style={{ '--i': 3 }}>
             {/* the card: the hero */}
             <div className="flex justify-center">
-              <CardArt size="xl" tilt stage={stage} number={card.number} name={card.name} exp={card.exp} cvc={card.cvc} flipped={focus === 'cvc'} focus={focus === 'cvc' ? null : focus} />
+              <CardArt size="xl" tilt stage={stage} number={card.number} name={card.name} exp={card.exp} cvc={card.cvc} flipped={focus === 'cvc'} focus={focus === 'cvc' ? null : focus} seller={<Logo size={30} />} />
             </div>
             {/* the provider's card fields in the app, drawn to match our inputs */}
             <div className="flex flex-col gap-4">
@@ -142,8 +166,8 @@ export default function PaymentStep({ plan, current, change, renews, card, setCa
           </div>
         )}
 
+        <Accepts wallets={!onFile && !change.deferred} />
         <Next plan={plan} current={current} change={change} renews={renews} />
-        <p className="mt-4 flex items-center gap-1.5 text-[12px] leading-4 text-stone-500"><Lock size={12} aria-hidden />Card details are encrypted and never stored on our servers.</p>
       </div>
     </>
   )

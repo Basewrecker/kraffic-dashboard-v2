@@ -6,7 +6,7 @@ import { PLANS, planAction } from '../../plan/catalog.js'
 import { activePlan, promptUsage } from '../../plan/plan.js'
 import RollNumber from '../../plan/RollNumber'
 import { TODAY, addMonths, money } from '../../billing/format.js'
-import { billingState, priceOf } from '../../billing/state.js'
+import { billingState, dueToday, priceOf } from '../../billing/state.js'
 import { planChange } from '../../billing/change.js'
 import { setMoment, useMoment } from '../../billing/moment.js'
 import { brandOf } from '../../billing/CardArt'
@@ -30,8 +30,9 @@ import Summary from './checkout/Summary'
 //   4 Done  ring → check, one pulse, "You're on <plan>", limits counting old → new with green gains; "What's new for you"
 // The summary (raised, right) stays mounted from step 2 on; its values roll. From step 1 the picked card travels into it.
 // Coming from a plan card on Plans, that card flies into its place in step 1.
-// An active subscriber can change plans here (round 2): an upgrade is charged in full today and starts at once (this
-// overrides pending decision 9 for upgrades); a smaller plan charges nothing today and starts at the renewal.
+// An active subscriber can change plans here: an upgrade starts at once and charges only the prorated difference for
+// the rest of this month (owner, 2026-11-29; replaces round 2's "charged in full"); a smaller plan charges nothing today
+// and starts at the renewal. Round 3: the Pay button fills, closes into a check, then Done.
 // 390: the summary is a bar at the bottom ("Due today $6,000 ▾" + the button); the stepper is "Step 2 of 4" + a bar.
 // Test cards (as the provider's): 4242… pays · 4000 0000 0000 0002 declined · …9995 not enough funds · …0069 expired ·
 // 4000 0025 0000 3155 needs the bank's approval.
@@ -54,7 +55,9 @@ export default function Checkout() {
   const current = PLANS.find((p) => p.id === (params.get('from') ?? activePlan().id)) ?? null
   const used = promptUsage().real
   const renews = b.renews ?? addMonths(TODAY, 1)
-  const changeOf = (p) => planChange(p, current, { price: priceOf(p.id), currentPrice: current ? priceOf(current.id) : null, hasSub, today: TODAY, renews, used })
+  // prorated: the sample's figure (billing/state.js dueToday: the owner's $2,480 for Growth → Authority); the app reads the provider's
+  const changeOf = (p) => planChange(p, current, { price: priceOf(p.id), currentPrice: current ? priceOf(current.id) : null, hasSub, today: TODAY, renews, used,
+    prorated: hasSub && current && p.id !== current.id ? dueToday(current.id, p.id) : null })
 
   // the group and the picked plan. A subscriber's own plan can't be picked: the default is the next plan up
   const groupOf = (id) => PLANS.find((p) => p.id === id)?.group
@@ -79,6 +82,7 @@ export default function Checkout() {
   const [useNew, setUseNew] = useState(false) // a downgrade: the card on file, unless they pick another
   const [errors, setErrors] = useState({})
   const [paying, setPaying] = useState(false)
+  const [settled, setSettled] = useState(false) // paid: the button closes into a check before Done
   const [wallet, setWallet] = useState(null)
   const [decline, setDecline] = useState(show === 'declined' ? DECLINE.generic : null)
   const [bank, setBank] = useState(show === 'bank')
@@ -144,7 +148,7 @@ export default function Checkout() {
     if (!card.name.trim()) e.cname = 'Enter the name on the card.'
     setErrors(e); return !Object.keys(e).length
   }
-  const succeed = () => { setPaying(false); setWallet(null); setBank(false); go('done') }
+  const succeed = () => { setSettled(true); setTimeout(() => { setSettled(false); setPaying(false); setWallet(null); setBank(false); go('done') }, reducedMotion() ? 250 : 760) }
   const pay = () => {
     if (!validCard()) return
     setDecline(null); setFailed(false); setPaying(true)
@@ -193,7 +197,7 @@ export default function Checkout() {
   const primary = step === 'done' ? null
     : step === 'plan' ? <PillButton big label="Continue" onClick={() => go('details')} off={offWhy ?? (blocked ? 'Pick another plan to continue.' : null)} />
       : step === 'details' ? <PillButton big label="Continue to payment" onClick={() => validDetails() && go('payment')} off={offWhy} />
-        : <PillButton big label={change.deferred ? `Confirm switch to ${plan.name}` : `Pay ${money(due)}`} busyLabel={change.deferred ? 'Confirming…' : 'Processing payment…'} onClick={bank ? undefined : pay} busy={paying || Boolean(wallet)} off={offWhy ?? (bank ? 'Approve the payment with your bank first.' : null)} />
+        : <PillButton big label={change.deferred ? `Confirm switch to ${plan.name}` : `Pay ${money(due)}`} busyLabel={change.deferred ? 'Confirming…' : 'Processing payment…'} onClick={bank ? undefined : pay} busy={paying || Boolean(wallet)} done={settled} off={offWhy ?? (bank ? 'Approve the payment with your bank first.' : null)} />
   const err = failed && step === 'payment' && <p role="alert" className="mt-3 flex items-start gap-1.5 text-[13px] leading-[18px] text-negative"><AlertCircle size={14} className="mt-0.5 shrink-0" aria-hidden />Couldn’t take the payment. Nothing was charged. Try again.</p>
   const summary = (
     <aside data-ck-summary className={`${fly.current ? '' : 'enter'} ${step === 'done' ? 'block' : 'hidden lg:block'}`} style={{ '--i': step === 'plan' ? 2 : 1 }}>
@@ -217,7 +221,7 @@ export default function Checkout() {
           {/* the left column moves in the direction of travel; the summary beside it stays */}
           <div key={step} className="ck-step min-w-0" style={{ '--ck-dir': dir }}>
             {readNote}
-            {step === 'details' && <DetailsStep v={details} set={(p) => setDetails((d) => ({ ...d, ...p }))} errors={errors} readOnly={readOnly} plan={plan} change={change} invoices={hasSub ? b.invoices : null} />}
+            {step === 'details' && <DetailsStep v={details} set={(p) => setDetails((d) => ({ ...d, ...p }))} errors={errors} readOnly={readOnly} plan={plan} change={change} invoices={hasSub ? b.invoices : null} current={current && current.id !== plan.id ? current : null} />}
             {step === 'payment' && <PaymentStep plan={plan} current={current} change={change} onFile={onFile} renews={renews} card={card}
               setCard={(p) => { setCard((c) => ({ ...c, ...p })); setDecline(null); setErrors({}) }} errors={errors} decline={decline} bank={bank} wallet={wallet} onWallet={onWallet}
               onTryAnother={tryAnother} onApprove={() => { setPaying(true); setBank(false); setTimeout(succeed, 1200) }} onCardFile={() => setUseNew(true)} readOnly={readOnly} numberRef={numberRef} />}

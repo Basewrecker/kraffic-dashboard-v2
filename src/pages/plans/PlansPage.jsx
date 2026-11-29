@@ -88,10 +88,10 @@ function cardAction(plan, b, current) {
     case 'active':
       if (mine) return guard({ label: 'Manage subscription', look: 'soft', act: 'manage' })
       if (b.scheduled?.plan.id === plan.id) return guard({ label: <>Starts {date(b.scheduled.starts)}</>, look: 'soft', dead: true, link: 'Withdraw', helper: <>{plan.name} starts <B>{date(b.scheduled.starts)}</B>.</> })
-      // billing round 2 (owner): both go to the checkout. An upgrade starts today, charged in full (this overrides
-      // pending decision 9 for upgrades); a smaller plan still starts at the renewal with nothing charged today
+      // both go to the checkout. An upgrade starts today and charges only the prorated difference for the rest of the
+      // month (owner, 2026-11-29; was "charged in full", round 2); a smaller plan starts at the renewal, no charge today
       return planAction(plan, current) === 'Upgrade'
-        ? guard({ label: 'Upgrade', look: 'soft', act: 'review', helper: 'Starts today.' })
+        ? guard({ label: 'Upgrade', look: 'soft', act: 'review', helper: 'Starts today, prorated.' })
         : guard({ label: 'Switch', look: 'soft', act: 'review', helper: <Pending n="decision 9">Starts <B>{date(b.renews)}</B>. No charge today.</Pending> })
     case 'cancelling': return mine
       ? guard({ label: 'Resume', look: 'ink', act: 'resume', helper: <>Your plan ends <B>{date(b.paidThrough)}</B>.</> })

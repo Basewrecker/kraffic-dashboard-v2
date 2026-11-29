@@ -7,6 +7,9 @@ import { reducedMotion } from '../lib/motionTokens'
 //   number: the digits typed so far ('' for none) · name · exp ('MM/YY') · flipped: show the back (CVC focused) · cvc
 //   tilt: lean toward the pointer · stage: a ref to a larger element whose pointer the card follows (else the card's own)
 //   focus: 'number' | 'name' | 'exp' — the field being typed in; the card's other parts step back a little
+//   seller (xl, round 3): the seller's mark, small and quiet, top right. On xl the network logo sits bottom right and
+//   morphs in (clip-path + scale) once the number tells us which; when the number is complete one light band crosses
+//   the card once (a low-opacity white band moved by transform, not a glow). 'sm' and 'lg' are unchanged
 export const brandOf = (n = '') => (/^4/.test(n) ? 'visa' : /^(5[1-5]|2[2-7])/.test(n) ? 'mastercard' : /^3[47]/.test(n) ? 'amex' : null)
 
 export function BrandMark({ brand, light = true, size = 'md' }) {
@@ -35,7 +38,7 @@ const Contactless = () => (
 // the typing caret on the card while that field has focus
 const Caret = () => <span aria-hidden className="card-caret ml-px inline-block h-[0.95em] w-[2px] translate-y-[0.12em] rounded-full bg-[var(--moment-fg)]" />
 
-export default function CardArt({ number = '', name = '', exp = '', cvc = '', flipped = false, size = 'lg', tilt = false, stage = null, focus = null, last4 = null, brand: forced = null, className = '' }) {
+export default function CardArt({ number = '', name = '', exp = '', cvc = '', flipped = false, size = 'lg', tilt = false, stage = null, focus = null, last4 = null, brand: forced = null, seller = null, className = '' }) {
   const xl = size === 'xl'
   const big = size === 'lg' || xl
   const body = useRef(null)
@@ -74,11 +77,13 @@ export default function CardArt({ number = '', name = '', exp = '', cvc = '', fl
         {/* front */}
         <div className={face}>
           <Grain id={`grain-f-${size}`} />
+          {/* the number is complete: one pass of light across the card (replays if the number is retyped) */}
+          {xl && four && !last4 && <span key={four} aria-hidden className="ck3-sweep pointer-events-none absolute -inset-y-8 left-0 w-1/4 bg-[rgb(255_255_255/0.09)]" />}
           <div className="relative flex h-full flex-col">
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-3"><Chip big={big} />{big && <Contactless />}</div>
-              {/* the brand scales in once the number tells us which */}
-              <span key={brand ?? 'none'} className="card-brand-in">{brand && <BrandMark brand={brand} size={big ? 'lg' : 'md'} />}</span>
+              {/* xl: the seller's mark; else the brand, scaling in once the number tells us which */}
+              {xl ? <span className="opacity-70">{seller}</span> : <span key={brand ?? 'none'} className="card-brand-in">{brand && <BrandMark brand={brand} size={big ? 'lg' : 'md'} />}</span>}
             </div>
             <p className={`mt-auto font-medium tabular-nums ${zone('number')} ${xl ? 'text-[25px] leading-8 tracking-[0.14em]' : big ? 'text-[22px] leading-7 tracking-[0.14em]' : 'text-[13px] leading-4 tracking-[0.1em]'}`}>
               {/* sm (the Billing tab, 184px): only the last group, so the number stays on one line */}
@@ -87,7 +92,9 @@ export default function CardArt({ number = '', name = '', exp = '', cvc = '', fl
             {big && (
               <div className={`${xl ? 'mt-5' : 'mt-4'} flex items-end justify-between gap-4`}>
                 <span className={`min-w-0 ${zone('name')}`}><span className="block text-[11px] leading-4 text-[var(--moment-muted)]">Card holder</span><span className={`block truncate ${xl ? 'text-[16px] leading-6' : 'text-[15px] leading-5'} font-medium`}>{name || <span className="text-[var(--moment-muted)]">Your name</span>}{focus === 'name' && <Caret />}</span></span>
-                <span className={`shrink-0 text-right ${zone('exp')}`}><span className="block text-[11px] leading-4 text-[var(--moment-muted)]">Expires</span><span className={`block ${xl ? 'text-[16px] leading-6' : 'text-[15px] leading-5'} font-medium tabular-nums`}>{exp || <span className="text-[var(--moment-muted)]">MM/YY</span>}</span></span>
+                <span className={`shrink-0 ${xl ? 'ml-auto' : 'text-right'} ${zone('exp')}`}><span className="block text-[11px] leading-4 text-[var(--moment-muted)]">Expires</span><span className={`block ${xl ? 'text-[16px] leading-6' : 'text-[15px] leading-5'} font-medium tabular-nums`}>{exp || <span className="text-[var(--moment-muted)]">MM/YY</span>}</span></span>
+                {/* xl: the network, bottom right, morphing in once detected */}
+                {xl && <span className="grid h-10 w-16 shrink-0 place-items-end">{brand && <span key={brand} className="ck3-brand"><BrandMark brand={brand} size="lg" /></span>}</span>}
               </div>
             )}
             {!big && exp && <p className="mt-1 text-[11px] leading-4 text-[var(--moment-muted)] tabular-nums">{exp}</p>}

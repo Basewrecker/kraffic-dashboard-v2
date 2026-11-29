@@ -1,3 +1,5 @@
+import { useEffect, useRef, useState } from 'react'
+import { FileDown, Mail } from 'lucide-react'
 import Select from '../../../components/ui/Select'
 import Logo from '../../../components/ui/Logo'
 import { addMonths, money, period, shortDate } from '../../../billing/format.js'
@@ -12,14 +14,33 @@ export const COUNTRIES = [['US', 'United States'], ['GB', 'United Kingdom'], ['C
 export const ACCOUNT = { name: 'Maya Chen', company: 'Dermasuri Skincare Inc.', email: WORKSPACE.owner, country: 'US', tax: '' }
 const countryName = (c) => COUNTRIES.find(([k]) => k === c)?.[1] ?? c
 
-// a line of the bill-to: the value once typed, a quiet placeholder bar until then
-const Fill = ({ v, w = 'w-32', strong = false }) => (v
-  ? <span key="v" className={`ck-type block truncate ${strong ? 'font-semibold text-stone-900' : 'text-stone-600'}`}>{v}</span>
-  : <span key="e" aria-hidden className={`my-[5px] block h-2.5 rounded-full bg-tint ${w}`} />)
+// a line of the bill-to (round 3): it follows the field live. Each edit briefly highlights the line; a value that
+// arrives whole (a country picked, a field pasted or retyped) types itself in, left to right (clip-path, one step per
+// character). A quiet placeholder bar while empty. Reduced motion: the value, no highlight
+function Fill({ v, w = 'w-32', strong = false }) {
+  const was = useRef(v)
+  const [edit, setEdit] = useState({ n: 0, typed: false })
+  useEffect(() => {
+    const a = was.current ?? '', b = v ?? ''
+    was.current = v
+    if (a === b) return
+    const oneKey = Math.abs(a.length - b.length) === 1 && (a.startsWith(b) || b.startsWith(a))
+    setEdit((e) => ({ n: e.n + 1, typed: !oneKey }))
+  }, [v])
+  if (!v) return <span aria-hidden className={`my-[5px] block h-2.5 rounded-full bg-tint ${w}`} />
+  return (
+    <span className={`block truncate ${strong ? 'font-semibold text-stone-900' : 'text-stone-600'}`}>
+      <span key={edit.n} className={`inline-block max-w-full truncate align-top ${edit.n ? 'ck3-hl' : ''} ${edit.typed ? 'ck3-type' : ''}`} style={edit.typed ? { '--ck3-n': Math.max(4, Math.min(24, v.length)) } : undefined}>{v}</span>
+    </span>
+  )
+}
 
-function Invoice({ v, plan, change }) {
+function Invoice({ v, plan, change, current }) {
   const price = priceOf(plan.id)
   const issued = change.startsOn
+  // an upgrade's invoice is the prorated difference for the rest of this period (owner, 2026-11-29); else the month
+  const amount = change.prorated ? change.dueToday : price
+  const ends = addMonths(change.startsOn, 1)
   return (
     <section aria-label="Invoice preview" className="relative overflow-hidden rounded-[20px] border border-line bg-[var(--color-surface-raised)] shadow-[var(--shadow-card)]">
       <div className="flex items-start justify-between gap-4 px-6 pb-5 pt-6 md:px-7">
@@ -38,7 +59,7 @@ function Invoice({ v, plan, change }) {
       <dl className="grid grid-cols-3 gap-4 border-y border-[var(--div)] bg-[var(--ck-paper)] px-6 py-4 text-[12px] leading-4 md:px-7">
         <div><dt className="text-stone-500">Issued</dt><dd className="mt-1 text-[13px] leading-[18px] font-medium text-stone-900 tabular-nums">{shortDate(issued, '2000-01-01')}</dd></div>
         <div><dt className="text-stone-500">Due</dt><dd className="mt-1 text-[13px] leading-[18px] font-medium text-stone-900 tabular-nums">{change.deferred ? shortDate(issued, '2000-01-01') : 'On receipt'}</dd></div>
-        <div className="text-right"><dt className="text-stone-500">Amount</dt><dd className="mt-1 text-[13px] leading-[18px] font-semibold text-stone-900 tabular-nums">{money(price)}</dd></div>
+        <div className="text-right"><dt className="text-stone-500">Amount</dt><dd className="mt-1 text-[13px] leading-[18px] font-semibold text-stone-900 tabular-nums">{money(amount)}</dd></div>
       </dl>
       <div className="grid grid-cols-2 gap-6 px-6 py-5 text-[13px] leading-5 md:px-7">
         <div className="min-w-0">
@@ -63,22 +84,47 @@ function Invoice({ v, plan, change }) {
         <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-4 border-b border-line pb-2 text-[12px] leading-4 text-stone-500"><span>Description</span><span>Amount</span></div>
         <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-4 py-3.5 text-[13px] leading-5">
           <div className="min-w-0">
-            <p key={plan.id} className="ck-type font-medium text-stone-900">{plan.name} plan, monthly</p>
-            <p className="text-[12px] leading-4 text-stone-500 tabular-nums">{period(issued, addMonths(issued, 1), '2000-01-01')} · Qty 1</p>
+            <p key={plan.id} className="ck-type font-medium text-stone-900">{change.prorated ? <>{plan.name}, prorated</> : <>{plan.name} plan, monthly</>}</p>
+            <p className="text-[12px] leading-4 text-stone-500 tabular-nums">{period(issued, ends, '2000-01-01')}{change.prorated && current ? <> · the difference from {current.name} for the rest of this month</> : ' · Qty 1'}</p>
           </div>
-          <span className="font-medium text-stone-900 tabular-nums">{money(price)}</span>
+          <span className="font-medium text-stone-900 tabular-nums">{money(amount)}</span>
         </div>
+        {change.prorated && (
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-4 border-t border-[var(--div)] py-3 text-[13px] leading-5 text-stone-500">
+            <span className="min-w-0">Then {plan.name} plan, monthly, from {shortDate(ends)}</span>
+            <span className="tabular-nums">{money(price)}/mo</span>
+          </div>
+        )}
         <div className="flex flex-col gap-1.5 border-t border-line py-3.5 text-[13px] leading-5">
-          <div className="flex justify-between text-stone-600"><span>Subtotal</span><span className="tabular-nums">{money(price)}</span></div>
+          <div className="flex justify-between text-stone-600"><span>Subtotal</span><span className="tabular-nums">{money(amount)}</span></div>
           {/* no tax line until decision 7 */}
-          <div className="flex justify-between text-stone-600"><span>Total</span><span className="tabular-nums">{money(price)}</span></div>
+          <div className="flex justify-between text-stone-600"><span>Total</span><span className="tabular-nums">{money(amount)}</span></div>
         </div>
       </div>
       <div className="flex items-baseline justify-between gap-4 border-t border-line bg-[var(--ck-paper)] px-6 py-4 md:px-7">
         <span className="text-[14px] leading-5 font-semibold text-stone-900">Amount due</span>
-        <Pending as="span" n="decision 7" className="text-[24px] leading-7 font-bold tracking-[-0.02em] text-stone-900 tabular-nums">{money(price)} <span className="text-[12px] font-medium tracking-normal text-stone-500">USD</span></Pending>
+        <Pending as="span" n="decision 7" className="text-[24px] leading-7 font-bold tracking-[-0.02em] text-stone-900 tabular-nums">{money(amount)} <span className="text-[12px] font-medium tracking-normal text-stone-500">USD</span></Pending>
       </div>
       <p className="px-6 py-3 text-[12px] leading-4 text-stone-500 md:px-7">Questions about this invoice? Email {WORKSPACE.support}.</p>
+    </section>
+  )
+}
+
+// where the invoice goes once paid: the receipt to the email typed above (it follows the field), and the PDF in Billing
+function WhereItGoes({ email }) {
+  return (
+    <section aria-label="Where it goes" className="enter mt-4 rounded-[20px] border border-line bg-surface px-6 py-5 md:px-7" style={{ '--i': 3 }}>
+      <h2 className="text-[14px] leading-5 font-semibold text-stone-900">Where it goes</h2>
+      <ul className="mt-3 grid grid-cols-1 gap-3 text-[13px] leading-[18px] sm:grid-cols-2">
+        <li className="flex min-w-0 items-start gap-3">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-tint text-stone-700"><Mail size={17} strokeWidth={1.75} aria-hidden /></span>
+          <span className="min-w-0 flex-1"><span className="block text-stone-600">Receipt by email to</span><Fill v={email} w="w-36" strong /></span>
+        </li>
+        <li className="flex items-start gap-3">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-tint text-stone-700"><FileDown size={17} strokeWidth={1.75} aria-hidden /></span>
+          <span className="min-w-0"><span className="block text-stone-600">Download PDF any time</span><span className="block font-semibold text-stone-900">from Billing</span></span>
+        </li>
+      </ul>
     </section>
   )
 }
@@ -102,7 +148,7 @@ function Recent({ invoices }) {
   )
 }
 
-export default function DetailsStep({ v, set, errors, readOnly, plan, change, invoices }) {
+export default function DetailsStep({ v, set, errors, readOnly, plan, change, invoices, current }) {
   const from = (k) => v[k] && v[k] === ACCOUNT[k]
   return (
     <>
@@ -122,7 +168,7 @@ export default function DetailsStep({ v, set, errors, readOnly, plan, change, in
           </form>
           <Recent invoices={invoices} />
           </div>
-          <div className="enter min-w-0" style={{ '--i': 2 }}><Invoice v={v} plan={plan} change={change} /></div>
+          <div className="min-w-0"><div className="enter" style={{ '--i': 2 }}><Invoice v={v} plan={plan} change={change} current={current} /></div><WhereItGoes email={v.email} /></div>
         </div>
       </div>
     </>
