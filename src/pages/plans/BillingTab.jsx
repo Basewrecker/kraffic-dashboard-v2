@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
-import { ArrowRight } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { ArrowDownRight, ArrowRight, ArrowUpRight, CalendarClock, CircleAlert, CircleSlash, CreditCard, Flag, Receipt, RotateCcw } from 'lucide-react'
+import SiteLogo from '../../components/ui/SiteLogo'
 import Modal from '../../components/ui/Modal'
 import ConfirmPopover from '../../components/prompts/ConfirmPopover'
 import { PlatformIcon } from '../../components/dashboard/icons'
@@ -12,17 +13,18 @@ import RollNumber from '../../plan/RollNumber'
 import CardArt from '../../billing/CardArt'
 import { reducedMotion } from '../../lib/motionTokens'
 import { TODAY, addMonths, daysUntil, fullDate, money, monthName, shortDate } from '../../billing/format.js'
-import { WORKSPACE, priceOf, whyOff } from '../../billing/state.js'
+import { TRACKED_COMPETITORS, WORKSPACE, dueToday, priceOf, whyOff } from '../../billing/state.js'
 import { B, Btn, DateTip, InlineError, Pending, PerMonth, Skeleton, StatusPill, SubStatus, Tabs, TextLink } from '../../billing/ui.jsx'
-import { InvoiceTable, KpiStrip, MonthTable, OverviewLoading, TopicList, UsageHero } from './BillingParts'
+import { InvoiceTable, KpiStrip, MonthTable, OverviewLoading, TopicList, UsageHero, useSeen } from './BillingParts'
 
 // Screen 4. Manage subscription: the "Billing" tab of the Plans page (/plans?tab=billing). Not a page of its own: it
 // exists once the client has a subscription (active, cancelling, past due, ended).
 // Walbox round (owner, 2026-11-28: "the Walbox Subscriptions screen I'm attaching. Apply its structure in our design
 // system"). Its own header: a "Plans / Billing" breadcrumb (the way back to the Plans tab), "Billing" and one line
 // ("Growth · $3,500/mo · renews Dec 27"), the state's buttons on the right; then sub-tabs (?view=):
-//   Overview        the KPI strip (Plan · Prompts used · Next payment, a faint area behind each number), "Your plan in
-//                   use" (the big number, the topic split, the last 6 months against the plan's limit), recent invoices
+//   Overview        the KPI strip (Plan · Prompts used · Next payment, each with its picture: plan steps, 6 months, the
+//                   period ring), "Your plan in use" (the big number, brands, topics, engines; the last 6 months against
+//                   the plan's limit and the recent activity; the nudge with its competitor slots), recent invoices
 //   Usage           the three meters with a 6-month sparkline each, every topic, month by month
 //   Invoices        the spend chart and the full table
 //   Payment method  the card and its states, the next payment, the activity
@@ -145,7 +147,7 @@ function ScheduledBanner({ b, off }) {
           <h2 id="bill-sched" className={title}>
             <Pending n="decision 9">Switching to {to.name} on <DateTip iso={b.scheduled.starts} bold /></Pending>
           </h2>
-          <p className="mt-1 text-[14px] leading-5 text-stone-600 text-pretty">In {daysUntil(b.scheduled.starts)} days, at your next renewal. No charge today. Until then you keep everything on {b.plan.name}.</p>
+          <p className="mt-1 text-[14px] leading-5 text-stone-600 text-pretty">Starts {shortDate(b.scheduled.starts)} · no charge today. Until then you keep everything on {b.plan.name}, {daysUntil(b.scheduled.starts)} more days.</p>
           {diffs.length > 0 && (
             <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[13px] leading-[18px] text-stone-600 tabular-nums">
               {diffs.map(([k, a, z]) => <span key={k}><span className="text-stone-500">{a}</span> → <B>{z}</B> {k}</span>)}
@@ -361,20 +363,57 @@ function Meter({ m, i, on }) {
 }
 // the next plan up in the same group, with a price (never Enterprise's "Talk to us")
 const nextUp = (plan) => { const g = PLANS.filter((p) => p.group === plan.group); const i = g.findIndex((p) => p.id === plan.id); return g.slice(i + 1).find((p) => priceOf(p.id) != null && !p.custom) ?? null }
+// the competitor slots (Billing round 3): one square per competitor the plan includes, each filled one carrying the
+// tracked competitor's logo (SAMPLE TRACKED_COMPETITORS, billing/state.js), the free ones dashed. Growth's one free slot
+// pulses once, slowly, when the section first comes into view.
+function Slots({ plan, filled, pulse = false, delay = 0 }) {
+  const n = plan.competitors ?? 0
+  return (
+    <div className="min-w-0">
+      <p className="text-[12px] leading-4 text-stone-500 tabular-nums"><span className="font-semibold text-stone-900">{plan.name}</span> · {Math.min(filled.length, n)} of {n} competitors</p>
+      <ul className="mt-2 grid gap-1.5" style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 32px))` }} aria-label={`${plan.name}: ${filled.slice(0, n).map((c) => c.name).join(', ')}${n > filled.length ? `, ${n - filled.length} free` : ''}`}>
+        {Array.from({ length: n }, (_, i) => {
+          const c = filled[i]
+          return (
+            <li key={i} className="slide-in" style={{ '--i': delay + i }} title={c?.name}>
+              {c ? <SiteLogo domain={c.domain} name={c.name} className="aspect-square w-full rounded-lg" />
+                : <span aria-hidden className={`b3-slot grid aspect-square w-full place-items-center rounded-lg border border-dashed border-[var(--color-line-strong)] ${pulse ? 'b3-slot-pulse' : ''}`} />}
+            </li>
+          )
+        })}
+      </ul>
+    </div>
+  )
+}
 // plain: inside another card (the Overview's "Your plan in use"): no border or fill of its own
 function Nudge({ b, m, off, plain = false }) {
   const up = nextUp(b.plan)
   const [busy, setBusy] = useState(false)
+  const ref = useRef(null)
+  const seen = useSeen(ref)
   if (!up) return null
   const key = m.key
   const go = () => { setBusy(true); setTimeout(() => navigate(`/plans/checkout?billing=live&sub=active&plan=${up.id}&from=${b.plan.id}`), 300) }
+  // an upgrade starts today and costs only the difference for the rest of this period (owner, 2026-11-29)
+  const today = dueToday(b.plan.id, up.id, b.renews ? daysUntil(b.renews) : 30, b.renews ? daysUntil(b.renews, addMonths(b.renews, -1)) : 30)
+  const slots = plain && key === 'competitors'
+  const tracked = TRACKED_COMPETITORS.slice(0, Math.min(m.used, b.plan.competitors))
   return (
-    <div className={`flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between ${plain ? '' : 'lift mt-3 rounded-xl border border-line bg-[var(--color-surface-raised)] p-4 md:px-5'}`} data-nudge>
-      <div className="min-w-0 text-pretty">
-        <p className="flex items-center gap-2 text-[15px] leading-[22px] text-stone-900"><span aria-hidden className={`size-2 shrink-0 rounded-full ${ringTone(m.used / m.limit) === 'full' ? 'bg-[var(--ring-full)]' : 'bg-[var(--ring-warn)]'}`} /><span>You’re at <B>{Math.min(m.used, m.limit)} of {m.limit}</B> {m.name.toLowerCase()}. {up.name} gives you <B>{up[key]}</B>.</span></p>
-        <p className="mt-0.5 text-[13px] leading-[18px] text-stone-500 tabular-nums">{up.name} is <B className="!font-semibold !text-stone-700">{money(priceOf(up.id))}</B> per month, with {up.prompts} prompts, {up.competitors} competitors and {up.logins} logins.</p>
+    <div ref={ref} className={`flex flex-col gap-4 ${slots ? 'xl:flex-row xl:items-center xl:gap-8' : ''} ${plain ? '' : 'lift mt-3 rounded-xl border border-line bg-[var(--color-surface-raised)] p-4 md:px-5'}`} data-nudge data-seen={seen ? '' : undefined}>
+      <div className={`flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between ${slots ? 'max-sm:contents xl:contents' : ''}`}>
+        <div className={`min-w-0 text-pretty ${slots ? 'xl:max-w-[400px] xl:flex-1' : ''}`}>
+          <p className="flex items-center gap-2 text-[15px] leading-[22px] text-stone-900"><span aria-hidden className={`size-2 shrink-0 rounded-full ${ringTone(m.used / m.limit) === 'full' ? 'bg-[var(--ring-full)]' : 'bg-[var(--ring-warn)]'}`} /><span>You’re at <B>{Math.min(m.used, m.limit)} of {m.limit}</B> {m.name.toLowerCase()}. {up.name} gives you <B>{up[key]}</B>.</span></p>
+          <p className="mt-0.5 text-[13px] leading-[18px] text-stone-500 tabular-nums">{up.name} is <B className="!font-semibold !text-stone-700">{money(priceOf(up.id))}</B>/mo. Upgrading today costs <B className="!font-semibold !text-stone-700">{money(today)}</B> for the rest of this month.</p>
+        </div>
+        <Btn look="line" off={off} busy={busy} onClick={go} className={`shrink-0 ${slots ? 'max-sm:order-last xl:order-last xl:ml-auto' : ''}`}>Upgrade to {up.name}</Btn>
       </div>
-      <Btn look="line" off={off} busy={busy} onClick={go} className="shrink-0">Upgrade to {up.name}</Btn>
+      {slots && (
+        <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-end sm:gap-6">
+          <Slots plan={b.plan} filled={tracked} pulse={seen} />
+          <ArrowRight size={16} aria-hidden className="hidden shrink-0 text-stone-400 sm:mb-2 sm:block" />
+          <Slots plan={up} filled={tracked} delay={6} />
+        </div>
+      )}
     </div>
   )
 }
@@ -524,6 +563,54 @@ function Activity({ b, on }) {
   )
 }
 
+// The Overview's short activity (Billing round 3), under the chart: the newest payment (or failed payment), the newest
+// card change, every plan change, a scheduled change or a cancellation; at most 5, newest first, each with its icon.
+// The whole list is on Payment method.
+function iconOf(a) {
+  if (a.kind === 'plan') return !a.from ? Flag : rank(a.to) > rank(a.from) ? ArrowUpRight : ArrowDownRight
+  return { payment: Receipt, failed: CircleAlert, scheduled: CalendarClock, card: CreditCard, cancel: CircleSlash, ended: CircleSlash, resumed: RotateCcw }[a.kind] ?? Receipt
+}
+function RecentActivity({ b }) {
+  const params = useParams()
+  const member = b.who === 'member'
+  const once = new Set()
+  const list = (b.activity ?? []).filter((a) => {
+    const k = a.kind === 'failed' ? 'payment' : a.kind
+    if (k === 'payment' || k === 'card') { if (once.has(k)) return false; once.add(k) }
+    return true
+  }).slice(0, 5)
+  if (params.get('activity') === 'error') return <><h3 className={title}>Recent activity</h3><InlineError className="mt-3" onRetry={() => setParams({ activity: null })}>Activity couldn’t be loaded.</InlineError></>
+  if (!list.length) return null
+  return (
+    <>
+      <div className="flex items-baseline justify-between gap-3">
+        <h3 className={title}>Recent activity</h3>
+        <TextLink onClick={() => setParams({ view: 'card' })}>All activity</TextLink>
+      </div>
+      <ol className="relative mt-4">
+        <span aria-hidden className="tl-grow absolute bottom-3 left-[13px] top-3 w-px bg-[var(--color-line)]" style={{ '--d': after(4) }} />
+        {list.map((a, i) => {
+          const w = words(a, member)
+          const Icon = iconOf(a)
+          const detail = w.detail.filter(Boolean)
+          return (
+            <li key={`${a.date}-${a.kind}-${i}`} className="slide-in relative flex gap-3 pb-3.5 last:pb-0" style={{ '--i': i + 8 }}>
+              <span aria-hidden className={`relative z-[1] grid size-7 shrink-0 place-items-center rounded-full border border-line bg-surface ${a.kind === 'failed' ? 'text-negative' : 'text-stone-700'}`}><Icon size={14} strokeWidth={2} /></span>
+              <div className="min-w-0 flex-1 pt-0.5">
+                <p className="flex items-baseline justify-between gap-3 text-[14px] leading-5 text-stone-900">
+                  <span className="min-w-0">{w.what}</span>
+                  <span className="shrink-0 text-[13px] leading-[18px] text-stone-500 tabular-nums">{shortDate(a.date)}</span>
+                </p>
+                {detail.length > 0 && <p className="mt-0.5 truncate text-[13px] leading-[18px] text-stone-500 tabular-nums">{detail.join(' · ')}</p>}
+              </div>
+            </li>
+          )
+        })}
+      </ol>
+    </>
+  )
+}
+
 // ---------------------------------------------------------------- Cancel plan (a quiet row at the end)
 function CancelRow({ b, off }) {
   const now = b.status === 'pastdue'
@@ -599,20 +686,28 @@ function ChangePlan({ b }) {
   const close = () => setParams({ change: null })
   const options = PLANS.filter((p) => p.group === b.plan.group && priceOf(p.id) != null)
   const over = picked && u.real > picked.prompts
+  // owner, 2026-11-29: an upgrade starts today and charges only the prorated difference; a downgrade starts at the
+  // renewal with no charge today
+  const upgrade = picked && rank(picked.name) > rank(b.plan.name)
+  const due = picked && b.renews ? dueToday(b.plan.id, picked.id, daysUntil(b.renews), daysUntil(b.renews, addMonths(b.renews, -1))) : 0
   return (
     <Modal open={open} onClose={close} size={picked ? 'md' : 'lg'} stepKey={picked ? 'confirm' : 'pick'}
-      title={picked ? `Switch to ${picked.name}?` : 'Change plan'}
+      title={picked ? `${upgrade ? 'Upgrade' : 'Switch'} to ${picked.name}?` : 'Change plan'}
       footer={picked ? (
         <>
           <Btn look="quiet" onClick={() => setParams({ change: 'pick' })}>Back</Btn>
-          <Btn look="ink" onClick={() => setParams(params.get('save') === 'fail' ? { change: null } : { change: null, sub: 'scheduled', msg: 'scheduled' })}>Schedule change</Btn>
+          {upgrade
+            ? <Btn look="ink" onClick={() => navigate(`/plans/checkout?billing=live&sub=active&plan=${picked.id}&from=${b.plan.id}`)}>Continue to payment</Btn>
+            : <Btn look="ink" onClick={() => setParams(params.get('save') === 'fail' ? { change: null } : { change: null, sub: 'scheduled', msg: 'scheduled' })}>Schedule change</Btn>}
         </>
       ) : <Btn look="quiet" onClick={close}>Close</Btn>}>
       {picked ? (
         <div className="flex flex-col gap-3 text-[14px] leading-5 text-stone-700 text-pretty">
-          <Pending as="p" n="decision 9"><B>{picked.name}</B> starts <B>{shortDate(b.renews)}</B>. Until then you stay on {b.plan.name}. No charge today; your next payment will be <B>{money(priceOf(picked.id))}</B>.</Pending>
+          {upgrade
+            ? <p><B>{picked.name}</B> starts today. Due today <B>{money(due)}</B>, prorated for the rest of this month · Renews <B>{shortDate(b.renews)}</B> at <B>{money(priceOf(picked.id))}</B>.</p>
+            : <Pending as="p" n="decision 9">Starts <B>{shortDate(b.renews)}</B> · no charge today. Until then you stay on {b.plan.name}; from {shortDate(b.renews)} you pay <B>{money(priceOf(picked.id))}</B> per month.</Pending>}
           {/* over the new plan's limits: a sentence about the new plan, never a "used of limit" pair (open conflict 5) */}
-          {over && (
+          {over && !upgrade && (
             <Pending as="p" n="Q7 · conflict 5" className="rounded-xl bg-tint px-4 py-3">
               You’re using more than {picked.name} includes: <B>{u.real}</B> prompts ({picked.name} has <B>{picked.prompts}</B>). Nothing is removed. From {shortDate(b.renews)} you won’t be able to add more until you’re under the limit.
             </Pending>
@@ -817,7 +912,7 @@ export default function BillingTab({ b, bell = null, testMode = false, notice = 
       <>
         {b.scheduled && <div {...at(1)}><ScheduledBanner b={b} off={off} /></div>}
         <div {...at(1)}><KpiStrip b={b} c={c} u={u} on={on} /></div>
-        <div {...at(2)}><UsageHero b={b} u={u} on={on} nudge={nudge ? <Nudge b={b} m={top} off={usageOff} plain /> : null} /></div>
+        <div {...at(2)}><UsageHero b={b} u={u} on={on} nudge={nudge ? <Nudge b={b} m={top} off={usageOff} plain /> : null} timeline={<RecentActivity b={b} />} /></div>
         <div {...at(3)}><InvoiceTable b={b} off={off} limit={4} /></div>
         {b.status !== 'cancelling' && <div {...at(4)}><CancelRow b={b} off={off} /></div>}
       </>

@@ -1526,6 +1526,7 @@ html[data-theme="dark"] {
   .bill-fill { transition: none; }
   .bill-limit-draw { animation: none; }
 }
+/* ---------------------------------------------------------------------------
    Screen 8, the superadmin billing view, Walbox round (pages/console/BillingAdminPage.jsx). Plans take the graphite
    series ramp (ink, then --data-c1..c3), so no plan reads as a status: green stays for Active, red for overdue and
    failures. The sparklines are a faint flat fill under a hairline (no gradient).
@@ -1552,3 +1553,74 @@ html[data-theme="dark"] {
 .wb-dot { animation: wb-dot 320ms var(--motion-ease-out) both; animation-delay: calc(var(--i, 0) * var(--motion-stagger)); }
 @keyframes wb-dot { from { opacity: 0; transform: scale(0.3); } }
 @media (prefers-reduced-motion: reduce) { .wb-dot { animation: mo-in 200ms linear both; animation-delay: 0ms; } }
+
+/* Billing round 3 (Overview) */
+/* pages/plans/BillingParts.jsx, BillingTab.jsx: the KPI pictures, the usage chart's sequence, the competitor slots.
+   Only transform, opacity, clip-path and stroke move; all from the --motion tokens. Reduced motion: the final state. */
+/* bars rising one after another, 40ms apart; this month's lands last (a longer rise) */
+.b3-rise { transform-origin: bottom; animation: bar-rise var(--motion-morph-long) var(--motion-ease-out) both; animation-delay: calc(var(--d, 0ms) + var(--i, 0) * 40ms); }
+.b3-last { animation-duration: calc(var(--motion-morph-long) + 150ms); animation-delay: calc(var(--d, 0ms) + var(--i, 0) * 40ms + 120ms); }
+/* a value, a label or the limit's name fading in when its bar or line arrives */
+.b3-fade { animation: mo-in var(--motion-step) var(--motion-ease-out) both; animation-delay: var(--d, 0ms); }
+/* the plan change: the riser grows in ink, its dot and its date tag pop */
+.b3-riser { animation: tl-grow var(--motion-morph) var(--motion-ease-out) both; animation-delay: var(--d, 0ms); }
+.b3-pop { animation: tl-pop var(--motion-morph) var(--motion-spring) both; animation-delay: var(--d, 0ms); }
+.b3-tag { transform-origin: left bottom; animation: b3-tag var(--motion-morph) var(--motion-ease-out) both; animation-delay: var(--d, 0ms); }
+@keyframes b3-tag { from { opacity: 0; transform: translateY(4px) scale(0.9); } }
+/* the countdown ring's arc (stroke only; interruptible: a transition) */
+.b3-ring { transition: stroke-dashoffset 900ms var(--motion-ease-out); transition-delay: var(--d, 0ms); }
+/* Growth's free competitor slot: one slow pulse when the nudge first comes into view (a ring that swells and fades) */
+.b3-slot { position: relative; }
+.b3-slot-pulse { animation: b3-breathe 1600ms var(--motion-ease-out) 200ms 1 both; }
+.b3-slot-pulse::after { content: ""; position: absolute; inset: -1px; border-radius: inherit; border: 1.5px solid var(--ink); opacity: 0; animation: b3-pulse 1600ms var(--motion-ease-out) 200ms 1 both; }
+@keyframes b3-pulse { 0% { opacity: 0; transform: scale(1); } 25% { opacity: 0.7; } 100% { opacity: 0; transform: scale(1.45); } }
+@keyframes b3-breathe { 0%, 100% { transform: scale(1); } 30% { transform: scale(1.12); } }
+@media (prefers-reduced-motion: reduce) {
+  .b3-rise, .b3-last, .b3-fade, .b3-riser, .b3-pop, .b3-tag, .b3-slot-pulse, .b3-slot-pulse::after { animation: none; }
+  .b3-ring { transition: none; }
+}
+
+/* Checkout round 3 */
+/* (pages/plans/checkout/*, billing/CardArt.jsx xl). Motion on transform, opacity, clip-path and stroke only, from the
+   --motion tokens; reduced motion shows the final state. Tokens light and dark. */
+:root {
+  --ck3-hl: color-mix(in srgb, var(--ink) 9%, transparent);    /* an invoice line just edited */
+  --ck3-slot: color-mix(in srgb, var(--ink) 3%, transparent);  /* a competitor slot the new plan adds */
+}
+html[data-theme="dark"] {
+  --ck3-hl: color-mix(in srgb, var(--ink) 16%, transparent);
+  --ck3-slot: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --ck3-hl: color-mix(in srgb, var(--ink) 16%, transparent);
+  --ck3-slot: color-mix(in srgb, var(--ink) 6%, transparent);
+} }
+/* chips and slots popping in one by one (60ms apart, a slight scale) */
+.ck3-pop { animation: ck3-pop 340ms var(--motion-spring) both; animation-delay: calc(var(--i, 0) * 60ms); }
+@keyframes ck3-pop { from { opacity: 0; transform: scale(0.82); } }
+/* a check drawing in (pathLength="1") */
+.ck3-draw { stroke-dasharray: 1; animation: ck3-draw var(--motion-morph-long) var(--motion-ease-out) both; animation-delay: var(--d, 0ms); }
+@keyframes ck3-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+/* the invoice: an edited line flashes a tint, a whole new value types itself in */
+.ck3-hl { position: relative; }
+.ck3-hl::before { content: ""; position: absolute; inset: 0; border-radius: 4px; background: var(--ck3-hl); pointer-events: none; animation: ck3-hl 1100ms var(--motion-ease-out) both; }
+@keyframes ck3-hl { 0% { opacity: 0; } 12% { opacity: 1; } 100% { opacity: 0; } }
+.ck3-type { animation: ck3-type 420ms steps(var(--ck3-n, 12), end) both; }
+@keyframes ck3-type { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+/* the card: the network morphs in; one light band crosses once the number is complete */
+.ck3-brand { display: inline-block; animation: ck3-brand 560ms var(--motion-spring) both; }
+@keyframes ck3-brand { from { clip-path: circle(0% at 50% 50%); transform: scale(0.6) rotate(-10deg); opacity: 0.4; } to { clip-path: circle(80% at 50% 50%); transform: none; opacity: 1; } }
+.ck3-sweep { transform: translateX(-140%) skewX(-18deg); animation: ck3-sweep 950ms var(--motion-ease-out) 140ms both; }
+@keyframes ck3-sweep { from { transform: translateX(-140%) skewX(-18deg); } to { transform: translateX(520%) skewX(-18deg); } }
+/* Pay: the bar completes, then the pill closes into a circle around the check */
+.ck3-morph { clip-path: inset(0 0 0 0 round 999px); transition: clip-path var(--motion-morph-long) var(--motion-spring), background-color 150ms, transform 150ms; }
+.ck3-morph[data-done] { clip-path: inset(0 calc(50% - 24px) 0 calc(50% - 24px) round 999px); }
+.ck-pay-bar[data-done] { animation: none; transform: scaleX(1); opacity: 0; transition: transform 200ms var(--motion-ease-out), opacity 200ms linear 240ms; }
+@media (prefers-reduced-motion: reduce) {
+  .ck3-pop, .ck3-brand { animation: mo-in 200ms linear both; animation-delay: 0ms; }
+  .ck3-draw { animation: none; stroke-dashoffset: 0; }
+  .ck3-hl::before { animation: none; opacity: 0; }
+  .ck3-type { animation: none; clip-path: none; }
+  .ck3-sweep { display: none; }
+  .ck3-morph { transition: none; }
+}

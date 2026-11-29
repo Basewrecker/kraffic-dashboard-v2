@@ -40,6 +40,15 @@ export const WORKSPACE = { product: 'Auden AI', legalName: 'Auden Labs, Inc.', s
 // the workspace's own price for each package, per month in US dollars (samples). A plan with no price: "Talk to us"
 export const PRICES = { visibility: 2000, growth: 3500, authority: 6000, enterprise: null, starter: 99, plus: 199, pro: 399 }
 export const priceOf = (planId) => PRICES[planId] ?? null
+// Billing round 3 (owner, 2026-11-29): an upgrade starts at once and charges only the prorated difference for the rest
+// of this period; a downgrade starts at the next renewal with no charge today. SAMPLE: the owner's figure for Growth →
+// Authority today ($2,480); any other upgrade is the price difference for the days left (the app takes the payment
+// provider's proration). 0 for a downgrade.
+export const dueToday = (fromId, toId, daysLeft = 30, periodDays = 30) => {
+  if (fromId === 'growth' && toId === 'authority') return 2480
+  const d = (priceOf(toId) ?? 0) - (priceOf(fromId) ?? 0)
+  return d > 0 ? Math.round((d * daysLeft) / periodDays) : 0
+}
 
 const invoice = (n, date, status = 'Paid', amount = PRICES.growth) => ({ number: `INV-${String(n).padStart(4, '0')}`, date, from: date, to: addMonths(date, 1), amount, status })
 // SAMPLE invoice history (the app must supply the account's real invoices, newest first). The client started on
@@ -62,6 +71,17 @@ const USAGE_HISTORY = [
   { month: '2026-09-01', plan: 'growth', prompts: 118, competitors: 3, logins: 2 },
   { month: '2026-10-01', plan: 'growth', prompts: 139, competitors: 3, logins: 2 },
   { month: '2026-11-01', plan: 'growth', prompts: 152, competitors: 4, logins: 2 },
+]
+// SAMPLE (Billing round 3): this month's prompts on each of the account's brands (workspaceDirectory's Dermasuri
+// Skincare brands; they add up to the 152 above) and the 4 competitors tracked on the busiest brand (usage.competitors:
+// the dashboard's 3 plus La Roche-Posay from the mock's answer brands). The app must supply both.
+export const BRAND_PROMPTS = [
+  { name: 'Dermasuri', domain: 'dermasuri.com', prompts: 128 },
+  { name: 'Dermasuri Men', domain: 'dermasurimen.com', prompts: 24 },
+]
+export const TRACKED_COMPETITORS = [
+  { name: 'CeraVe', domain: 'cerave.com' }, { name: 'The Ordinary', domain: 'theordinary.com' },
+  { name: 'Paula’s Choice', domain: 'paulaschoice.com' }, { name: 'La Roche-Posay', domain: 'laroche-posay.us' },
 ]
 
 // SAMPLE account activity, newest first (the Billing tab's timeline). The app must supply the account's billing events:
