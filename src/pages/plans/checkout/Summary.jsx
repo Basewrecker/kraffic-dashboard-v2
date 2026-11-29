@@ -1,12 +1,13 @@
 import { Lock } from 'lucide-react'
 import RollNumber from '../../../plan/RollNumber'
-import { money, period, shortDate } from '../../../billing/format.js'
+import { money, shortDate } from '../../../billing/format.js'
 import { LinkBtn } from './parts'
+import { INK, MUTED, ReceiptLines, ReceiptTotal, receiptRows } from './Receipt'
 
 // The checkout's summary as a receipt (owner, 2026-11-29). One grid, top to bottom:
 //   1 header      "Authority" (17px semibold) + a muted "Change"; under it "300 prompts · 10 competitors · 5 logins"
 //   2 line items  label left, amount right, 15px, 12px apart: "Authority · Nov 29 – Dec 27  $5,600" and, muted,
-//                 "Unused time on Growth  −$3,120". The figures are the payment provider's upcoming-invoice preview
+//                 "Unused time on Growth  −$3,266.67". The figures are the payment provider's upcoming-invoice preview
 //                 (`preview`, billing/state.js invoicePreview), never worked out in the browser
 //   3 total       the one divider, then "Due today" (15px medium) and the amount (32px semibold): the only big number
 //   4 one muted line, full width: "Then $6,000/mo from Dec 27"
@@ -16,8 +17,7 @@ import { LinkBtn } from './parts'
 // First subscription: one line item, no credit row.
 // Phones: the header, the lines and the "Then" line as a strip on top; the total and the button in the bottom bar.
 
-const INK = 'text-stone-900'
-const MUTED = 'text-stone-500'
+// The rows and the total are shared with the Billing tab's invoice drawer (Receipt.jsx).
 
 const Head = ({ plan, onChange }) => (
   <>
@@ -31,17 +31,7 @@ const Head = ({ plan, onChange }) => (
   </>
 )
 
-const signed = (n) => (n < 0 ? `−${money(-n)}` : money(n))
-const Lines = ({ plan, current, preview }) => preview.lines.length > 0 && (
-  <ul className="mt-6 space-y-3">
-    {preview.lines.map((l) => (
-      <li key={l.kind} className={`flex items-baseline justify-between gap-4 text-[15px] leading-6 ${l.kind === 'credit' ? MUTED : INK}`}>
-        <span className="min-w-0">{l.kind === 'credit' ? `Unused time on ${current?.name}` : `${plan.name} · ${period(preview.start, preview.end)}`}</span>
-        <span className="shrink-0 tabular-nums">{signed(l.amount)}</span>
-      </li>
-    ))}
-  </ul>
-)
+const Lines = ({ plan, current, preview }) => <ReceiptLines rows={receiptRows({ lines: preview.lines, planName: plan.name, creditName: current?.name, from: preview.start, to: preview.end })} />
 
 const thenLine = ({ plan, change, price, renews, preview }) => change.deferred
   ? `${plan.name} starts ${shortDate(renews)} at ${money(price)}/mo`
@@ -52,14 +42,9 @@ export default function Summary({ plan, current, change, price, due, wasPrice = 
     <section aria-label="Order summary" data-cx-summary className="rounded-2xl bg-[var(--cx-panel)] p-8">
       <Head plan={plan} onChange={onChange} />
       <Lines plan={plan} current={current} preview={preview} />
-      <div className={preview.lines.length ? 'mt-4 border-t border-[var(--cx-panel-line)] pt-4' : 'mt-6'}>
-        <p className="flex items-baseline justify-between gap-4">
-          <span className={`text-[15px] leading-6 font-medium ${INK}`}>Due today</span>
-          <span className={`text-[32px] leading-10 font-semibold tracking-[-0.02em] ${INK} tabular-nums`}><RollNumber value={due} format={money} /></span>
-        </p>
-        <p className={`mt-2 whitespace-nowrap text-[14px] leading-5 ${MUTED} tabular-nums`}>{thenLine({ plan, change, price, renews, preview })}</p>
-        {wasPrice != null && <p className={`mt-2 text-[14px] leading-5 ${MUTED}`}>The price changed from {money(wasPrice)} since you opened this page.</p>}
-      </div>
+      <ReceiptTotal label="Due today" lined={preview.lines.length > 0}><RollNumber value={due} format={money} /></ReceiptTotal>
+      <p className={`mt-2 whitespace-nowrap text-[14px] leading-5 ${MUTED} tabular-nums`}>{thenLine({ plan, change, price, renews, preview })}</p>
+      {wasPrice != null && <p className={`mt-2 text-[14px] leading-5 ${MUTED}`}>The price changed from {money(wasPrice)} since you opened this page.</p>}
       {action}
     </section>
   )

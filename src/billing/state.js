@@ -12,7 +12,7 @@
 // Words: the product's 30-day free period is a "demo" everywhere (never "trial"). Clients never see "Stripe".
 import { PLANS } from '../plan/catalog.js'
 import { PLAN, activePlan } from '../plan/plan.js'
-import { TODAY, addDays, addMonths } from './format.js'
+import { PERIOD_START, TODAY, addDays, addMonths } from './format.js'
 
 // The billing switches stick for the browser tab's session, so a state survives moving between pages (the past-due
 // banner on every page, the click-through). ?billing=off clears them. ?userId= (View as) is never sticky: the app
@@ -35,17 +35,22 @@ const q = () => {
 }
 
 // the workspace (the seller on the invoice): product name, legal name and support address are data, never fixed copy
-export const WORKSPACE = { product: 'Auden AI', legalName: 'Auden Labs, Inc.', support: 'support@auden.ai', owner: 'maya@dermasuri.com' }
+export const WORKSPACE = { product: 'Auden AI', legalName: 'Auden Labs, Inc.', support: 'support@auden.ai', owner: 'billing@northfield.example' }
+// ^ owner: the address receipts go to. SAMPLE (Billing page rebuild, owner 2026-11-29: "Receipt email uses the demo
+// brand, not dermasuri.com"): the Done card's sample brand, Northfield, on a reserved domain. The app must supply it.
+// SAMPLE billing details (the Billing tab's "Payment & details"): a made-up company, address and tax ID for the same
+// sample brand. The app must supply the customer's own (the payment provider's customer record).
+export const BILLING_DETAILS = { company: 'Northfield Ltd.', address: '48 Harbour Street, Suite 300, Portland, OR 97204, United States', taxId: 'US EIN 12-3456789', email: WORKSPACE.owner }
 
 // the workspace's own price for each package, per month in US dollars (samples). A plan with no price: "Talk to us"
 export const PRICES = { visibility: 2000, growth: 3500, authority: 6000, enterprise: null, starter: 99, plus: 199, pro: 399 }
 export const priceOf = (planId) => PRICES[planId] ?? null
 // Billing round 3 (owner, 2026-11-29): an upgrade starts at once and charges only the prorated difference for the rest
 // of this period; a downgrade starts at the next renewal with no charge today. SAMPLE: the owner's figure for Growth →
-// Authority today ($2,480); any other upgrade is the price difference for the days left (the app takes the payment
-// provider's proration). 0 for a downgrade.
+// Authority today ($2,333.33, INV-0007 on the Billing page); any other upgrade is the price difference for the days
+// left (the app takes the payment provider's proration). 0 for a downgrade.
 export const dueToday = (fromId, toId, daysLeft = 30, periodDays = 30) => {
-  if (fromId === 'growth' && toId === 'authority') return 2480
+  if (fromId === 'growth' && toId === 'authority') return 2333.33
   const d = (priceOf(toId) ?? 0) - (priceOf(fromId) ?? 0)
   return d > 0 ? Math.round((d * daysLeft) / periodDays) : 0
 }
@@ -56,38 +61,57 @@ export const dueToday = (fromId, toId, daysLeft = 30, periodDays = 30) => {
 //   upgrade   the new plan for the rest of the period + "Unused time on <old plan>" (a negative credit)
 //   new       one line: the plan for its first month (a first subscription, or a demo subscribing)
 //   downgrade no lines, total 0 (it starts at the renewal)
-// Growth → Authority is the owner's own example ($5,600 − $3,120 = $2,480 for Nov 29 – Dec 27).
-const PREVIEW = { 'growth>authority': { start: '2026-11-29', plan: 5600, credit: -3120 } }
+// Growth → Authority is the owner's own example: $5,600 − $3,266.67 = $2,333.33 for Nov 29 – Dec 27 (28 of 30 days:
+// Authority 6,000 × 28/30 = 5,600; Growth 3,500 × 28/30 = 3,266.67). The Billing page's INV-0007 is this invoice.
+const PREVIEW = { 'growth>authority': { start: '2026-11-29', plan: 5600, credit: -3266.67 } }
+const cents = (n) => Math.round(n * 100) / 100
 export const invoicePreview = ({ fromId = null, toId, kind, today, renews }) => {
   const price = priceOf(toId) ?? 0
   if (kind === 'downgrade') return { start: renews, end: renews, lines: [], total: 0 }
   if (kind !== 'upgrade' || !fromId) return { start: today, end: addMonths(today, 1), lines: [{ kind: 'plan', amount: price }], total: price }
   const p = PREVIEW[`${fromId}>${toId}`] ?? { start: today, plan: price, credit: -(priceOf(fromId) ?? 0) }
-  return { start: p.start, end: renews, lines: [{ kind: 'plan', amount: p.plan }, { kind: 'credit', amount: p.credit }], total: p.plan + p.credit }
+  return { start: p.start, end: renews, lines: [{ kind: 'plan', amount: p.plan }, { kind: 'credit', amount: p.credit }], total: cents(p.plan + p.credit) }
 }
 
-const invoice = (n, date, status = 'Paid', amount = PRICES.growth) => ({ number: `INV-${String(n).padStart(4, '0')}`, date, from: date, to: addMonths(date, 1), amount, status })
-// SAMPLE invoice history (the app must supply the account's real invoices, newest first). The client started on
-// Visibility on Jun 27 and moved up to Growth on Aug 27, so the Billing tab's spend chart (the last 6 invoices) has a
-// step in it. NOW is this period's invoice (Nov 27): paid when active, overdue when past due; the ended states add
-// Dec 27 (INV-0007) on top, so every state's history agrees.
-const HISTORY = [invoice(5, '2026-10-27'), invoice(4, '2026-09-27'), invoice(3, '2026-08-27'), invoice(2, '2026-07-27', 'Paid', PRICES.visibility), invoice(1, '2026-06-27', 'Paid', PRICES.visibility)]
-const NOW = (status = 'Paid') => invoice(6, TODAY, status)
-const MANY = Array.from({ length: 16 }, (_, i) => invoice(16 - i, addMonths(TODAY, -i)))
+// One invoice. kind: 'renewal' (a month of the plan) · 'proration' (an upgrade part-way through a period). lines are
+// the provider's own: { kind: 'plan' | 'credit', plan, amount } (the receipt words them: "Authority · Nov 29 – Dec 27",
+// "Unused time on Growth"). status: Paid · Failed (a declined renewal; was "Overdue") · Void · Refunded.
+const invoice = (n, date, planId = 'growth', { status = 'Paid', kind = 'renewal', amount = PRICES[planId], to = addMonths(date, 1), lines = null } = {}) => ({
+  number: `INV-${String(n).padStart(4, '0')}`, date, from: date, to, amount, status, kind, plan: planId,
+  lines: lines ?? [{ kind: 'plan', plan: planId, amount }],
+})
+// SAMPLE invoice history, the one data story every Billing tab tells (owner, 2026-11-29; the app must supply the
+// account's real invoices, newest first):
+//   Jun 27 Visibility $2,000 (INV-0001, 0002) → Aug 27 Growth $3,500 (INV-0003 … 0006) → Nov 29 Authority, the prorated
+//   charge $2,333.33 (INV-0007, the checkout's own figures) = $20,333.33 paid. Next charge Dec 27, $6,000.
+// RENEWAL is this period's invoice (Nov 27, on Growth): paid, or failed when past due. PRORATION exists once the
+// account is on Authority. The ended states add Dec 27 (INV-0008) on top, so every state's history agrees.
+const HISTORY = [invoice(5, '2026-10-27'), invoice(4, '2026-09-27'), invoice(3, '2026-08-27'), invoice(2, '2026-07-27', 'visibility'), invoice(1, '2026-06-27', 'visibility')]
+const RENEWAL = (status = 'Paid') => invoice(6, PERIOD_START, 'growth', { status })
+const PRORATION = invoice(7, TODAY, 'authority', { kind: 'proration', amount: PREVIEW['growth>authority'].plan + PREVIEW['growth>authority'].credit, to: addMonths(PERIOD_START, 1),
+  lines: [{ kind: 'plan', plan: 'authority', amount: PREVIEW['growth>authority'].plan }, { kind: 'credit', plan: 'growth', amount: PREVIEW['growth>authority'].credit }] })
+PRORATION.amount = cents(PRORATION.amount)
+const MANY = Array.from({ length: 16 }, (_, i) => invoice(16 - i, addMonths(PERIOD_START, -i)))
 
 // SAMPLE usage over the last 6 months, one entry per month, oldest first (the Billing tab's sparklines and its
 // "Your plan in use" chart). The app must supply each meter's count at the end of each month (prompts across all
 // brands, competitors on the busiest brand, active logins) and the plan the account was on then (its limit is the
 // chart's line). The current month's prompts are read live (promptUsage()), so the last point always matches the
 // meter. Walbox round: Jun–Aug added (the client was on Visibility, 100 prompts, until Aug 27).
+// Billing page rebuild: `brands` added (a SAMPLE, like BRAND_LIMIT below); the last month's plan is the account's
+// plan today (Authority once it has upgraded).
 const USAGE_HISTORY = [
-  { month: '2026-06-01', plan: 'visibility', prompts: 64, competitors: 2, logins: 1 },
-  { month: '2026-07-01', plan: 'visibility', prompts: 93, competitors: 3, logins: 2 },
-  { month: '2026-08-01', plan: 'growth', prompts: 108, competitors: 3, logins: 2 },
-  { month: '2026-09-01', plan: 'growth', prompts: 118, competitors: 3, logins: 2 },
-  { month: '2026-10-01', plan: 'growth', prompts: 139, competitors: 3, logins: 2 },
-  { month: '2026-11-01', plan: 'growth', prompts: 152, competitors: 4, logins: 2 },
+  { month: '2026-06-01', plan: 'visibility', prompts: 64, competitors: 2, logins: 1, brands: 1 },
+  { month: '2026-07-01', plan: 'visibility', prompts: 93, competitors: 3, logins: 2, brands: 1 },
+  { month: '2026-08-01', plan: 'growth', prompts: 108, competitors: 3, logins: 2, brands: 1 },
+  { month: '2026-09-01', plan: 'growth', prompts: 118, competitors: 3, logins: 2, brands: 2 },
+  { month: '2026-10-01', plan: 'growth', prompts: 139, competitors: 3, logins: 2, brands: 2 },
+  { month: '2026-11-01', plan: 'growth', prompts: 152, competitors: 4, logins: 2, brands: 2 },
 ]
+// SAMPLE, INVENTED (Billing page rebuild, owner 2026-11-29: "meters for prompts, competitors, logins, brands and
+// engines"): the plans catalogue has no brands limit, so these counts are made up for the design. The app must supply
+// the plan's real brand limit (or the meter goes).
+export const BRAND_LIMIT = { visibility: 1, growth: 2, authority: 3, starter: 1, plus: 1, pro: 2 }
 // SAMPLE (Billing round 3): the 4 competitors tracked on the busiest brand (usage.competitors: the dashboard's 3 plus
 // La Roche-Posay from the mock's answer brands). Drawn by the round-3 checkout plan step; remove once nothing imports
 // it. The app must supply them.
@@ -111,7 +135,12 @@ const PAST = [
   { date: '2026-06-27', kind: 'payment', amount: PRICES.visibility, number: 'INV-0001', card: { brand: 'Mastercard', last4: '8210' } },
   { date: '2026-06-27', kind: 'plan', from: null, to: 'Visibility' },
 ]
-const PAID_NOW = { date: TODAY, kind: 'payment', amount: PRICES.growth, number: 'INV-0006', card: VISA }
+const PAID_NOW = { date: PERIOD_START, kind: 'payment', amount: PRICES.growth, number: 'INV-0006', card: VISA }
+// the Nov 29 upgrade: the plan change and its prorated payment (only once the account is on Authority)
+const UPGRADE = [
+  { date: TODAY, kind: 'payment', amount: PRORATION.amount, number: PRORATION.number, card: VISA, note: 'Proration' },
+  { date: TODAY, kind: 'plan', from: 'Growth', to: 'Authority' },
+]
 
 export function billingState() {
   const p = q()
@@ -121,7 +150,8 @@ export function billingState() {
   const sub = p.get('sub') ?? (live ? 'active' : 'none')
   const who = p.has('userId') ? 'viewas' : p.get('who') === 'member' ? 'member' : 'owner'
   const plan = PLANS.find((x) => x.id === activePlan().id) ?? PLANS.find((x) => x.id === PLAN.id)
-  const renews = addMonths(TODAY, 1) // Dec 27
+  const renews = addMonths(PERIOD_START, 1) // Dec 27
+  const upgraded = plan.id === 'authority' // the Nov 29 upgrade happened: INV-0007 and its two events exist
   const days = Math.max(0, Math.min(14, Number(p.get('days') ?? 11)))
   const endedOn = '2027-01-10'
   const base = {
@@ -134,34 +164,44 @@ export function billingState() {
     status: sub, plan, price: priceOf(plan.id),
     show: p.get('show'),
   }
-  // usage the Billing tab's meters show beside the prompts (promptUsage()): competitors and logins in use are samples
-  // here; the app must supply them (the account's competitor count on its busiest brand, and its active logins)
+  // usage the Billing tab's meters show beside the prompts (promptUsage()): competitors, logins and brands in use are
+  // samples here; the app must supply them (the account's competitor count on its busiest brand, its active logins,
+  // its brands)
   // ?invoices=none|many previews the list; with none there is no spend and no payment in the activity either
   const list = (own) => (p.get('invoices') === 'none' ? [] : p.get('invoices') === 'many' ? MANY : own)
   const acts = (own) => (p.get('invoices') === 'none' ? own.filter((a) => a.kind !== 'payment' && a.kind !== 'failed') : own)
-  const withSub = (extra) => ({ ...base, hasSub: true, renews, usage: { competitors: 4, logins: 2 }, usageHistory: USAGE_HISTORY, card: { brand: 'Visa', last4: '4242', exp: '2028-04' }, invoices: list([NOW(), ...HISTORY]), activity: acts([PAID_NOW, ...PAST]), ...extra })
+  const paid = upgraded ? [PRORATION, RENEWAL(), ...HISTORY] : [RENEWAL(), ...HISTORY]
+  const done = upgraded ? [...UPGRADE, PAID_NOW, ...PAST] : [PAID_NOW, ...PAST]
+  // the next invoice (the Invoices tab's pinned row, the Overview's next charge): a month of the plan, on the renewal
+  const upcoming = (pl) => ({ date: renews, from: renews, to: addMonths(renews, 1), amount: priceOf(pl.id), plan: pl.id, status: 'Upcoming', kind: 'renewal', lines: [{ kind: 'plan', plan: pl.id, amount: priceOf(pl.id) }] })
+  const withSub = (extra) => ({ ...base, hasSub: true, renews, periodStart: PERIOD_START, upgradedOn: upgraded ? TODAY : null,
+    usage: { competitors: 4, logins: 2, brands: 2 }, brandLimit: BRAND_LIMIT[plan.id] ?? null,
+    usageHistory: USAGE_HISTORY.map((h, i) => (i === USAGE_HISTORY.length - 1 ? { ...h, plan: plan.id } : h)),
+    card: { brand: 'Visa', last4: '4242', exp: '2028-04' }, details: BILLING_DETAILS,
+    invoices: list(paid), upcoming: upcoming(plan), activity: acts(done), ...extra })
   switch (sub) {
-    case 'demo': return { ...base, hasSub: false, demoEnds: renews, demoDays: 30 }
+    case 'demo': return { ...base, hasSub: false, demoEnds: addDays(TODAY, 30), demoDays: 30 }
     case 'pending': return { ...base, hasSub: false, pending: { plan: PLANS.find((x) => x.id === 'authority'), heldUntil: addDays(TODAY, 1), heldTime: '2:14 PM' } }
     case 'active': return withSub({})
     case 'scheduled': {
       const to = PLANS.find((x) => x.id === p.get('to')) ?? PLANS.find((x) => x.id === 'visibility') // ?to=<plan id>: the booked plan (the checkout's downgrade sets it)
-      return withSub({ status: 'active', scheduled: { plan: to, starts: renews }, activity: acts([{ date: TODAY, kind: 'scheduled', from: plan.name, to: to.name, starts: renews }, PAID_NOW, ...PAST]) })
+      return withSub({ status: 'active', scheduled: { plan: to, starts: renews }, upcoming: upcoming(to), activity: acts([{ date: TODAY, kind: 'scheduled', from: plan.name, to: to.name, starts: renews }, ...done]) })
     }
-    case 'cancelling': return withSub({ paidThrough: renews, activity: acts([{ date: TODAY, kind: 'cancel', ends: renews }, PAID_NOW, ...PAST]) })
+    case 'cancelling': return withSub({ paidThrough: renews, upcoming: null, activity: acts([{ date: TODAY, kind: 'cancel', ends: renews }, ...done]) })
     case 'pastdue': {
-      const due = NOW('Overdue')
-      return withSub({ renews: null, failedOn: TODAY, graceEnd: addDays(TODAY, days), daysLeft: days, due, invoices: list([due, ...HISTORY]),
-        activity: acts([{ date: TODAY, kind: 'failed', amount: due.amount, number: due.number, card: VISA }, ...PAST]) })
+      // the Nov 27 renewal (on Growth) was declined; the account never upgraded (plan/plan.js keeps it on Growth)
+      const due = RENEWAL('Failed')
+      return withSub({ renews: null, upcoming: null, failedOn: PERIOD_START, graceEnd: addDays(TODAY, days), daysLeft: days, due, invoices: list([due, ...HISTORY]),
+        activity: acts([{ date: PERIOD_START, kind: 'failed', amount: due.amount, number: due.number, card: VISA }, ...PAST]) })
     }
     case 'ended': {
       const why = p.get('ended') ?? 'nonpay'
-      const last = invoice(7, '2026-12-27', why === 'nonpay' ? 'Void' : why === 'refund' ? 'Refunded' : 'Paid')
+      const last = invoice(8, '2026-12-27', plan.id, { status: why === 'nonpay' ? 'Void' : why === 'refund' ? 'Refunded' : 'Paid' })
       const lastAct = why === 'nonpay' ? [{ date: endedOn, kind: 'ended', plan: plan.name }, { date: '2026-12-27', kind: 'failed', amount: last.amount, number: last.number, card: VISA }]
         : why === 'refund' ? [{ date: endedOn, kind: 'ended', plan: plan.name }, { date: '2026-12-27', kind: 'payment', amount: last.amount, number: last.number, card: VISA, returned: true }]
           : [{ date: endedOn, kind: 'ended', plan: plan.name }, { date: '2027-01-03', kind: 'cancel', ends: endedOn }, { date: '2026-12-27', kind: 'payment', amount: last.amount, number: last.number, card: VISA }]
-      return withSub({ renews: null, card: null, endedOn, endedWhy: why, keptUntil: addDays(endedOn, 90), pastKept: p.get('kept') === 'past',
-        invoices: list([last, NOW(), ...HISTORY]), activity: acts([...lastAct, PAID_NOW, ...PAST]) })
+      return withSub({ renews: null, upcoming: null, card: null, endedOn, endedWhy: why, keptUntil: addDays(endedOn, 90), pastKept: p.get('kept') === 'past',
+        invoices: list([last, ...paid]), activity: acts([...lastAct, ...done]) })
     }
     case 'demo-ended': return { ...base, hasSub: false, demoEndedOn: '2026-11-20', keptUntil: addDays('2026-11-20', 90) }
     default: return { ...base, status: 'none', hasSub: false }

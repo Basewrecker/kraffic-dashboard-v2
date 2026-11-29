@@ -1649,3 +1649,9 @@ html[data-theme="dark"] {
 /* the plan card faded to its outline (the cancel screen's "Access ends") */
 .done-metal.done-outline { background: transparent; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.2); }
 .done-outline .done-engrave { background: transparent; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1); }
+
+/* Billing page rebuild (round 6; pages/plans/Billing*.jsx). The chart's bars rise from the baseline once, on the first
+   load (the component sets scaleY 0 → 1; --d staggers them). Reduced motion: no movement. Colours are the app's
+   existing semantic tokens (--connected, --ring-warn, --ring-full, --negative); nothing new is defined here. */
+.bill-rise { transform-origin: bottom; transition: transform 700ms var(--motion-ease-out); transition-delay: var(--d, 0ms); }
+@media (prefers-reduced-motion: reduce) { .bill-rise { transition: none; } }

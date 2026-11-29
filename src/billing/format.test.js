@@ -5,6 +5,9 @@ import { addMonths, daysLeftParts, daysUntil, money, period, shortDate, signedMo
 test('money: comma, no cents when whole, two decimals otherwise, a gap when missing', () => {
   assert.equal(money(3500), '$3,500')
   assert.equal(money(49.5), '$49.50')
+  assert.equal(money(2333.33), '$2,333.33') // the Nov 29 proration: cents only when the amount has them
+  assert.equal(money(20333.33), '$20,333.33')
+  assert.equal(money(6000), '$6,000')
   assert.equal(money(0), '$0')
   assert.equal(money(null), '—')
 })

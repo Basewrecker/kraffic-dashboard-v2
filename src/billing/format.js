@@ -1,7 +1,10 @@
 // Billing's money and date formats (the brief, section 3). One place, so every screen and dialog says them the same way.
 // Amounts are whole US dollars or dollars and cents; dates are ISO days ('2026-12-27').
 // "Today" in the mock is fixed (TODAY), so the sample states read the same every day.
-export const TODAY = '2026-11-27'
+// Billing page rebuild (owner, 2026-11-29): today is Nov 29, two days into the period that began on the 27th
+// (Nov 27 → Dec 27, day 3 of 30); the account moved up to Authority today.
+export const TODAY = '2026-11-29'
+export const PERIOD_START = '2026-11-27'
 const day = (iso) => new Date(`${iso.slice(0, 10)}T12:00:00Z`)
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']

@@ -15,7 +15,8 @@ export default function RollNumber({ value, duration = 600, className = '', form
     const tick = (t) => {
       t0 ??= t
       const k = Math.min(1, (t - t0) / duration)
-      const x = Math.round(from + (value - from) * (1 - Math.pow(1 - k, 3)))
+      // whole numbers on the way; the last frame is the value itself, so an amount with cents ($2,333.33) lands exactly
+      const x = k >= 1 ? value : Math.round(from + (value - from) * (1 - Math.pow(1 - k, 3)))
       shown.current = x
       setN(x)
       if (k < 1) raf = requestAnimationFrame(tick)

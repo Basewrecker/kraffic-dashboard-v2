@@ -23,7 +23,7 @@ import Done, { CardsPreview, preloadCalm, preloadDone } from './checkout/Done'
 //          then "Receipt to <email> · Edit" with "+ Add business details" on the same line
 //   right  the summary, a quiet panel: plan + "200 → 300 prompts · 5 → 10 competitors" + Change; "Due today" with the
 //          amount big and "Prorated for the rest of this month"; "Then $6,000/mo from Dec 27"; the terms; the one black
-//          button ("Pay $2,480"); "Payments secured by Stripe"
+//          button ("Pay $2,333.33"); "Payments secured by Stripe"
 //   1040px wide, centred, 64px between the columns; the header on the same width (owner's polish pass, 2026-11-29)
 //   phones the plan as a short strip on top, the form, the terms; the amount and the button in a bar at the bottom
 // An active subscriber's upgrade starts today and charges only the prorated difference (owner, 2026-11-29); a smaller
@@ -68,7 +68,7 @@ export default function Checkout() {
   const renews = b.renews ?? addMonths(TODAY, 1)
   const price = priceOf(plan.id)
   const change = planChange(plan, current, { price, currentPrice: current ? priceOf(current.id) : null, hasSub, today: TODAY, renews, used: promptUsage().real,
-    // the sample's figure (billing/state.js: the owner's $2,480 for Growth → Authority); the app reads the provider's
+    // the sample's figure (billing/state.js: the owner's $2,333.33 for Growth → Authority); the app reads the provider's
     prorated: hasSub && current && plan.id !== current.id ? dueToday(current.id, plan.id) : null })
   // the receipt (owner, 2026-11-29): the payment provider's upcoming-invoice preview (a sample here); today's amount is
   // its total, never worked out in the browser. A demo subscribing pays the full first month (one line).

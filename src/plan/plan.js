@@ -17,14 +17,23 @@ const subNow = () => saved('sub')
 // ?now=<plan id>: the account's plan after a change in the checkout (billing round 2: an upgrade starts at once), so
 // Plans, the sidebar meter and the limits show the new plan. Sticky like the other billing switches; a new ?sub= clears it
 const nowPlan = () => { const u = q(); if ((u.has('sub') || u.has('billing')) && !u.has('now')) return null; const id = saved('now'); const p = id && PLANS.find((x) => x.id === id && !x.custom); return p ? { id: p.id, name: p.name, prompts: p.prompts, competitors: p.competitors, logins: p.logins } : null }
-export const activePlan = () => nowPlan() ?? (subNow() === 'demo' ? DEMO_PLAN : PLAN)
-const PREVIEW = { warn: 170, near: 192, limit: 200, over: 221 }
+// Billing page rebuild (owner, 2026-11-29: "Nov 29 Authority $6,000 (300)"): where billing is live, the subscribed
+// account is on Authority (it upgraded today). Past due stays on Growth (its Nov 27 renewal failed, so it never
+// upgraded); ?now=growth shows the account before the upgrade (the checkout's Growth → Authority demo starts there).
+// Where billing isn't live nothing changes: the mock's account is on Growth.
+export const LIVE_PLAN = { id: 'authority', name: 'Authority', prompts: 300, competitors: 10, logins: 5 }
+const ON_LIVE_PLAN = ['active', 'scheduled', 'cancelling', 'ended']
+const livePlan = () => (saved('billing') === 'live' && ON_LIVE_PLAN.includes(subNow() ?? 'active') ? LIVE_PLAN : null)
+export const activePlan = () => nowPlan() ?? (subNow() === 'demo' ? DEMO_PLAN : livePlan() ?? PLAN)
+// shares of the plan's limit, so a preview reads the same on any plan (Growth's 200: 170, 192, 200, 221)
+const PREVIEW = { warn: 0.85, near: 0.96, limit: 1, over: 1.105 }
 
 export const isSuperadmin = () => q().get('as') === 'superadmin'
 // prompts are counted across all the account's brands
 export function promptUsage() {
-  const real = PREVIEW[q().get('usage')] ?? kpis.total
   const limit = activePlan().prompts
+  const share = PREVIEW[q().get('usage')]
+  const real = share ? Math.round(limit * share) : kpis.total
   const used = Math.min(real, limit) // a client never sees a count above the limit
   return { used, limit, real, over: Math.max(0, real - limit), left: Math.max(0, limit - real), pct: Math.min(1, real / limit), atLimit: real >= limit }
 }

@@ -7,12 +7,12 @@ const P = Object.fromEntries(PLANS.map((p) => [p.id, p]))
 const when = { today: '2026-11-27', renews: '2026-12-27', used: 152 }
 
 test('an active subscriber upgrading: prorated today (the sample figure wins), starts today, the gains', () => {
-  const c = planChange(P.authority, P.growth, { price: 6000, currentPrice: 3500, hasSub: true, prorated: 2480, ...when })
+  const c = planChange(P.authority, P.growth, { price: 6000, currentPrice: 3500, hasSub: true, prorated: 2333.33, ...when })
   assert.equal(c.kind, 'upgrade')
   assert.deepEqual(c.deltas, { prompts: 100, competitors: 5, logins: 2, engines: 2, price: 2500 })
   assert.deepEqual(c.added.map((e) => e.label), ['Grok', 'Perplexity'])
   assert.equal(c.prorated, true)
-  assert.equal(c.dueToday, 2480)
+  assert.equal(c.dueToday, 2333.33)
   assert.equal(c.startsOn, '2026-11-27')
   assert.equal(c.room, 148)
   assert.equal(c.deferred, false)

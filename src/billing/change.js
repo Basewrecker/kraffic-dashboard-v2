@@ -10,7 +10,7 @@
 //     prorated    a subscriber's upgrade (owner, 2026-11-29; replaces round 2's "charged in full today"): it starts
 //                 today and today's charge is only the difference for the rest of this period, (new − old monthly) ×
 //                 days left ÷ days in the period, in whole dollars. A `prorated` amount passed in wins: the app shows the
-//                 payment provider's own figure (the sample Growth → Authority is the owner's $2,480, billing/state.js)
+//                 payment provider's own figure (the sample Growth → Authority is the owner's $2,333.33, billing/state.js)
 //     dueToday    the amount charged today · startsOn: the day the new plan starts
 //     room        prompts free on the new plan with today's usage (never below 0) · over: prompts above its limit
 import { planAction } from '../plan/catalog.js'

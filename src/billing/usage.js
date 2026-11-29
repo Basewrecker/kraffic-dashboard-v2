@@ -64,3 +64,33 @@ export function planSince(activity, planName) {
 
 // running totals: [2000, 2000, 3500] → [2000, 4000, 7500]
 export const cumulative = (xs) => xs.reduce((out, x) => [...out, (out.at(-1) ?? 0) + x], [])
+
+// Billing page rebuild (owner, 2026-11-29): "Colour with meaning only … Green = paid / under limit, amber = 75–90% of
+// a limit, red = failed / 90%+". The one rule every Billing meter, table and tooltip reads: a share of a limit →
+// 'ok' (under 75%: green) · 'warn' (75% to under 90%: amber) · 'full' (90% and over: red). No limit, or nothing
+// used: 'ok'. Whole counts are compared as counts (used × 100 against limit × 75 / 90), so 9 of 10 is exactly 90%.
+export function limitTone(used, limit) {
+  if (!limit || !(used > 0)) return 'ok'
+  if (used * 100 >= limit * 90) return 'full'
+  if (used * 100 >= limit * 75) return 'warn'
+  return 'ok'
+}
+// one meter's numbers: what a client sees in use (never above the limit), what is left, the share and its tone
+export function meterOf(used, limit) {
+  const shown = limit == null ? used : Math.min(used, limit)
+  return { used: shown, limit, left: limit == null ? null : Math.max(0, limit - shown), pct: limit ? shown / limit : 0, tone: limitTone(shown, limit) }
+}
+// each topic's prompts in each month: the month's total split by the topics' shares today (largest remainder, so every
+// month adds up to its total). → one array per topic, in the topics' order, a count per month
+export function topicMonths(counts, totals) {
+  const byMonth = totals.map((t) => scaleTo(counts, t))
+  return counts.map((_, i) => byMonth.map((m) => m[i]))
+}
+// an invoice's month, 'YYYY-MM'; the invoices of each month, oldest first within it
+export function invoicesByMonth(invoices) {
+  const by = {}
+  for (const inv of [...invoices].reverse()) (by[inv.date.slice(0, 7)] ??= []).push(inv)
+  return by
+}
+// what was collected: the sum of the paid invoices, to the cent
+export const paidTotal = (invoices) => Math.round(invoices.filter((i) => i.status === 'Paid').reduce((s, i) => s + i.amount * 100, 0)) / 100

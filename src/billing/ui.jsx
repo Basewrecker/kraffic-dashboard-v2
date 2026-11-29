@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef, useState } from 'react'
 import { AlertCircle, Loader2 } from 'lucide-react'
 import { fullDate, money, shortDate } from './format.js'
 import { WORKSPACE } from './state.js'
@@ -51,8 +52,24 @@ export function SubStatus({ b }) {
   return null
 }
 
-// underline tabs (Site Audit's): ←/→ move, the picked tab has the ink underline
-export function Tabs({ tabs, value, onChange, label, id }) {
+// underline tabs (Site Audit's): ←/→ move, the picked tab has the ink underline.
+// slide (the Billing page, owner 2026-11-29: "tab underline slides between tabs"): the underline is one element moved
+// with a transform (translateX + scaleX of a 1px bar) to the picked tab, 250ms; it is placed without motion the first
+// time and whenever the row is resized. Reduced motion: it jumps.
+export function Tabs({ tabs, value, onChange, label, id, slide = false }) {
+  const row = useRef(null)
+  const [bar, setBar] = useState(null) // { x, w, moved }: moved = slide to it (a tab was picked), else place it at once
+  const place = (moved) => { const el = document.getElementById(`${id}-tab-${value}`); if (el) setBar((p) => (p && p.x === el.offsetLeft && p.w === el.offsetWidth ? p : { x: el.offsetLeft, w: el.offsetWidth, moved: moved && Boolean(p) })) }
+  const placeRef = useRef(place)
+  placeRef.current = place
+  useLayoutEffect(() => { if (slide) place(true) }, [slide, id, value, tabs.length]) // eslint-disable-line react-hooks/exhaustive-deps
+  // the row resized (fonts arrived, the window changed): put the underline back without motion
+  useLayoutEffect(() => {
+    if (!slide || typeof ResizeObserver === 'undefined' || !row.current) return undefined
+    const ro = new ResizeObserver(() => placeRef.current(false))
+    ro.observe(row.current)
+    return () => ro.disconnect()
+  }, [slide])
   const onKey = (e) => {
     const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key]
     if (!step) return
@@ -63,13 +80,14 @@ export function Tabs({ tabs, value, onChange, label, id }) {
     requestAnimationFrame(() => document.getElementById(`${id}-tab-${next}`)?.focus())
   }
   return (
-    <div role="tablist" aria-label={label} onKeyDown={onKey} className="flex gap-6 border-b border-line">
+    <div ref={row} role="tablist" aria-label={label} onKeyDown={onKey} className="relative flex gap-6 border-b border-line">
       {tabs.map(([t, text]) => (
         <button key={t} type="button" role="tab" id={`${id}-tab-${t}`} aria-controls={`${id}-panel`} aria-selected={value === t} tabIndex={value === t ? 0 : -1} onClick={() => onChange(t)}
-          className={`-mb-px inline-flex h-11 shrink-0 items-center whitespace-nowrap border-b-2 text-[14px] leading-5 font-medium outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-focus md:h-10 ${value === t ? 'border-ink text-stone-900' : 'border-transparent text-stone-500 hover:text-stone-900'}`}>
+          className={`-mb-px inline-flex h-11 shrink-0 items-center whitespace-nowrap border-b-2 text-[14px] leading-5 font-medium outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-focus md:h-10 ${value === t ? `${slide && bar ? 'border-transparent' : 'border-ink'} text-stone-900` : 'border-transparent text-stone-500 hover:text-stone-900'}`}>
           {text}
         </button>
       ))}
+      {slide && bar && <span aria-hidden data-tab-underline className={`pointer-events-none absolute -bottom-px left-0 h-0.5 w-px origin-left bg-ink ${bar.moved ? 'transition-transform duration-[250ms] ease-[var(--motion-ease-out)] motion-reduce:transition-none' : ''}`} style={{ transform: `translateX(${bar.x}px) scaleX(${bar.w})` }} />}
     </div>
   )
 }
@@ -108,13 +126,16 @@ const LOOK = {
   soft: 'border border-line bg-tint text-stone-900 hover:border-[var(--color-line-strong)]',
   quiet: 'text-stone-600 hover:bg-tint hover:text-stone-900',
 }
-export function Btn({ look = 'ink', size = 'md', busy = false, busyLabel = 'Opening…', off = null, tip = null, full = false, className = '', children, ...rest }) {
+// tipAt: where the reason opens over a disabled button: 'center' · 'end' (a button at the right end of a row: the tip
+// is set from the button's right edge from md up and its left edge on phones, so it never reaches past the page and
+// makes it scroll sideways)
+export function Btn({ look = 'ink', size = 'md', busy = false, busyLabel = 'Opening…', off = null, tip = null, tipAt = 'center', full = false, className = '', children, ...rest }) {
   const cls = `${BTN} ${LOOK[look]} ${size === 'sm' ? 'h-8 px-3 text-[13px]' : size === 'lg' ? 'h-10 px-4' : 'h-9 px-3.5'} ${full ? 'w-full' : ''} ${className}`
   if (off) {
     return (
       <span tabIndex={0} aria-label={`${typeof children === 'string' ? children : ''}. ${off}`} className={`group/off relative inline-flex rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-focus ${full ? 'w-full' : ''}`}>
         <button type="button" disabled className={cls}>{children}</button>
-        <span role="tooltip" className="tip-dark pointer-events-none absolute bottom-full left-1/2 z-30 mb-2 w-max -translate-x-1/2 font-normal opacity-0 transition-opacity duration-150 group-hover/off:opacity-100 group-focus-visible/off:opacity-100">{off}</span>
+        <span role="tooltip" className={`tip-dark pointer-events-none absolute bottom-full z-30 mb-2 w-max max-w-[min(18rem,calc(100vw-2rem))] font-normal opacity-0 transition-opacity duration-150 group-hover/off:opacity-100 group-focus-visible/off:opacity-100 ${tipAt === 'end' ? 'left-0 md:left-auto md:right-0' : 'left-1/2 -translate-x-1/2'}`}>{off}</span>
       </span>
     )
   }

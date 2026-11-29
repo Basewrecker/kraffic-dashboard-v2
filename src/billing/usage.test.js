@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { cumulative, monthDelta, percents, planSince, scaleTo, topicCounts, topicSplit } from './usage.js'
+import { cumulative, invoicesByMonth, limitTone, meterOf, monthDelta, paidTotal, percents, planSince, scaleTo, topicCounts, topicMonths, topicSplit } from './usage.js'
 
 test('percents add up to 100', () => {
   assert.deepEqual(percents([36, 28, 20, 20, 48]), [24, 18, 13, 13, 32])
@@ -37,4 +37,33 @@ test('monthDelta, planSince, cumulative', () => {
   assert.equal(planSince(act, 'Growth'), '2026-08-27')
   assert.equal(planSince(act, 'Authority'), null)
   assert.deepEqual(cumulative([2000, 2000, 3500]), [2000, 4000, 7500])
+})
+
+test('limitTone: green under 75%, amber from 75% to under 90%, red from 90%', () => {
+  assert.equal(limitTone(152, 300), 'ok')
+  assert.equal(limitTone(149, 200), 'ok') // 74.5%
+  assert.equal(limitTone(150, 200), 'warn') // exactly 75%
+  assert.equal(limitTone(4, 5), 'warn') // 80%
+  assert.equal(limitTone(179, 200), 'warn') // 89.5%
+  assert.equal(limitTone(9, 10), 'full') // exactly 90%
+  assert.equal(limitTone(93, 100), 'full') // Jul on Visibility
+  assert.equal(limitTone(300, 300), 'full')
+  assert.equal(limitTone(320, 300), 'full')
+  assert.equal(limitTone(0, 300), 'ok')
+  assert.equal(limitTone(5, 0), 'ok')
+  assert.equal(limitTone(5, null), 'ok')
+})
+test('meterOf: never more in use than the limit', () => {
+  assert.deepEqual(meterOf(152, 300), { used: 152, limit: 300, left: 148, pct: 152 / 300, tone: 'ok' })
+  assert.deepEqual(meterOf(221, 200), { used: 200, limit: 200, left: 0, pct: 1, tone: 'full' })
+})
+test('topicMonths: every month adds up to its total', () => {
+  const m = topicMonths([36, 28, 20], [64, 93, 152])
+  assert.equal(m.length, 3)
+  for (const [i, total] of [64, 93, 152].entries()) assert.equal(m.reduce((s, t) => s + t[i], 0), total)
+})
+test('invoicesByMonth and paidTotal: the Nov 29 proration sits with the Nov 27 renewal; totals keep their cents', () => {
+  const inv = [{ date: '2026-11-29', amount: 2333.33, status: 'Paid' }, { date: '2026-11-27', amount: 3500, status: 'Paid' }, { date: '2026-10-27', amount: 3500, status: 'Failed' }]
+  assert.deepEqual(invoicesByMonth(inv)['2026-11'].map((i) => i.amount), [3500, 2333.33])
+  assert.equal(paidTotal(inv), 5833.33)
 })
