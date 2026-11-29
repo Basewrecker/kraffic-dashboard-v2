@@ -1,6 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
-import { ArrowDownRight, ArrowRight, ArrowUpRight, CalendarClock, CircleAlert, CircleSlash, CreditCard, Flag, Receipt, RotateCcw } from 'lucide-react'
-import SiteLogo from '../../components/ui/SiteLogo'
+import { useEffect, useState } from 'react'
+import { ArrowRight } from 'lucide-react'
 import Modal from '../../components/ui/Modal'
 import ConfirmPopover from '../../components/prompts/ConfirmPopover'
 import { PlatformIcon } from '../../components/dashboard/icons'
@@ -13,25 +12,29 @@ import RollNumber from '../../plan/RollNumber'
 import CardArt from '../../billing/CardArt'
 import { reducedMotion } from '../../lib/motionTokens'
 import { TODAY, addMonths, daysUntil, fullDate, money, monthName, shortDate } from '../../billing/format.js'
-import { TRACKED_COMPETITORS, WORKSPACE, dueToday, priceOf, whyOff } from '../../billing/state.js'
+import { WORKSPACE, dueToday, priceOf, whyOff } from '../../billing/state.js'
 import { B, Btn, DateTip, InlineError, Pending, PerMonth, Skeleton, StatusPill, SubStatus, Tabs, TextLink } from '../../billing/ui.jsx'
-import { InvoiceTable, KpiStrip, MonthTable, OverviewLoading, TopicList, UsageHero, useSeen } from './BillingParts'
+import { InvoiceTable, KpiStrip, MonthTable, OverviewLoading, PlanInUse, SixMonths, TopicList } from './BillingParts'
 
 // Screen 4. Manage subscription: the "Billing" tab of the Plans page (/plans?tab=billing). Not a page of its own: it
 // exists once the client has a subscription (active, cancelling, past due, ended).
 // Walbox round (owner, 2026-11-28: "the Walbox Subscriptions screen I'm attaching. Apply its structure in our design
 // system"). Its own header: a "Plans / Billing" breadcrumb (the way back to the Plans tab), "Billing" and one line
 // ("Growth · $3,500/mo · renews Dec 27"), the state's buttons on the right; then sub-tabs (?view=):
-//   Overview        the KPI strip (Plan · Prompts used · Next payment, each with its picture: plan steps, 6 months, the
-//                   period ring), "Your plan in use" (the big number, brands, topics, engines; the last 6 months against
-//                   the plan's limit and the recent activity; the nudge with its competitor slots), recent invoices
+//   Overview        the KPI strip (Plan · Prompts used · Next payment, each with one quiet picture: plan steps, a thin
+//                   meter, the period ring), then a row: "Your plan in use" (the big number, the topic bar and its
+//                   breakdown; a one-line note with "Compare plans" when a limit is at 80%+) beside the last 6 months
+//                   against the plan's limit; then recent invoices. Billing trim, round 4 (owner, 2026-11-29: "trim to
+//                   the KPI strip, Your plan in use, the 6-month chart and the invoice list … Clean beats full"): the
+//                   activity timeline, brands, engines and competitor slots are gone from it
 //   Usage           the three meters with a 6-month sparkline each, every topic, month by month
 //   Invoices        the spend chart and the full table
 //   Payment method  the card and its states, the next payment, the activity
 // A scheduled change puts its banner above the strip. Ended: Overview (the ended card, "Your data", recent invoices,
 // activity) and Invoices. 390: one column; the strip stacks.
-// Entry: header → blocks, 60ms apart (.enter); bars, areas and the split fill and the numbers roll once the cards are
-// in. Reduced motion: everything at its final state.
+// Entry: header → blocks, 60ms apart (.enter); then one short move each (the bars grow together, the topic bar and the
+// meter reveal, two numbers roll for 500ms). Sections 24px apart (32px from md), cards 24/32px inside, hairlines, no
+// card shadows. Reduced motion: everything at its final state.
 // Who: the owner does everything; a team member reads (and sees "Card on file", no brand or digits, here and in the
 // activity); an admin viewing as a client reads. For both every money action is disabled with its reason in the dark
 // tip. Both can download invoices.
@@ -40,10 +43,10 @@ import { InvoiceTable, KpiStrip, MonthTable, OverviewLoading, TopicList, UsageHe
 // chart) · ?meters=error · ?activity=error · ?dl=fail · ?save=fail · ?change=pick|<plan> · ?cancel=1 · ?usage=warn|near
 const NOT_NOW = 'Not available right now. Try again later.'
 const MEMBER_OFF = 'Only the account owner can manage billing.'
-// surfaces: the hero is raised (layered soft shadow); every other card is a hairline on the surface
-const hero = 'rounded-2xl border border-line bg-[var(--color-surface-raised)] shadow-[var(--shadow-card)]'
-const card = 'rounded-2xl border border-line bg-surface p-5 md:p-6'
-const title = 'text-[15px] leading-[22px] font-semibold text-stone-900'
+// surfaces: every card is a hairline on the surface (round 4: no card shadows); the ended card sits on the raised fill
+const hero = 'rounded-2xl border border-line bg-[var(--color-surface-raised)]'
+const card = 'rounded-2xl border border-line bg-surface p-6 md:p-8'
+const title = 'text-[15px] leading-[22px] font-medium text-stone-900'
 const label = 'text-[13px] leading-[18px] font-medium text-stone-500'
 // the entry stagger: the block's place in the order (heading 0, hero 1, …), and the delay the fills inside it wait for
 const at = (i) => ({ className: 'enter', style: { '--i': i } })
@@ -123,10 +126,10 @@ function Features({ b, ended = false }) {
 // ---------------------------------------------------------------- the scheduled change (a banner above the grid)
 function PlanSide({ plan, price, words, faded = false }) {
   return (
-    <div className={`min-w-0 rounded-xl border border-line px-4 py-3 ${faded ? 'bg-surface' : 'bg-[var(--color-surface-raised)] shadow-[var(--shadow-card)]'}`}>
+    <div className={`min-w-0 rounded-xl border border-line px-4 py-3 ${faded ? 'bg-surface' : 'bg-[var(--color-surface-raised)]'}`}>
       <p className="text-[12px] leading-4 text-stone-500">{words}</p>
-      <p className={`mt-0.5 text-[22px] leading-7 font-bold tracking-[-0.02em] ${faded ? 'text-stone-500' : 'text-stone-900'}`}>{plan.name}</p>
-      <p className="text-[13px] leading-[18px] text-stone-600 tabular-nums"><B className={faded ? '!text-stone-600' : ''}>{money(price)}</B> per month</p>
+      <p className={`mt-0.5 text-[22px] leading-7 font-normal tracking-[-0.02em] ${faded ? 'text-stone-500' : 'text-stone-900'}`}>{plan.name}</p>
+      <p className="text-[13px] leading-[18px] text-stone-600 tabular-nums"><B className={`!font-normal ${faded ? '!text-stone-600' : ''}`}>{money(price)}</B> per month</p>
     </div>
   )
 }
@@ -137,7 +140,7 @@ function ScheduledBanner({ b, off }) {
   const diffs = [['prompts', b.plan.prompts, to.prompts], ['competitors', b.plan.competitors, to.competitors], ['logins', b.plan.logins, to.logins]].filter(([, a, z]) => a !== z)
   return (
     <section aria-labelledby="bill-sched" className={`${card} !p-0`}>
-      <div className="flex flex-col gap-5 p-5 md:flex-row md:items-center md:gap-8 md:p-6">
+      <div className="flex flex-col gap-5 p-6 md:flex-row md:items-center md:gap-8">
         <div className="flex items-center gap-3">
           <PlanSide plan={b.plan} price={b.price} words="Now" faded />
           <ArrowRight size={18} className="shrink-0 text-stone-500" aria-hidden />
@@ -150,11 +153,11 @@ function ScheduledBanner({ b, off }) {
           <p className="mt-1 text-[14px] leading-5 text-stone-600 text-pretty">Starts {shortDate(b.scheduled.starts)} · no charge today. Until then you keep everything on {b.plan.name}, {daysUntil(b.scheduled.starts)} more days.</p>
           {diffs.length > 0 && (
             <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[13px] leading-[18px] text-stone-600 tabular-nums">
-              {diffs.map(([k, a, z]) => <span key={k}><span className="text-stone-500">{a}</span> → <B>{z}</B> {k}</span>)}
+              {diffs.map(([k, a, z]) => <span key={k}><span className="text-stone-500">{a}</span> → <B className="!font-normal">{z}</B> {k}</span>)}
             </p>
           )}
           {u.real > to.prompts && (
-            <Pending as="p" n="Q7 · conflict 5" className="mt-2 block text-[13px] leading-[18px] text-stone-600 text-pretty">You’re using <B>{u.real}</B> prompts; {to.name} has <B>{to.prompts}</B>. Nothing is removed, but you can’t add more until you’re under it.</Pending>
+            <Pending as="p" n="Q7 · conflict 5" className="mt-2 block text-[13px] leading-[18px] text-stone-600 text-pretty">You’re using <B className="!font-normal">{u.real}</B> prompts; {to.name} has <B className="!font-normal">{to.prompts}</B>. Nothing is removed, but you can’t add more until you’re under it.</Pending>
           )}
         </div>
         <WithdrawBtn b={b} off={off} />
@@ -363,58 +366,36 @@ function Meter({ m, i, on }) {
 }
 // the next plan up in the same group, with a price (never Enterprise's "Talk to us")
 const nextUp = (plan) => { const g = PLANS.filter((p) => p.group === plan.group); const i = g.findIndex((p) => p.id === plan.id); return g.slice(i + 1).find((p) => priceOf(p.id) != null && !p.custom) ?? null }
-// the competitor slots (Billing round 3): one square per competitor the plan includes, each filled one carrying the
-// tracked competitor's logo (SAMPLE TRACKED_COMPETITORS, billing/state.js), the free ones dashed. Growth's one free slot
-// pulses once, slowly, when the section first comes into view.
-function Slots({ plan, filled, pulse = false, delay = 0 }) {
-  const n = plan.competitors ?? 0
-  return (
-    <div className="min-w-0">
-      <p className="text-[12px] leading-4 text-stone-500 tabular-nums"><span className="font-semibold text-stone-900">{plan.name}</span> · {Math.min(filled.length, n)} of {n} competitors</p>
-      <ul className="mt-2 grid gap-1.5" style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 32px))` }} aria-label={`${plan.name}: ${filled.slice(0, n).map((c) => c.name).join(', ')}${n > filled.length ? `, ${n - filled.length} free` : ''}`}>
-        {Array.from({ length: n }, (_, i) => {
-          const c = filled[i]
-          return (
-            <li key={i} className="slide-in" style={{ '--i': delay + i }} title={c?.name}>
-              {c ? <SiteLogo domain={c.domain} name={c.name} className="aspect-square w-full rounded-lg" />
-                : <span aria-hidden className={`b3-slot grid aspect-square w-full place-items-center rounded-lg border border-dashed border-[var(--color-line-strong)] ${pulse ? 'b3-slot-pulse' : ''}`} />}
-            </li>
-          )
-        })}
-      </ul>
-    </div>
-  )
-}
-// plain: inside another card (the Overview's "Your plan in use"): no border or fill of its own
-function Nudge({ b, m, off, plain = false }) {
+// the Usage tab's nudge: the fullest meter past 80% while the plan is active with nothing scheduled, the next plan up
+// and what upgrading today costs (prorated, owner 2026-11-29)
+function Nudge({ b, m, off }) {
   const up = nextUp(b.plan)
   const [busy, setBusy] = useState(false)
-  const ref = useRef(null)
-  const seen = useSeen(ref)
   if (!up) return null
   const key = m.key
   const go = () => { setBusy(true); setTimeout(() => navigate(`/plans/checkout?billing=live&sub=active&plan=${up.id}&from=${b.plan.id}`), 300) }
-  // an upgrade starts today and costs only the difference for the rest of this period (owner, 2026-11-29)
   const today = dueToday(b.plan.id, up.id, b.renews ? daysUntil(b.renews) : 30, b.renews ? daysUntil(b.renews, addMonths(b.renews, -1)) : 30)
-  const slots = plain && key === 'competitors'
-  const tracked = TRACKED_COMPETITORS.slice(0, Math.min(m.used, b.plan.competitors))
   return (
-    <div ref={ref} className={`flex flex-col gap-4 ${slots ? 'xl:flex-row xl:items-center xl:gap-8' : ''} ${plain ? '' : 'lift mt-3 rounded-xl border border-line bg-[var(--color-surface-raised)] p-4 md:px-5'}`} data-nudge data-seen={seen ? '' : undefined}>
-      <div className={`flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between ${slots ? 'max-sm:contents xl:contents' : ''}`}>
-        <div className={`min-w-0 text-pretty ${slots ? 'xl:max-w-[400px] xl:flex-1' : ''}`}>
-          <p className="flex items-center gap-2 text-[15px] leading-[22px] text-stone-900"><span aria-hidden className={`size-2 shrink-0 rounded-full ${ringTone(m.used / m.limit) === 'full' ? 'bg-[var(--ring-full)]' : 'bg-[var(--ring-warn)]'}`} /><span>You’re at <B>{Math.min(m.used, m.limit)} of {m.limit}</B> {m.name.toLowerCase()}. {up.name} gives you <B>{up[key]}</B>.</span></p>
-          <p className="mt-0.5 text-[13px] leading-[18px] text-stone-500 tabular-nums">{up.name} is <B className="!font-semibold !text-stone-700">{money(priceOf(up.id))}</B>/mo. Upgrading today costs <B className="!font-semibold !text-stone-700">{money(today)}</B> for the rest of this month.</p>
-        </div>
-        <Btn look="line" off={off} busy={busy} onClick={go} className={`shrink-0 ${slots ? 'max-sm:order-last xl:order-last xl:ml-auto' : ''}`}>Upgrade to {up.name}</Btn>
+    <div className="mt-3 flex flex-col gap-3 rounded-xl border border-line bg-[var(--color-surface-raised)] p-4 sm:flex-row sm:items-center sm:justify-between md:px-5" data-nudge>
+      <div className="min-w-0 text-pretty">
+        <p className="flex items-center gap-2 text-[15px] leading-[22px] text-stone-900"><span aria-hidden className={`size-2 shrink-0 rounded-full ${ringTone(m.used / m.limit) === 'full' ? 'bg-[var(--ring-full)]' : 'bg-[var(--ring-warn)]'}`} /><span>You’re at <B>{Math.min(m.used, m.limit)} of {m.limit}</B> {m.name.toLowerCase()}. {up.name} gives you <B>{up[key]}</B>.</span></p>
+        <p className="mt-0.5 text-[13px] leading-[18px] text-stone-500 tabular-nums">{up.name} is <B className="!font-semibold !text-stone-700">{money(priceOf(up.id))}</B>/mo. Upgrading today costs <B className="!font-semibold !text-stone-700">{money(today)}</B> for the rest of this month.</p>
       </div>
-      {slots && (
-        <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-end sm:gap-6">
-          <Slots plan={b.plan} filled={tracked} pulse={seen} />
-          <ArrowRight size={16} aria-hidden className="hidden shrink-0 text-stone-400 sm:mb-2 sm:block" />
-          <Slots plan={up} filled={tracked} delay={6} />
-        </div>
-      )}
+      <Btn look="line" off={off} busy={busy} onClick={go} className="shrink-0">Upgrade to {up.name}</Btn>
     </div>
+  )
+}
+// the Overview's note (round 4): one line, only when a limit is at 80% or more. Amber dot (red when full), the count,
+// and "Compare plans" to the Plans tab. Nothing otherwise.
+function LimitNote({ m }) {
+  const shown = Math.min(m.used, m.limit)
+  const full = shown >= m.limit
+  return (
+    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] leading-5 text-stone-600 tabular-nums" data-nudge>
+      <span aria-hidden className={`size-2 shrink-0 rounded-full ${ringTone(m.used / m.limit) === 'full' ? 'bg-[var(--ring-full)]' : 'bg-[var(--ring-warn)]'}`} />
+      <span>You’re at <span className="text-stone-900">{shown} of {m.limit}</span> {m.name.toLowerCase()}{full ? ', none left' : ''}.</span>
+      <TextLink onClick={() => setParams({ tab: 'plans', view: null })}>Compare plans</TextLink>
+    </p>
   )
 }
 // the three meters, and the fullest one when it's past 80% while the plan is active with nothing scheduled (the nudge)
@@ -563,54 +544,6 @@ function Activity({ b, on }) {
   )
 }
 
-// The Overview's short activity (Billing round 3), under the chart: the newest payment (or failed payment), the newest
-// card change, every plan change, a scheduled change or a cancellation; at most 5, newest first, each with its icon.
-// The whole list is on Payment method.
-function iconOf(a) {
-  if (a.kind === 'plan') return !a.from ? Flag : rank(a.to) > rank(a.from) ? ArrowUpRight : ArrowDownRight
-  return { payment: Receipt, failed: CircleAlert, scheduled: CalendarClock, card: CreditCard, cancel: CircleSlash, ended: CircleSlash, resumed: RotateCcw }[a.kind] ?? Receipt
-}
-function RecentActivity({ b }) {
-  const params = useParams()
-  const member = b.who === 'member'
-  const once = new Set()
-  const list = (b.activity ?? []).filter((a) => {
-    const k = a.kind === 'failed' ? 'payment' : a.kind
-    if (k === 'payment' || k === 'card') { if (once.has(k)) return false; once.add(k) }
-    return true
-  }).slice(0, 5)
-  if (params.get('activity') === 'error') return <><h3 className={title}>Recent activity</h3><InlineError className="mt-3" onRetry={() => setParams({ activity: null })}>Activity couldn’t be loaded.</InlineError></>
-  if (!list.length) return null
-  return (
-    <>
-      <div className="flex items-baseline justify-between gap-3">
-        <h3 className={title}>Recent activity</h3>
-        <TextLink onClick={() => setParams({ view: 'card' })}>All activity</TextLink>
-      </div>
-      <ol className="relative mt-4">
-        <span aria-hidden className="tl-grow absolute bottom-3 left-[13px] top-3 w-px bg-[var(--color-line)]" style={{ '--d': after(4) }} />
-        {list.map((a, i) => {
-          const w = words(a, member)
-          const Icon = iconOf(a)
-          const detail = w.detail.filter(Boolean)
-          return (
-            <li key={`${a.date}-${a.kind}-${i}`} className="slide-in relative flex gap-3 pb-3.5 last:pb-0" style={{ '--i': i + 8 }}>
-              <span aria-hidden className={`relative z-[1] grid size-7 shrink-0 place-items-center rounded-full border border-line bg-surface ${a.kind === 'failed' ? 'text-negative' : 'text-stone-700'}`}><Icon size={14} strokeWidth={2} /></span>
-              <div className="min-w-0 flex-1 pt-0.5">
-                <p className="flex items-baseline justify-between gap-3 text-[14px] leading-5 text-stone-900">
-                  <span className="min-w-0">{w.what}</span>
-                  <span className="shrink-0 text-[13px] leading-[18px] text-stone-500 tabular-nums">{shortDate(a.date)}</span>
-                </p>
-                {detail.length > 0 && <p className="mt-0.5 truncate text-[13px] leading-[18px] text-stone-500 tabular-nums">{detail.join(' · ')}</p>}
-              </div>
-            </li>
-          )
-        })}
-      </ol>
-    </>
-  )
-}
-
 // ---------------------------------------------------------------- Cancel plan (a quiet row at the end)
 function CancelRow({ b, off }) {
   const now = b.status === 'pastdue'
@@ -669,7 +602,7 @@ function YourData({ b }) {
       <Pending as="p" n="decision 12" className="mt-3 block text-[14px] leading-5 text-stone-600 text-pretty">{b.pastKept
         ? <>Your dashboard was kept until then. Talk to us if you need it back.</>
         : <>Your dashboard and history are kept until then. Subscribe before then to pick up where you left off.</>}</Pending>
-      <div className="mt-auto pt-5 text-[13px] leading-[18px] text-stone-500"><p>Ended <B className="!font-semibold">{shortDate(b.endedOn)}</B> · {b.invoices.length} invoices kept for good</p></div>
+      <div className="mt-auto pt-5 text-[13px] leading-[18px] text-stone-500"><p>Ended <B className="!font-normal">{shortDate(b.endedOn)}</B> · {b.invoices.length} invoices kept for good</p></div>
     </section>
   )
 }
@@ -771,15 +704,15 @@ function SpendCard({ b, on }) {
 // ---------------------------------------------------------------- the header (Walbox: breadcrumb, title, one line, actions)
 // The one line: the plan · the price · what happens next, by state
 function OneLine({ b }) {
-  const price = <Pending n="decision 6"><B className="!font-semibold">{money(b.price)}</B>/mo</Pending>
-  const bits = b.status === 'ended' ? [<>ended <B className="!font-semibold">{shortDate(b.endedOn)}</B></>]
+  const price = <Pending n="decision 6"><B className="!font-normal">{money(b.price)}</B>/mo</Pending>
+  const bits = b.status === 'ended' ? [<>ended <B className="!font-normal">{shortDate(b.endedOn)}</B></>]
     : b.status === 'pastdue' ? [price, <span className="inline-flex items-center gap-1.5"><span aria-hidden className="size-1.5 rounded-full bg-negative" />payment overdue</span>]
-      : b.status === 'cancelling' ? [price, <>ends <B className="!font-semibold">{shortDate(b.paidThrough)}</B></>]
-        : b.scheduled ? [price, <Pending n="decision 9">{b.scheduled.plan.name} from <B className="!font-semibold">{shortDate(b.scheduled.starts)}</B></Pending>]
-          : [price, <>renews <B className="!font-semibold">{shortDate(b.renews)}</B></>]
+      : b.status === 'cancelling' ? [price, <>ends <B className="!font-normal">{shortDate(b.paidThrough)}</B></>]
+        : b.scheduled ? [price, <Pending n="decision 9">{b.scheduled.plan.name} from <B className="!font-normal">{shortDate(b.scheduled.starts)}</B></Pending>]
+          : [price, <>renews <B className="!font-normal">{shortDate(b.renews)}</B></>]
   return (
     <p className="mt-1.5 flex flex-wrap items-center gap-x-2 text-[14px] leading-5 text-stone-600 tabular-nums lg:text-[15px] lg:leading-[22px]">
-      <span className="font-semibold text-stone-900">{b.plan.name}</span>
+      <span className="font-medium text-stone-900">{b.plan.name}</span>
       {bits.map((x, i) => <span key={i} className="contents"><span aria-hidden className="text-stone-400">·</span><span>{x}</span></span>)}
     </p>
   )
@@ -865,13 +798,13 @@ export default function BillingTab({ b, bell = null, testMode = false, notice = 
   const { top, nudge } = metersOf(b)
 
   let body
-  if (show === 'loading') body = view === 'overview' ? <OverviewLoading /> : <div aria-busy="true" aria-label="Loading your billing details" className="flex flex-col gap-4"><Skeleton className="h-[240px] !rounded-2xl" /><Skeleton className="h-[320px] !rounded-2xl" /></div>
+  if (show === 'loading') body = view === 'overview' ? <OverviewLoading /> : <div aria-busy="true" aria-label="Loading your billing details" className="flex flex-col gap-6 md:gap-8"><Skeleton className="h-[240px] !rounded-2xl" /><Skeleton className="h-[320px] !rounded-2xl" /></div>
   else if (show === 'error') body = <section className={card}><InlineError onRetry={() => setParams({ show: null })}>Your billing details couldn’t be loaded.</InlineError></section>
   else if (view === 'usage') {
     body = (
       <>
         <div {...at(1)}><Usage b={b} on={on} off={usageOff} /></div>
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 md:gap-8 lg:grid-cols-2">
           <div {...at(2)}><TopicList u={u} on={on} /></div>
           <div {...at(3)}><MonthTable b={b} u={u} /></div>
         </div>
@@ -886,8 +819,8 @@ export default function BillingTab({ b, bell = null, testMode = false, notice = 
     )
   } else if (view === 'card') {
     body = (
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-        <div className="flex flex-col gap-4">
+      <div className="grid grid-cols-1 gap-6 md:gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+        <div className="flex flex-col gap-6 md:gap-8">
           <div {...at(1)}><PaymentMethod b={b} c={c} off={viewOff} /></div>
           <div {...at(2)}><NextPayment b={b} c={c} on={on} /></div>
         </div>
@@ -897,11 +830,11 @@ export default function BillingTab({ b, bell = null, testMode = false, notice = 
   } else if (ended) {
     body = (
       <>
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div className="grid grid-cols-1 gap-6 md:gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
           <div {...at(1)}><EndedHero b={b} off={off} /></div>
           <div {...at(2)}><YourData b={b} /></div>
         </div>
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div className="grid grid-cols-1 gap-6 md:gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
           <div {...at(3)}><InvoiceTable b={b} off={off} heading="Invoices" /></div>
           <div {...at(4)}><Activity b={b} on={on} /></div>
         </div>
@@ -912,9 +845,12 @@ export default function BillingTab({ b, bell = null, testMode = false, notice = 
       <>
         {b.scheduled && <div {...at(1)}><ScheduledBanner b={b} off={off} /></div>}
         <div {...at(1)}><KpiStrip b={b} c={c} u={u} on={on} /></div>
-        <div {...at(2)}><UsageHero b={b} u={u} on={on} nudge={nudge ? <Nudge b={b} m={top} off={usageOff} plain /> : null} timeline={<RecentActivity b={b} />} /></div>
-        <div {...at(3)}><InvoiceTable b={b} off={off} limit={4} /></div>
-        {b.status !== 'cancelling' && <div {...at(4)}><CancelRow b={b} off={off} /></div>}
+        <div className="grid grid-cols-1 gap-6 md:gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+          <div {...at(2)}><PlanInUse b={b} u={u} on={on} nudge={nudge ? <LimitNote m={top} /> : null} /></div>
+          <div {...at(3)}><SixMonths b={b} u={u} /></div>
+        </div>
+        <div {...at(4)}><InvoiceTable b={b} off={off} limit={4} /></div>
+        {b.status !== 'cancelling' && <div {...at(5)}><CancelRow b={b} off={off} /></div>}
       </>
     )
   }
@@ -927,7 +863,7 @@ export default function BillingTab({ b, bell = null, testMode = false, notice = 
         </div>
       </div>
       {notice}
-      <div key={view} id="bill-view-panel" role="tabpanel" aria-labelledby={`bill-view-tab-${view}`} className="modal-step flex flex-col gap-4">{body}</div>
+      <div key={view} id="bill-view-panel" role="tabpanel" aria-labelledby={`bill-view-tab-${view}`} className="modal-step flex flex-col gap-6 md:gap-8">{body}</div>
       {!ended && b.canAct && <ChangePlan b={b} />}
       {!ended && b.canAct && <CancelPlan b={b} />}
     </>

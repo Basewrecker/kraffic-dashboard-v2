@@ -72,13 +72,9 @@ const USAGE_HISTORY = [
   { month: '2026-10-01', plan: 'growth', prompts: 139, competitors: 3, logins: 2 },
   { month: '2026-11-01', plan: 'growth', prompts: 152, competitors: 4, logins: 2 },
 ]
-// SAMPLE (Billing round 3): this month's prompts on each of the account's brands (workspaceDirectory's Dermasuri
-// Skincare brands; they add up to the 152 above) and the 4 competitors tracked on the busiest brand (usage.competitors:
-// the dashboard's 3 plus La Roche-Posay from the mock's answer brands). The app must supply both.
-export const BRAND_PROMPTS = [
-  { name: 'Dermasuri', domain: 'dermasuri.com', prompts: 128 },
-  { name: 'Dermasuri Men', domain: 'dermasurimen.com', prompts: 24 },
-]
+// SAMPLE (Billing round 3): the 4 competitors tracked on the busiest brand (usage.competitors: the dashboard's 3 plus
+// La Roche-Posay from the mock's answer brands). Drawn by the round-3 checkout plan step; remove once nothing imports
+// it. The app must supply them.
 export const TRACKED_COMPETITORS = [
   { name: 'CeraVe', domain: 'cerave.com' }, { name: 'The Ordinary', domain: 'theordinary.com' },
   { name: 'Paula’s Choice', domain: 'paulaschoice.com' }, { name: 'La Roche-Posay', domain: 'laroche-posay.us' },
