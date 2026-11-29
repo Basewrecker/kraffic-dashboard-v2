@@ -98,6 +98,22 @@ repo.
 ## 8. Reporting
 - Report in plain words: what changed, what's live, what's waiting on the owner, and anything unverified.
 
+## 9. Large files go on the external drive (owner, 2026-11-29)
+- Every large output (screenshots, recordings, Playwright video and frames, contact sheets, exports, temp files) goes
+  to the external drive "Files": `/Volumes/Files/kraffic-design/` with `screenshots/`, `recordings/`, `exports/`,
+  `tmp/`. Never the internal disk.
+- Before writing, check the drive is mounted and writable (`ls /Volumes/Files`). If it isn't: STOP and tell the owner.
+  Never fall back to the internal disk without asking.
+- Only ever write inside `/Volumes/Files/kraffic-design/`. The drive holds the owner's personal files: never read,
+  move, rename or delete anything outside that folder.
+- The scripts in `~/Documents/kraffic-worktrees/_sync-tools/` read the folder from `KRAFFIC_MEDIA_DIR` (default
+  `/Volumes/Files/kraffic-design`) through `media.mjs`, which stops when the drive is missing. New scripts must import
+  it; no hard-coded internal paths. `SHOTS_DIR` picks a subfolder of `screenshots/` (relative, e.g.
+  `SHOTS_DIR=billing-screenshots/round5/checkout/r1`). Recordings land in `recordings/<round>/`.
+- The repo, `node_modules` and the dev server stay on the internal disk (the drive is slower).
+- Older docs name `~/Documents/kraffic-worktrees/billing-screenshots/…`: that folder now lives at
+  `/Volumes/Files/kraffic-design/screenshots/billing-screenshots/…`, and its recordings at `recordings/round<N>/`.
+
 ## What the hooks can't enforce
 The design rules (section 2), the data and product rules (3), "one change = one commit", squashing an approved design
 branch, the owner's screenshot approval, reading the 24h re-check list, test quality, `npm test` before a push, staying
