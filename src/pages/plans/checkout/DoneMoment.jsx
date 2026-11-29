@@ -1,13 +1,11 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { gsap } from 'gsap'
-import { Flip } from 'gsap/Flip'
 import PlanCard, { PerplexityMark } from './PlanCard'
 import { PlatformIcon } from '../../../components/dashboard/icons'
 import { shortDate } from '../../../billing/format.js'
-import { setMoment } from '../../../billing/moment.js'
+import { flyToPlans } from './fly.js'
 import { reducedMotion } from '../../../lib/motionTokens'
 
-gsap.registerPlugin(Flip)
 
 // The Done moment (owner, 2026-11-29: "go all out. This is the one heavy moment in the whole product. Smooth and premium,
 // not cheap; ~4s total, click anywhere to skip"). Loaded lazily (checkout/Done.jsx), so GSAP never weighs on the checkout.
@@ -79,45 +77,6 @@ const EngineMark = ({ e }) => (
     {e.engine ? <PlatformIcon id={e.engine} size={24} /> : <PerplexityMark />}
   </span>
 )
-
-// "See my plan": the card leaves the Done screen (a copy on <body>, so it outlives the page) and flies into the plan's
-// card on Plans, which then lands as the current plan
-function flyToPlans(face, planId, go, wait = 0) {
-  const r = face.getBoundingClientRect()
-  const layer = document.createElement('div')
-  layer.className = 'done-fly'
-  const ink = document.createElement('div')
-  ink.className = 'done-fly-ink'
-  const card = face.cloneNode(true)
-  card.querySelectorAll('[data-d]').forEach((el) => el.removeAttribute('data-d'))
-  Object.assign(card.style, { position: 'fixed', left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, margin: '0', transform: 'none' })
-  layer.append(ink, card)
-  ink.style.opacity = '0' // the Done screen (same ink) shows through while its words fade
-  document.body.append(layer)
-  face.style.visibility = 'hidden'
-  let land = null
-  let tries = 0
-  let finished = false
-  const finish = () => { if (finished) return; finished = true; layer.remove(); setMoment({ flying: false }); land?.() }
-  const seek = () => {
-    const target = document.querySelector(`[data-plan="${planId}"]`)
-    const tr = target?.getBoundingClientRect()
-    if (!tr?.width) {
-      if (++tries < 90) { requestAnimationFrame(seek); return }
-      gsap.to(layer, { opacity: 0, duration: 0.3, onComplete: finish })
-      return
-    }
-    // the card's own shape, as wide as the plan card, on its top: the card shrinks into it, then fades into the card
-    const proxy = document.createElement('div')
-    Object.assign(proxy.style, { position: 'fixed', left: `${tr.left}px`, top: `${tr.top}px`, width: `${tr.width}px`, height: `${tr.width / 1.586}px`, visibility: 'hidden' })
-    layer.append(proxy)
-    const tl = gsap.timeline({ onComplete: finish })
-    tl.add(Flip.fit(card, proxy, { duration: 0.8, ease: 'power3.inOut', scale: true }), 0)
-    tl.to(ink, { opacity: 0, duration: 0.6, ease: 'power2.inOut' }, 0.1)
-    tl.to(card, { opacity: 0, duration: 0.26, ease: 'power1.in' }, 0.6)
-  }
-  gsap.delayedCall(wait, () => { ink.style.opacity = '1'; land = go(); requestAnimationFrame(() => requestAnimationFrame(seek)) }) // now Plans draws under the layer
-}
 
 export default function DoneMoment({ plan, current, email, renews, onPlan, onDashboard, handoff = null }) {
   const root = useRef(null)
@@ -297,10 +256,9 @@ export default function DoneMoment({ plan, current, email, renews, onPlan, onDas
     if (reduce || !face) { onPlan(); return }
     el.dataset.leaving = '1'
     gsap.set(el.querySelector('[data-d="tilt"]'), { rotationX: 0, rotationY: 0 })
-    setMoment({ flying: true })
     // everything but the card steps back (250ms), then the card flies
     gsap.to(el.querySelectorAll('[data-d="seal"], h1, [data-d="stat"], [data-d="engines-label"], [data-d="tile"], [data-d="end"], [data-d="word"], [data-d="shadow"]'), { autoAlpha: 0, duration: 0.25, ease: 'power1.out' })
-    flyToPlans(face, plan.id, () => onPlan({ defer: true }), 0.25)
+    flyToPlans([{ face, planId: plan.id }], () => onPlan({ defer: true }), 0.25)
   }
   const toDashboard = (e) => { e.stopPropagation(); onDashboard() }
 

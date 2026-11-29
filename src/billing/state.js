@@ -145,7 +145,7 @@ export function billingState() {
     case 'pending': return { ...base, hasSub: false, pending: { plan: PLANS.find((x) => x.id === 'authority'), heldUntil: addDays(TODAY, 1), heldTime: '2:14 PM' } }
     case 'active': return withSub({})
     case 'scheduled': {
-      const to = PLANS.find((x) => x.id === 'visibility')
+      const to = PLANS.find((x) => x.id === p.get('to')) ?? PLANS.find((x) => x.id === 'visibility') // ?to=<plan id>: the booked plan (the checkout's downgrade sets it)
       return withSub({ status: 'active', scheduled: { plan: to, starts: renews }, activity: acts([{ date: TODAY, kind: 'scheduled', from: plan.name, to: to.name, starts: renews }, PAID_NOW, ...PAST]) })
     }
     case 'cancelling': return withSub({ paidThrough: renews, activity: acts([{ date: TODAY, kind: 'cancel', ends: renews }, PAID_NOW, ...PAST]) })

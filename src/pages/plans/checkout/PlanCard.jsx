@@ -75,13 +75,14 @@ const MiniMark = ({ e }) => (
   </span>
 )
 
-export default function PlanCard({ plan, brand = SAMPLE_BRAND, animateIn = false }) {
+// outline: the same card faded to its outline (the cancel screen's "Access ends")
+export default function PlanCard({ plan, brand = SAMPLE_BRAND, animateIn = false, outline = false }) {
   const bars = barHeights(plan.engines.length)
   const tier = tierOf(plan)
   const d = (name) => (animateIn ? name : undefined)
   return (
-    <div data-d={d('face')} className="done-metal relative aspect-[1.586] w-full overflow-hidden rounded-[20px] text-left text-[var(--done-fg)] shadow-[var(--done-card-shadow)]">
-      <Brush id={`done-brush-${plan.id}${animateIn ? '-a' : ''}`} />
+    <div data-d={d('face')} className={`done-metal ${outline ? 'done-outline' : ''} relative aspect-[1.586] w-full overflow-hidden rounded-[20px] text-left text-[var(--done-fg)] shadow-[var(--done-card-shadow)]`}>
+      {!outline && <Brush id={`done-brush-${plan.id}${animateIn ? '-a' : ''}`} />}
       {/* the engraved waveform: one bar per engine, across the right half */}
       <div aria-hidden className="pointer-events-none absolute bottom-[30%] right-[7%] top-[14%] flex w-[44%] items-center justify-between">
         {bars.map((h, i) => (
@@ -90,8 +91,8 @@ export default function PlanCard({ plan, brand = SAMPLE_BRAND, animateIn = false
       </div>
       {animateIn && <span data-d="spec" aria-hidden className="done-spec pointer-events-none absolute left-0 top-0 size-[280px] rounded-full opacity-0" />}
       {animateIn && <span data-d="sheen" aria-hidden className="done-sheen pointer-events-none absolute inset-0 opacity-0" />}
-      <span aria-hidden className="done-bevel pointer-events-none absolute inset-0 rounded-[20px]" />
-      <div className="relative flex h-full flex-col justify-between p-7">
+      {!outline && <span aria-hidden className="done-bevel pointer-events-none absolute inset-0 rounded-[20px]" />}
+      <div className={`relative flex h-full flex-col justify-between p-7 ${outline ? 'opacity-45' : ''}`}>
         <div className="flex items-start justify-between">
           <Logo size={24} />
           <span role="img" title={`Plan level ${tier.level} of ${tier.of}`} aria-label={`Plan level ${tier.level} of ${tier.of}`} className="flex gap-[3px] pt-1">

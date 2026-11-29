@@ -1641,3 +1641,11 @@ html[data-theme="dark"] {
 .done-spec { background: radial-gradient(closest-side, rgb(255 255 255 / 0.075), rgb(255 255 255 / 0)); mix-blend-mode: screen; will-change: transform; }
 /* the card's engine marks: all white (their own colours stay in the row under the card) */
 .done-mono svg { filter: brightness(0) invert(1); }
+/* the calm Done screens (checkout/CalmMoment.jsx: a downgrade booked, a plan cancelled) */
+:root {
+  --done-tl-line: rgb(255 255 255 / 0.22); /* the timeline */
+  --done-warn: #F59E0B;                    /* over a new limit: the usage ring's amber, as on the dark theme */
+}
+/* the plan card faded to its outline (the cancel screen's "Access ends") */
+.done-metal.done-outline { background: transparent; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.2); }
+.done-outline .done-engrave { background: transparent; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1); }

@@ -14,6 +14,7 @@ import { reducedMotion } from '../../lib/motionTokens'
 import { TODAY, addMonths, daysUntil, fullDate, money, monthName, shortDate } from '../../billing/format.js'
 import { WORKSPACE, dueToday, priceOf, whyOff } from '../../billing/state.js'
 import { B, Btn, DateTip, InlineError, Pending, PerMonth, Skeleton, StatusPill, SubStatus, Tabs, TextLink } from '../../billing/ui.jsx'
+import { Calm } from './checkout/Done'
 import { InvoiceTable, KpiStrip, MonthTable, OverviewLoading, PlanInUse, SixMonths, TopicList } from './BillingParts'
 
 // Screen 4. Manage subscription: the "Billing" tab of the Plans page (/plans?tab=billing). Not a page of its own: it
@@ -679,7 +680,7 @@ function CancelPlan({ b }) {
         <>
           <Btn look="quiet" onClick={close}>Keep my plan</Btn>
           {/* ink, not red */}
-          <Btn look="ink" onClick={() => setParams(now ? { cancel: null, sub: 'ended', ended: 'cancel', tab: 'billing', days: null } : { cancel: null, sub: 'cancelling', msg: 'cancelled' })}>{now ? 'Cancel plan now' : 'Cancel plan'}</Btn>
+          <Btn look="ink" onClick={() => setParams(now ? { cancel: null, sub: 'ended', ended: 'cancel', tab: 'billing', days: null } : { cancel: null, sub: 'cancelling', msg: 'cancelled', bye: '1' })}>{now ? 'Cancel plan now' : 'Cancel plan'}</Btn>
         </>
       )}>
       <div className="flex flex-col gap-2 text-[14px] leading-5 text-stone-700 text-pretty">
@@ -866,6 +867,11 @@ export default function BillingTab({ b, bell = null, testMode = false, notice = 
       <div key={view} id="bill-view-panel" role="tabpanel" aria-labelledby={`bill-view-tab-${view}`} className="modal-step flex flex-col gap-6 md:gap-8">{body}</div>
       {!ended && b.canAct && <ChangePlan b={b} />}
       {!ended && b.canAct && <CancelPlan b={b} />}
+      {/* after cancelling: the calm ink screen (checkout/CalmMoment.jsx), "Authority ends Dec 27" */}
+      {b.status === 'cancelling' && params.get('bye') === '1' && PLANS.some((p) => p.id === b.plan.id) && (
+        <Calm mode="cancel" from={PLANS.find((p) => p.id === b.plan.id)} date={b.paidThrough} email={WORKSPACE.owner} price={b.price != null ? money(b.price) : null}
+          onPlan={() => setParams({ bye: null })} onKeep={() => setParams({ bye: null, sub: 'active', msg: 'resumed' })} />
+      )}
     </>
   )
 }

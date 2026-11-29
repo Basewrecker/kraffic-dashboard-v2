@@ -5,16 +5,28 @@ import { reducedMotion } from '../../../lib/motionTokens'
 // Done. An upgrade (or a first subscription): the Done moment, the product's one heavy animation (DoneMoment.jsx,
 // GSAP + Flip), loaded only here so the checkout's bundle doesn't carry it; Checkout calls preloadDone() on Pay, so
 // it's ready by the time the payment goes through.
-// A downgrade keeps the quiet confirmation below (QuietDone): "<plan> starts <date>", the new limits as they will be,
-// nothing counted, no green.
+// A downgrade: the calm screen (CalmMoment.jsx, owner 2026-11-29), the same family without the celebration. QuietDone
+// (below) is left only as a fallback for a downgrade with no current plan to show.
 const load = () => import('./DoneMoment')
 const DoneMoment = lazy(load)
 export const preloadDone = () => { load().catch(() => {}) }
 // design preview (/plans/checkout?step=cards): every plan's card side by side, still (PlanCard.jsx)
 export const CardsPreview = lazy(() => import('./PlanCard').then((m) => ({ default: m.CardsPreview })))
 
+// the calm screens (CalmMoment.jsx): a downgrade booked for the renewal, a plan cancelled (the Billing tab)
+const loadCalm = () => import('./CalmMoment')
+const CalmMoment = lazy(loadCalm)
+export const preloadCalm = () => { loadCalm().catch(() => {}) }
+export function Calm(props) {
+  return <Suspense fallback={props.handoff ? null : <div className="fixed inset-0 z-[60] bg-[var(--done-ink)]" />}><CalmMoment {...props} /></Suspense>
+}
+
 export default function Done(props) {
-  if (props.change.deferred) return <QuietDone {...props} />
+  // a downgrade: the calm screen (the quiet confirmation below stays for reduced data cases only: no old plan)
+  if (props.change.deferred) {
+    if (!props.current) return <QuietDone {...props} />
+    return <Calm mode="downgrade" from={props.current} to={props.plan} date={props.change.startsOn} email={props.email} usage={props.usage} handoff={props.handoff} onPlan={props.onPlan} onKeep={props.onKeep} />
+  }
   // while the code arrives: nothing over a handoff (the page is still under it), else the ink
   return <Suspense fallback={props.handoff ? null : <div className="fixed inset-0 z-[60] bg-[var(--done-ink)]" />}><DoneMoment {...props} /></Suspense>
 }

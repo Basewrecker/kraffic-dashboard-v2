@@ -13,7 +13,7 @@ import { reducedMotion } from '../../lib/motionTokens'
 import { PayButton, Shell, digits } from './checkout/parts'
 import PayForm from './checkout/PayForm'
 import Summary, { Footer, MobileBar, MobileHead } from './checkout/Summary'
-import Done, { CardsPreview, preloadDone } from './checkout/Done'
+import Done, { CardsPreview, preloadCalm, preloadDone } from './checkout/Done'
 
 // The checkout, round 4 (owner, 2026-11-29): ONE page, as the payment provider's own Checkout (Semrush, Grok / X).
 // "Clean beats full on a payment screen." /plans/checkout?plan=<id>&from=<id>
@@ -34,6 +34,9 @@ import Done, { CardsPreview, preloadDone } from './checkout/Done'
 // States by ?cshow=: declined · bank · price · retired · subscribed · error. ?step=done: the Done moment. ?wallet=apple|
 // google|none: the wallet button (default: Apple Pay on Safari, else Google Pay). A team member (?who=member) and an
 // admin's View as (?userId=) can look but not pay; the page says who can.
+// the account's usage for the calm downgrade screen: prompts from the mock's count (152), competitors and logins from
+// the billing sample's usage (4, 2; billing/state.js)
+const usageNow = () => ({ prompts: promptUsage().real, competitors: billingState().usage?.competitors ?? 0, logins: billingState().usage?.logins ?? 0 })
 const OLD_PRICE = { growth: 3200, visibility: 1800, authority: 5500, starter: 89, plus: 179, pro: 349 }
 const DECLINE = {
   generic: 'Your card was declined. Try another card or call your bank.',
@@ -101,11 +104,14 @@ export default function Checkout() {
 
   const leave = () => navigate('/plans?tab=plans')
   // after: the account is on the new plan (an upgrade, a demo subscribing) or has the change booked (a downgrade)
-  const after = change.deferred ? `sub=scheduled&now=${current?.id ?? plan.id}` : `sub=active&now=${plan.id}`
+  const after = change.deferred ? `sub=scheduled&to=${plan.id}&now=${current?.id ?? plan.id}` : `sub=active&now=${plan.id}`
   // defer (the Done moment's "See my plan"): Plans draws now, the card lands when the flying card reaches it
-  const toPlan = ({ defer = false } = {}) => {
-    navigate(`/plans?billing=live&${after}&tab=plans&msg=${change.deferred ? 'scheduled' : 'upgraded'}`)
-    const land = () => { setMoment({ landed: change.deferred ? null : plan.id }); setTimeout(() => setMoment({ landed: null }), 900) }
+  // kept: the calm screen's "Keep <plan>" withdrew the downgrade (back to the current plan, nothing scheduled)
+  const toPlan = ({ defer = false, kept = false } = {}) => {
+    if (kept) navigate(`/plans?billing=live&sub=active&now=${current?.id ?? plan.id}&tab=plans&msg=withdrawn`)
+    else navigate(`/plans?billing=live&${after}&tab=plans&msg=${change.deferred ? 'scheduled' : 'upgraded'}`)
+    const landedId = kept || change.deferred ? current?.id ?? null : plan.id
+    const land = () => { setMoment({ landed: landedId }); setTimeout(() => setMoment({ landed: null }), 900) }
     if (defer === true) return land
     land()
     return null
@@ -140,7 +146,7 @@ export default function Checkout() {
   }
   const succeed = () => {
     setPhase('paid'); setBank(false)
-    const heavy = !change.deferred && !reducedMotion()
+    const heavy = !reducedMotion() // the upgrade's Done moment, or the calm screen for a downgrade
     later(() => {
       setWalletBusy(false)
       if (heavy) setHandoff(places() ?? { direct: true })
@@ -151,7 +157,7 @@ export default function Checkout() {
   const pay = () => {
     if (!valid()) return
     setDecline(null); setFailed(false); setPhase('busy')
-    if (!change.deferred) preloadDone() // the Done moment's code (GSAP) loads while the payment runs
+    if (change.deferred) preloadCalm(); else preloadDone() // the screen's code (GSAP) loads while the payment runs
     const n = digits(card.number)
     later(() => {
       if (onFile) return succeed()
@@ -164,7 +170,7 @@ export default function Checkout() {
       else succeed()
     }, 1400)
   }
-  const onWallet = () => { setDecline(null); setWalletBusy(true); if (!change.deferred) preloadDone(); later(succeed, 1400) }
+  const onWallet = () => { setDecline(null); setWalletBusy(true); if (change.deferred) preloadCalm(); else preloadDone(); later(succeed, 1400) }
 
   // design preview: the plan cards side by side (owner's round 2 comparison; not a product page)
   if (params.get('step') === 'cards') return <Suspense fallback={null}><CardsPreview /></Suspense>
@@ -186,7 +192,7 @@ export default function Checkout() {
   if (show === 'retired') {
     return plain(`${plan.name} isn’t offered any more`, 'Nothing was charged. Pick another plan on Plans.', <PayButton label="Back to Plans" onClick={leave} />)
   }
-  const done = isDone && <Done plan={plan} current={current} change={change} email={contact.email} renews={renews} onPlan={toPlan} onDashboard={toDashboard} handoff={handoff?.panel ? handoff : null} />
+  const done = isDone && <Done plan={plan} current={current} change={change} email={contact.email} renews={renews} onPlan={toPlan} onDashboard={toDashboard} handoff={handoff?.panel ? handoff : null} usage={usageNow()} />
   // a direct link to ?step=done (or reduced motion, or a downgrade): Done on its own; else it opens over the page
   if (isDone && !handoff) return <Shell onBack={toPlan}>{done}</Shell>
 
