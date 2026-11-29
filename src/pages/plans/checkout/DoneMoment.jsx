@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { gsap } from 'gsap'
 import { Flip } from 'gsap/Flip'
-import Logo from '../../../components/ui/Logo'
+import PlanCard, { PerplexityMark } from './PlanCard'
 import { PlatformIcon } from '../../../components/dashboard/icons'
 import { shortDate } from '../../../billing/format.js'
 import { setMoment } from '../../../billing/moment.js'
@@ -34,7 +34,6 @@ gsap.registerPlugin(Flip)
 // Only transform, opacity, clip-path, filter and stroke animate.
 
 const METRICS = [['prompts', 'prompt', 'Prompts'], ['competitors', 'competitor', 'Competitors'], ['logins', 'login', 'Logins']]
-const limitsOf = (p) => [p.prompts != null && `${p.prompts}${p.promptsPlus ? '+' : ''} prompts`, p.competitors != null && `${p.competitors} competitors`, p.logins != null && `${p.logins} login${p.logins === 1 ? '' : 's'}`].filter(Boolean).join(' · ')
 
 // the odometer's columns: each one a strip of digits from the old digit to the new, rolling as one would (a column
 // that turns over many times shows one full turn, then lands); a column the old number didn't have starts blank
@@ -74,21 +73,6 @@ const Grain = ({ id, opacity }) => (
   </svg>
 )
 
-// SAMPLE brand for the card (owner's polish, 2026-11-29): a neutral made-up name and monogram, not a client and not a
-// real company's logo. The rest of the mock still shows Dermasuri. The app puts the workspace's brand here.
-const SAMPLE_BRAND = { name: 'Northfield' }
-const Monogram = () => (
-  <svg aria-hidden viewBox="0 0 20 20" className="size-5 shrink-0">
-    <rect width="20" height="20" rx="5" fill="var(--done-faint)" />
-    <path d="M6.5 14V6l7 8V6" fill="none" stroke="var(--done-fg)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>
-)
-// Perplexity's mark, light on the ink (an approximation drawn here, like the other engine marks in icons.jsx)
-const PerplexityMark = ({ size = 24 }) => (
-  <svg aria-hidden viewBox="0 0 24 24" width={size} height={size} className="shrink-0">
-    <g fill="none" stroke="var(--done-fg)" strokeWidth="1.5" strokeLinejoin="round"><path d="M12 2v20M5 4.5l7 6.5 7-6.5M5 8.5h14v7l-7-6-7 6v-7zM5 15.5V20l7-6 7 6v-4.5" /></g>
-  </svg>
-)
 // each engine's light or own-colour mark straight on the ink: 24px, no chips (the mono marks turn white here)
 const EngineMark = ({ e }) => (
   <span className="grid size-6 place-items-center" style={{ '--color-icon-mono': 'var(--done-fg)' }}>
@@ -213,6 +197,7 @@ export default function DoneMoment({ plan, current, email, renews, onPlan, onDas
         .fromTo('[data-d="shadow"]', { opacity: 0 }, { opacity: 1, duration: 0.8, ease: 'power2.out' }, Cd + 0.3)
         .fromTo('[data-d="sheen"]', { xPercent: -100, autoAlpha: 1 }, { xPercent: 100, duration: 0.9, ease: 'power2.inOut' }, Cd + 0.6)
         .set('[data-d="sheen"]', { autoAlpha: 0 })
+        .fromTo('[data-d="bar"]', { scaleY: 0, opacity: 0 }, { scaleY: 1, opacity: 1, duration: 0.6, ease: 'power3.out', stagger: 0.04 }, Cd + 0.55)
         .call(() => { el.dataset.landed = '' }, null, Cd + 0.75)
       // 5. the upgrade, concrete
       const U = Cd + 0.6
@@ -270,6 +255,13 @@ export default function DoneMoment({ plan, current, email, renews, onPlan, onDas
         const rx = gsap.quickTo('[data-d="tilt"]', 'rotationX', { duration: 0.7, ease: 'power3' })
         const ry = gsap.quickTo('[data-d="tilt"]', 'rotationY', { duration: 0.7, ease: 'power3' })
         gsap.set('[data-d="tilt"]', { transformPerspective: 1000 })
+        // the card's specular highlight, in the card's own coordinates
+        const spec = one('[data-d="spec"]')
+        const face = one('[data-d="face"]')
+        const sh = spec.offsetWidth / 2
+        const px = gsap.quickTo(spec, 'x', { duration: 0.5, ease: 'power3' })
+        const py = gsap.quickTo(spec, 'y', { duration: 0.5, ease: 'power3' })
+        let lit = false
         let raf = 0
         let last = null
         const apply = () => {
@@ -278,7 +270,12 @@ export default function DoneMoment({ plan, current, email, renews, onPlan, onDas
           const ny = last.clientY / vh - 0.5
           sx(last.clientX - half); sy(last.clientY - half)
           wx(-nx * 48); wy(-ny * 28)
-          if (el.dataset.landed != null && !el.dataset.leaving) { ry(nx * 16); rx(-ny * 11) }
+          if (el.dataset.landed != null && !el.dataset.leaving) {
+            ry(nx * 16); rx(-ny * 11)
+            const f = face.getBoundingClientRect()
+            px(last.clientX - f.left - sh); py(last.clientY - f.top - sh)
+            if (!lit) { lit = true; gsap.to(spec, { opacity: 1, duration: 0.5, ease: 'power1.out' }) }
+          }
         }
         const onMove = (e) => { last = e; if (!raf) raf = requestAnimationFrame(apply) }
         window.addEventListener('pointermove', onMove, { passive: true })
@@ -350,18 +347,7 @@ export default function DoneMoment({ plan, current, email, renews, onPlan, onDas
           <span data-d="shadow" aria-hidden className="absolute inset-x-[8%] -bottom-6 h-10 rounded-[50%] bg-[var(--done-floor)] blur-2xl" />
           <div data-d="flyer" className="relative">
             <div data-d="tilt" className="relative">
-              <div data-d="face" className="relative aspect-[1.586] w-full overflow-hidden rounded-[20px] border border-[var(--done-line)] bg-[var(--done-card)] text-left text-[var(--done-fg)] shadow-[var(--done-card-shadow)]">
-                <Grain id="done-card-grain" opacity={0.1} />
-                <span data-d="sheen" aria-hidden className="done-sheen pointer-events-none absolute inset-0 opacity-0" />
-                <div className="relative flex h-full flex-col justify-between p-7">
-                  <Logo size={24} />
-                  <div>
-                    <p className="text-headline">{plan.name}</p>
-                    <p className="mt-2 flex items-center gap-2 text-body font-medium"><Monogram />{SAMPLE_BRAND.name}</p>
-                  </div>
-                  <p className="text-small text-[var(--done-muted)] tabular-nums">{limitsOf(plan)}</p>
-                </div>
-              </div>
+              <PlanCard plan={plan} animateIn />
             </div>
           </div>
         </div>

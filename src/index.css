@@ -1609,3 +1609,35 @@ html[data-theme="dark"] {
 /* "See my plan": the card's flight to Plans, over a fading ink */
 .done-fly { position: fixed; inset: 0; z-index: 80; pointer-events: none; }
 .done-fly-ink { position: absolute; inset: 0; background: var(--done-ink); }
+/* the plan card's material (round 2: dark brushed metal, tone-on-tone; PlanCard.jsx). The falloff, the bevel, the
+   specular highlight and the sheen are gradients: allowed on this card only */
+:root {
+  --done-tier-on: rgb(255 255 255 / 0.7);
+  --done-tier-off: rgb(255 255 255 / 0.14);
+}
+.done-metal {
+  background-color: var(--done-card);
+  background-image:
+    linear-gradient(135deg, rgb(255 255 255 / 0.055) 0%, rgb(255 255 255 / 0.015) 38%, rgb(0 0 0 / 0) 60%, rgb(0 0 0 / 0.28) 100%),
+    repeating-linear-gradient(0deg, rgb(255 255 255 / 0.022) 0 1px, rgb(0 0 0 / 0) 1px 2px, rgb(0 0 0 / 0.03) 2px 3px);
+}
+/* a 1px inner edge, light along the top, gone by the bottom: the bevel */
+.done-bevel {
+  padding: 1px;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.26), rgb(255 255 255 / 0.07) 35%, rgb(255 255 255 / 0) 80%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+/* the engraved waveform bars: a few % lighter, a lit lower lip and a shadowed upper lip, as if cut in */
+.done-engrave {
+  background: rgb(255 255 255 / 0.04);
+  box-shadow: inset 0 1px 1px rgb(0 0 0 / 0.55), inset 0 -1px 0 rgb(255 255 255 / 0.06);
+  transform-origin: 50% 50%;
+}
+/* the name: a faint engraved top edge on the letters */
+.done-engraved { color: rgb(255 255 255 / 0.94); text-shadow: 0 -1px 0 rgb(255 255 255 / 0.3), 0 1px 1px rgb(0 0 0 / 0.6); }
+/* the soft highlight that follows the cursor across the card */
+.done-spec { background: radial-gradient(closest-side, rgb(255 255 255 / 0.075), rgb(255 255 255 / 0)); mix-blend-mode: screen; will-change: transform; }
+/* the card's engine marks: all white (their own colours stay in the row under the card) */
+.done-mono svg { filter: brightness(0) invert(1); }

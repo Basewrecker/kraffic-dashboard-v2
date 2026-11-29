@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import { AlertCircle } from 'lucide-react'
 import { navigate } from '../../router'
 import { setParams, useParams } from '../../components/audit/parts'
@@ -13,7 +13,7 @@ import { reducedMotion } from '../../lib/motionTokens'
 import { PayButton, Shell, digits } from './checkout/parts'
 import PayForm from './checkout/PayForm'
 import Summary, { Footer, MobileBar, MobileHead } from './checkout/Summary'
-import Done, { preloadDone } from './checkout/Done'
+import Done, { CardsPreview, preloadDone } from './checkout/Done'
 
 // The checkout, round 4 (owner, 2026-11-29): ONE page, as the payment provider's own Checkout (Semrush, Grok / X).
 // "Clean beats full on a payment screen." /plans/checkout?plan=<id>&from=<id>
@@ -166,6 +166,8 @@ export default function Checkout() {
   }
   const onWallet = () => { setDecline(null); setWalletBusy(true); if (!change.deferred) preloadDone(); later(succeed, 1400) }
 
+  // design preview: the plan cards side by side (owner's round 2 comparison; not a product page)
+  if (params.get('step') === 'cards') return <Suspense fallback={null}><CardsPreview /></Suspense>
   // states that replace the page
   const plain = (title, body, cta) => (
     <Shell onBack={leave}>

@@ -10,6 +10,8 @@ import { reducedMotion } from '../../../lib/motionTokens'
 const load = () => import('./DoneMoment')
 const DoneMoment = lazy(load)
 export const preloadDone = () => { load().catch(() => {}) }
+// design preview (/plans/checkout?step=cards): every plan's card side by side, still (PlanCard.jsx)
+export const CardsPreview = lazy(() => import('./PlanCard').then((m) => ({ default: m.CardsPreview })))
 
 export default function Done(props) {
   if (props.change.deferred) return <QuietDone {...props} />

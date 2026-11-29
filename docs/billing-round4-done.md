@@ -86,3 +86,37 @@ scroll lock).
 - Dev server note: after gsap was added the running server served duplicate React (its resolver still pointed at the
   old symlinked node_modules); it was restarted with `NODE_PATH=…/kraffic-develop/node_modules npx vite --port 5173
   --strictPort --force`, because this folder's node_modules has no native Tailwind/oxide binary.
+
+## Round 2: the plan card's material (owner, 2026-11-29)
+
+"Keep the layout and text exactly as now; add material and one meaningful visual. Restraint: tone-on-tone, nothing
+bright." The card is now its own component, `src/pages/plans/checkout/PlanCard.jsx` (`{ plan, brand, animateIn }`),
+rendered from the catalogue for every plan.
+
+| Part | What |
+|---|---|
+| Material | Dark brushed metal: noise stretched sideways plus 1px horizontal lines (~2–3% contrast); a light falloff (lighter top-left, darker bottom-right); a bevel: a 1px inner edge, light along the top, gone by the bottom (a masked gradient border). |
+| Pattern | The Auden waveform across the right half: one engraved bar per AI engine on the plan (Visibility 4, Growth 5, Authority 7, Enterprise 7), a few % lighter than the card with a cut-in lip. Heights follow the logo's own bar rhythm (6, 13, 18, 10, 14 of 18), stretched to n bars by linear interpolation, deterministic (`barHeights(n)`; 5 bars = the logo). On landing they rise one by one (scaleY, 40ms stagger, during the sheen). |
+| Tier mark | Top right: short bars filled to the plan's level in its group (Visibility 1, Growth 2, Authority 3, Enterprise 4 of 4; the self-serve group: Starter 1, Plus 2, Pro 3 of 3). `title` + `aria-label` "Plan level 3 of 4". |
+| Bottom row | The limits line left; the plan's engine marks right, 14px, all white at 50% (Gemini, Claude and Google too, on the card only; the row under the card keeps its colours). The marks are aria-hidden with one sr-only "7 AI engines included". |
+| Name | A faint engraved edge (1px lighter top edge, a dark lower edge), same size and weight. |
+| Light | A soft specular highlight (a tone-on-tone radial) follows the cursor across the card (the existing pointer listener and quickTo; off on touch and reduced motion), plus the one sheen on landing. Nothing else moves on the card. |
+
+Decisions:
+- **Bottom row when it doesn't fit**: with seven marks, the limits line and the marks don't fit on one row at the card's
+  size (~336px rendered at 1440 with the app's UI scale; 342px on a phone). The row wraps in reverse, so the marks step up
+  one line, still on the right, and the limits line never breaks. Visibility and Growth (4–5 marks) stay on one row.
+- **Enterprise's limits** (custom): "500+ prompts · Custom competitors · Custom logins", as the Plans cards word custom
+  limits. Its bars match Authority's (same 7 engines); only the tier mark differs.
+- The falloff, bevel, specular and sheen are the card's only gradients (owner's exception, this card only).
+- Reduced motion: the still card (bars in place, no highlight, no sheen).
+
+Design preview (not a product page): `/plans/checkout?step=cards` renders the group's cards side by side on the ink,
+still (`&group=self` for the self-serve cards). It's lazy-loaded with the card (Done.jsx `CardsPreview`).
+
+Stills: `…/round4/done/final/cards-four-1440.png` (Visibility, Growth, Authority, Enterprise), `done-card-1440-light.png`,
+`done-card-1440-dark.png`, `done-card-390-light.png` (reshot). Recordings re-recorded: `done-sequence-light.mp4`,
+`done-sequence-reduced.mp4` (`done-sequence-dark.mp4` is from round 1).
+
+Not verified: the specular highlight's look on a real trackpad (headless recording moves the pointer in straight
+lines); `mask-composite: exclude` (the bevel) in Safari/Firefox; frame rate with the extra card layers.
