@@ -13,7 +13,7 @@ import { reducedMotion } from '../../lib/motionTokens'
 import { PayButton, Shell, digits } from './checkout/parts'
 import PayForm from './checkout/PayForm'
 import Summary, { Footer, MobileBar, MobileHead } from './checkout/Summary'
-import Done from './checkout/Done'
+import Done, { preloadDone } from './checkout/Done'
 
 // The checkout, round 4 (owner, 2026-11-29): ONE page, as the payment provider's own Checkout (Semrush, Grok / X).
 // "Clean beats full on a payment screen." /plans/checkout?plan=<id>&from=<id>
@@ -102,9 +102,13 @@ export default function Checkout() {
   const leave = () => navigate('/plans?tab=plans')
   // after: the account is on the new plan (an upgrade, a demo subscribing) or has the change booked (a downgrade)
   const after = change.deferred ? `sub=scheduled&now=${current?.id ?? plan.id}` : `sub=active&now=${plan.id}`
-  const toPlan = () => {
+  // defer (the Done moment's "See my plan"): Plans draws now, the card lands when the flying card reaches it
+  const toPlan = ({ defer = false } = {}) => {
     navigate(`/plans?billing=live&${after}&tab=plans&msg=${change.deferred ? 'scheduled' : 'upgraded'}`)
-    setMoment({ landed: change.deferred ? null : plan.id }); setTimeout(() => setMoment({ landed: null }), 900)
+    const land = () => { setMoment({ landed: change.deferred ? null : plan.id }); setTimeout(() => setMoment({ landed: null }), 900) }
+    if (defer === true) return land
+    land()
+    return null
   }
   const toDashboard = () => navigate(`/overview?billing=live&${after}`)
 
@@ -124,13 +128,30 @@ export default function Checkout() {
     setErrors(e)
     return !Object.values(e).some(Boolean)
   }
+  // the Done moment's handoff (an upgrade, with motion): the page stays under it, the summary panel and the Pay button's
+  // places are handed over (the panel opens to the screen, the ink floods out of the button)
+  const [handoff, setHandoff] = useState(null)
+  useEffect(() => { if (!isDone && handoff) { setHandoff(null); setPhase('idle') } }, [isDone]) // eslint-disable-line react-hooks/exhaustive-deps
+  const places = () => {
+    const seen = (el) => el && el.getBoundingClientRect().width > 0
+    const button = [...document.querySelectorAll('[data-cx-pay]')].find(seen)
+    const panel = [document.querySelector('[data-cx-summary]'), button?.closest('.fixed')].find(seen)
+    return button && panel ? { button: button.getBoundingClientRect(), panel: panel.getBoundingClientRect(), panelEl: panel } : null
+  }
   const succeed = () => {
     setPhase('paid'); setBank(false)
-    later(() => { setPhase('idle'); setWalletBusy(false); setParams({ step: 'done', cshow: null }, { push: true }); window.scrollTo({ top: 0 }) }, reducedMotion() ? 250 : 650)
+    const heavy = !change.deferred && !reducedMotion()
+    later(() => {
+      setWalletBusy(false)
+      if (heavy) setHandoff(places() ?? { direct: true })
+      else { setPhase('idle'); window.scrollTo({ top: 0 }) }
+      setParams({ step: 'done', cshow: null }, { push: true })
+    }, reducedMotion() ? 250 : 650)
   }
   const pay = () => {
     if (!valid()) return
     setDecline(null); setFailed(false); setPhase('busy')
+    if (!change.deferred) preloadDone() // the Done moment's code (GSAP) loads while the payment runs
     const n = digits(card.number)
     later(() => {
       if (onFile) return succeed()
@@ -143,7 +164,7 @@ export default function Checkout() {
       else succeed()
     }, 1400)
   }
-  const onWallet = () => { setDecline(null); setWalletBusy(true); later(succeed, 1400) }
+  const onWallet = () => { setDecline(null); setWalletBusy(true); if (!change.deferred) preloadDone(); later(succeed, 1400) }
 
   // states that replace the page
   const plain = (title, body, cta) => (
@@ -163,9 +184,9 @@ export default function Checkout() {
   if (show === 'retired') {
     return plain(`${plan.name} isn’t offered any more`, 'Nothing was charged. Pick another plan on Plans.', <PayButton label="Back to Plans" onClick={leave} />)
   }
-  if (isDone) {
-    return <Shell onBack={toPlan}><Done plan={plan} current={current} change={change} email={contact.email} renews={renews} onPlan={toPlan} onDashboard={toDashboard} /></Shell>
-  }
+  const done = isDone && <Done plan={plan} current={current} change={change} email={contact.email} renews={renews} onPlan={toPlan} onDashboard={toDashboard} handoff={handoff?.panel ? handoff : null} />
+  // a direct link to ?step=done (or reduced motion, or a downgrade): Done on its own; else it opens over the page
+  if (isDone && !handoff) return <Shell onBack={toPlan}>{done}</Shell>
 
   const shownPrice = rolled ? price : wasPrice
   const shownDue = rolled ? due : change.deferred ? 0 : change.prorated ? Math.max(0, due - (price - wasPrice)) : wasPrice
@@ -197,6 +218,7 @@ export default function Checkout() {
         </aside>
       </div>
       <MobileBar due={shownDue} button={button} />
+      {done}
     </Shell>
   )
 }

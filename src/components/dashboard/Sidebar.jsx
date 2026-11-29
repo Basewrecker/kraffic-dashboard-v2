@@ -292,15 +292,16 @@ export function PlanCard({ onNavigate }) {
   const b = billingState()
   const plan = PLANS.find((p) => p.id === activePlan().id) ?? PLANS[1]
   const live = { ...promptUsage(), planId: plan.id }
-  const { moment } = useMoment()
+  const { moment, flying } = useMoment()
   const [u, setU] = useState(() => { try { return { ...live, ...JSON.parse(sessionStorage.getItem('auden:plan-meter:last') ?? '{}') } } catch { return live } })
-  const [filled, setFilled] = useState(false)
+  // after a plan change (the checkout's Done moment) the bar starts where it was and moves to the new limit, once
+  const [filled, setFilled] = useState(() => Boolean(u.planId && u.planId !== live.planId))
   useEffect(() => {
-    if (moment) return undefined
+    if (moment || flying) return undefined // wait for the Done moment's card to land on Plans
     const t = setTimeout(() => { setU(live); setFilled(true) }, 250) // a beat after the page draws, so the fill and the roll are seen
     try { sessionStorage.setItem('auden:plan-meter:last', JSON.stringify({ used: live.used, limit: live.limit, real: live.real, pct: live.pct, over: live.over, planId: live.planId })) } catch { /* private window */ }
     return () => clearTimeout(t)
-  }, [moment, live.used, live.limit, live.real, live.planId]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [moment, flying, live.used, live.limit, live.real, live.planId]) // eslint-disable-line react-hooks/exhaustive-deps
   const shown = PLANS.find((p) => p.id === u.planId) ?? plan
   const none = new URLSearchParams(window.location.search).get('plan') === 'none' || (b.live && ['none', 'ended', 'demo-ended'].includes(b.status))
   const over = u.over > 0 && isSuperadmin()

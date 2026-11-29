@@ -1579,3 +1579,33 @@ html[data-theme="dark"] {
   .cx-enter, .cx-pop, .cx-spin { animation: none; }
   .cx-draw { animation: none; stroke-dashoffset: 0; }
 }
+
+/* Done moment */
+/* (pages/plans/checkout/DoneMoment.jsx; owner 2026-11-29: "the one heavy moment in the whole product"). GSAP drives
+   the motion (transform, opacity, clip-path, filter, stroke only); this block holds the ink screen's tokens, the
+   outlined word, the card's holographic sheen and the flight layer. The ink screen is the same in light and dark (light
+   users get the ink too), so these tokens are set once, not per theme. */
+:root {
+  --done-ink: #121110;                       /* the screen */
+  --done-fg: #FFFFFF;
+  --done-muted: rgb(255 255 255 / 0.6);
+  --done-faint: rgb(255 255 255 / 0.14);     /* bar tracks, the seal's track, the outline button */
+  --done-line: rgb(255 255 255 / 0.08);      /* the card's hairline, the numbers' dividers */
+  --done-spot: rgb(255 255 255 / 0.07);      /* the spotlight (a blurred disc, not a gradient) */
+  --done-wave: rgb(255 255 255 / 0.5);       /* the shockwave rings */
+  --done-outline: rgb(255 255 255 / 0.07);   /* the huge outlined plan name */
+  --done-card: #0A0A0A;                      /* the plan card: matte black */
+  /* a 1px light edge on the top border, then a soft long shadow below */
+  --done-card-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14), 0 2px 6px rgb(0 0 0 / 0.4), 0 40px 80px -30px rgb(0 0 0 / 0.9), 0 90px 140px -60px rgb(0 0 0 / 0.7);
+  --done-floor: rgb(0 0 0 / 0.55);           /* the card's soft floor shadow */
+  --done-up: #4ADE80;                        /* the only green: the "+100" gains and the new engines' dots */
+}
+.done { background: transparent; }
+.done-word { color: transparent; -webkit-text-stroke: 1.5px var(--done-outline); user-select: none; }
+/* the plan card's width: fits the phone, gives way on short screens */
+.done-card-w { width: clamp(280px, min(100vw - 48px, (100dvh - 540px) * 1.586), 420px); }
+/* one holographic sweep as the card lands: the deliberate exception to the no-gradients rule, on this card only */
+.done-sheen { background: linear-gradient(105deg, transparent 32%, rgb(125 211 252 / 0.20) 42%, rgb(244 114 182 / 0.22) 50%, rgb(253 224 71 / 0.18) 58%, transparent 68%); mix-blend-mode: screen; }
+/* "See my plan": the card's flight to Plans, over a fading ink */
+.done-fly { position: fixed; inset: 0; z-index: 80; pointer-events: none; }
+.done-fly-ink { position: absolute; inset: 0; background: var(--done-ink); }

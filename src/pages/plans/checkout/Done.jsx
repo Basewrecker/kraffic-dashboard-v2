@@ -1,11 +1,21 @@
-import { useEffect, useState } from 'react'
+import { Suspense, lazy, useEffect, useState } from 'react'
 import { shortDate } from '../../../billing/format.js'
 import { reducedMotion } from '../../../lib/motionTokens'
 
-// Done (round 4): the flow's one bold moment. On ink: the ring closes into a check, one pulse, "You're on <plan>"
-// rises word by word, then each limit counts from the old plan to the new with the gain in green (~2.5s; a click
-// anywhere skips to the end). "See my plan" goes back to Plans, where the card lands as the current plan.
-// A downgrade: "<plan> starts <date>", the new limits as they will be, nothing counted, no green.
+// Done. An upgrade (or a first subscription): the Done moment, the product's one heavy animation (DoneMoment.jsx,
+// GSAP + Flip), loaded only here so the checkout's bundle doesn't carry it; Checkout calls preloadDone() on Pay, so
+// it's ready by the time the payment goes through.
+// A downgrade keeps the quiet confirmation below (QuietDone): "<plan> starts <date>", the new limits as they will be,
+// nothing counted, no green.
+const load = () => import('./DoneMoment')
+const DoneMoment = lazy(load)
+export const preloadDone = () => { load().catch(() => {}) }
+
+export default function Done(props) {
+  if (props.change.deferred) return <QuietDone {...props} />
+  // while the code arrives: nothing over a handoff (the page is still under it), else the ink
+  return <Suspense fallback={props.handoff ? null : <div className="fixed inset-0 z-[60] bg-[var(--done-ink)]" />}><DoneMoment {...props} /></Suspense>
+}
 
 function useCountFromTo(from, to, at, skip) {
   const [n, setN] = useState(reducedMotion() || from == null ? to : from)
@@ -34,7 +44,7 @@ function Gain({ label, from, to, skip, at, count }) {
   )
 }
 
-export default function Done({ plan, current, change, email, renews, onPlan, onDashboard }) {
+function QuietDone({ plan, current, change, email, renews, onPlan, onDashboard }) {
   const [skip, setSkip] = useState(false)
   const down = change.deferred
   const was = current && current.id !== plan.id ? current : null
