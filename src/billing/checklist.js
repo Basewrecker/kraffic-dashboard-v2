@@ -80,7 +80,7 @@ export const SCREENS = [
     ['Invoice receipt drawer', `${B}&sub=active&view=invoices&inv=INV-0007`], ['Upcoming invoice drawer', `${B}&sub=active&view=invoices&inv=upcoming`],
     ['Before the Nov 29 upgrade (on Growth, limits amber and red)', `${B}&sub=active&now=growth`], ['A limit near full', `${B}&sub=active&usage=near`],
     // round 7: the six states of the demo-state menu (the Billing page's header, mock only), and the sub-tab addresses
-    ['State · payment processing (bank debit)', `${P}&sub=processing&tab=billing`],
+    ['State · payment processing (a bank payment, still on Growth)', `${P}&sub=processing&tab=billing`], ['State · payment processing · Plans ("Processing" on Authority)', `${P}&sub=processing&tab=plans`],
     ['State · ended (the round-2 hero)', `${P}&sub=ended&tab=billing`],
     ['State · payment failed', `${P}&sub=pastdue&tab=billing`],
     ['State · downgrade scheduled (Authority → Growth)', `${P}&sub=scheduled&to=growth&tab=billing`], ['State · near limit (282 / 300)', `${P}&sub=active&usage=282&tab=billing`],

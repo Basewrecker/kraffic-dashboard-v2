@@ -51,7 +51,9 @@ test('scheduled, cancelling and ended keep the story', () => {
 })
 test('round 7: payment processing (bank debit), the failed retry date, the near-limit count, the sub-tab addresses', async () => {
   const p = at('?billing=live&sub=processing')
-  assert.equal(p.plan.id, 'authority')
+  assert.equal(p.plan.id, 'growth') // the plan changes only once the bank payment clears
+  assert.deepEqual([p.processing.plan.id, p.upcoming.amount, promptUsage().limit], ['authority', 6000, 200])
+  assert.ok(!p.activity.some((a) => a.kind === 'plan' && a.to === 'Authority'))
   assert.deepEqual([p.status, p.invoices[0].number, p.invoices[0].status, p.processing.clears], ['active', 'INV-0007', 'Processing', '2026-12-02'])
   assert.equal(paidTotal(p.invoices), 18000) // the proration isn't collected yet
   assert.ok(p.activity.some((a) => a.kind === 'processing' && a.number === 'INV-0007'))

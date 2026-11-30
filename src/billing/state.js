@@ -3,7 +3,8 @@
 //
 //   ?billing=live                   the workspace's billing is live (default: not live = today's page, no prices)
 //   ?sub=none|demo|pending|active|processing|scheduled|cancelling|pastdue|ended|demo-ended     the subscription's state
-//                                   (processing, round 7: active, the latest payment is a bank debit still clearing)
+//                                   (processing: on Growth, the upgrade to Authority was paid from a bank account and
+//                                   hasn't cleared; the plan changes only when it does)
 //   ?ended=nonpay|cancel|refund     why it ended            ?kept=past   past the kept-until date
 //   ?who=member                     a team member (default: the owner)      ?userId=…   an admin's View as
 //   ?seller=paused|test             the seller can't take payments / is in test mode (?as=admin sees test prices)
@@ -190,11 +191,16 @@ export function billingState() {
     case 'pending': return { ...base, hasSub: false, pending: { plan: PLANS.find((x) => x.id === 'authority'), heldUntil: addDays(TODAY, 1), heldTime: '2:14 PM' } }
     case 'active': return withSub({})
     case 'processing': {
-      // on Authority; the Nov 29 proration (INV-0007) was paid by bank debit and hasn't cleared yet
+      // Still on Growth: the Nov 29 upgrade to Authority (INV-0007) was paid from a bank account and hasn't cleared yet.
+      // The owner's rule for a delayed payment (app repo, docs/billing/DECISIONS-USED.md, 2026-11-30): access changes only
+      // when the payment succeeds; while it is processing the plan stays as it is, Billing shows the amount, the method
+      // and the expected date, and another plan change is refused with the reason. The next charge is the new plan's
+      // (it applies once the payment clears).
+      const next = PLANS.find((x) => x.id === 'authority')
       const pending = { ...PRORATION, status: 'Processing', method: BANK, clears: CLEARS }
-      return withSub({ status: 'active', processing: { number: pending.number, amount: pending.amount, method: BANK, started: TODAY, clears: CLEARS },
-        invoices: list([pending, RENEWAL(), ...HISTORY]),
-        activity: acts([{ date: TODAY, kind: 'processing', amount: pending.amount, number: pending.number, method: BANK, clears: CLEARS }, UPGRADE[1], PAID_NOW, ...PAST]) })
+      return withSub({ status: 'active', processing: { number: pending.number, amount: pending.amount, method: BANK, started: TODAY, clears: CLEARS, plan: next },
+        upcoming: upcoming(next), invoices: list([pending, RENEWAL(), ...HISTORY]),
+        activity: acts([{ date: TODAY, kind: 'processing', amount: pending.amount, number: pending.number, method: BANK, clears: CLEARS }, PAID_NOW, ...PAST]) })
     }
     case 'scheduled': {
       const to = PLANS.find((x) => x.id === p.get('to')) ?? PLANS.find((x) => x.id === 'visibility') // ?to=<plan id>: the booked plan (the checkout's downgrade sets it)

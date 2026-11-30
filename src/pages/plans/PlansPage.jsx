@@ -88,6 +88,11 @@ function cardAction(plan, b, current) {
       : { label: 'Subscribe', look: 'soft', dead: true }
     case 'active':
       if (mine) return guard({ label: 'Manage subscription', look: 'soft', act: 'manage' })
+      // a bank payment for another plan is processing (final pass, 2026-11-30; the app's rule and words): that plan reads
+      // "Processing", and no other change can be made until it clears
+      if (b.processing) return b.processing.plan.id === plan.id
+        ? { label: 'Processing', look: 'soft', dead: true, helper: <>Your plan changes once your bank payment clears, around <B>{date(b.processing.clears)}</B>.</> }
+        : { label: planAction(plan, current) === 'Upgrade' ? 'Upgrade' : 'Switch', look: 'soft', off: b.who === 'viewas' ? 'Can’t change plans from this view' : 'Your bank payment is processing. Your plan changes once it clears; nothing else can be changed until then.' }
       if (b.scheduled?.plan.id === plan.id) return guard({ label: <>Starts {date(b.scheduled.starts)}</>, look: 'soft', dead: true, link: 'Withdraw', helper: <>{plan.name} starts <B>{date(b.scheduled.starts)}</B>.</> })
       // both go to the checkout. An upgrade starts today and charges only the prorated difference for the rest of the
       // month (owner, 2026-11-29; was "charged in full", round 2); a smaller plan starts at the renewal, no charge today

@@ -56,6 +56,8 @@ import { Activity, BillingDetails, CardDialog, PaymentMethod, expEnd } from './B
 // page's toast; a mock-only "Demo state" menu beside the bell that switches between the states.
 // Sections sit on the page as on Sentiment and Trends; only the hero (and the card on file) is a surface.
 const NOT_NOW = 'Not available right now. Try again later.'
+// a bank payment is processing: the app's own words (app repo, components/dashboard-redesign/billing/billing-ui.tsx BANK_TIP_CHANGE)
+const BANK_HOLD = 'Your bank payment is processing. Your plan changes once it clears; nothing else can be changed until then.'
 const MEMBER_OFF = 'Only the account owner can manage billing.'
 const rank = (name) => PLANS.findIndex((p) => p.name === name)
 
@@ -116,7 +118,7 @@ function StateNotice({ b, off }) {
     const p = b.processing
     return (
       <Banner icon={Landmark} title="Payment processing" data-state="processing" actions={<Btn look="line" onClick={() => openDrawer('inv', p.number)}>View invoice</Btn>}>
-        Your bank debit of <B className="!font-semibold">{money(p.amount)}</B> for {p.number} is on its way. Bank debits take a few working days: we expect it to clear by <B className="!font-semibold">{shortDate(p.clears)}</B>. {b.plan.name} is already active.
+        Your bank payment of <B className="!font-semibold">{money(p.amount)}</B> for {p.number} is processing. Expected to clear around <B className="!font-semibold">{shortDate(p.clears)}</B>. Your plan changes to {p.plan.name} once it clears. Until then nothing changes, and no other plan change can be made. We’ll email you either way.
       </Banner>
     )
   }
@@ -306,7 +308,7 @@ function HeaderActions({ b, off, dead, view }) {
   const [opening, setOpening] = useState(false)
   const paused = b.seller === 'paused'
   const offAll = off ?? (dead ? MEMBER_OFF : null)
-  const changeOff = offAll ?? (paused ? NOT_NOW : b.status === 'pastdue' ? 'Pay the overdue invoice to switch plans.' : null)
+  const changeOff = offAll ?? (paused ? NOT_NOW : b.processing ? BANK_HOLD : b.status === 'pastdue' ? 'Pay the overdue invoice to switch plans.' : null)
   const leave = () => { setOpening(true); setTimeout(() => navigate(`/plans/pay?kind=invoice&plan=${b.plan.id}&back=${encodeURIComponent('/plans' + window.location.search)}`), 700) }
   const toPlans = () => setParams({ tab: 'plans', view: null, row: null })
   if (b.status === 'ended') return null

@@ -21,8 +21,10 @@ const nowPlan = () => { const u = q(); if ((u.has('sub') || u.has('billing')) &&
 // account is on Authority (it upgraded today). Past due stays on Growth (its Nov 27 renewal failed, so it never
 // upgraded); ?now=growth shows the account before the upgrade (the checkout's Growth → Authority demo starts there).
 // Where billing isn't live nothing changes: the mock's account is on Growth.
+// Processing (final pass, 2026-11-30) stays on Growth too: the upgrade was paid from a bank account and the plan
+// changes only once that payment clears (the app's rule: docs/billing/DECISIONS-USED.md, "Delayed payments").
 export const LIVE_PLAN = { id: 'authority', name: 'Authority', prompts: 300, competitors: 10, logins: 5 }
-const ON_LIVE_PLAN = ['active', 'processing', 'scheduled', 'cancelling', 'ended']
+const ON_LIVE_PLAN = ['active', 'scheduled', 'cancelling', 'ended']
 const livePlan = () => (saved('billing') === 'live' && ON_LIVE_PLAN.includes(subNow() ?? 'active') ? LIVE_PLAN : null)
 export const activePlan = () => nowPlan() ?? (subNow() === 'demo' ? DEMO_PLAN : livePlan() ?? PLAN)
 // shares of the plan's limit, so a preview reads the same on any plan (Growth's 200: 170, 192, 200, 221)

@@ -189,7 +189,7 @@ amber pair). Until one is picked, nothing below changes.
 - **A bank payment is delayed, and the page says so before paying** in the app's own sentence ("Bank payments take 3–5
   business days. Your plan starts once it clears. Pay by card to start now."): a tinted notice for a new signup, one
   muted line for a subscriber changing plans. It never ends on the celebration: the calm "Payment on its way" screen
-  (`CalmMoment` mode `processing`).
+  (`CalmMoment` mode `processing`). Until it clears the plan stays as it is, on Billing and on Plans.
 
 ## 5. Reports (final design, v5)
 

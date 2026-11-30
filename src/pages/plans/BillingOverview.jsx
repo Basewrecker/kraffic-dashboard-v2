@@ -85,7 +85,7 @@ export function Hero({ b, c }) {
     bar = <PeriodBar from={b.periodStart} to={b.paidThrough} words="Last period" color={tier} />
     line = <><TierMark planId={b.plan.id} /><span>Cancelled. You keep <B className="!font-semibold">{b.plan.name}</B> until then</span></>
   } else {
-    top = { label: 'Next charge', amount: b.upcoming?.amount ?? b.price, word: null, date: b.renews, note: b.scheduled ? `for ${b.scheduled.plan.name}` : null }
+    top = { label: 'Next charge', amount: b.upcoming?.amount ?? b.price, word: null, date: b.renews, note: b.scheduled ? `for ${b.scheduled.plan.name}` : b.processing ? `for ${b.processing.plan.name}` : null }
     bar = <PeriodBar from={b.periodStart} to={b.renews} words="Billing period" color={tier} />
     line = b.scheduled ? <><TierMark planId={b.scheduled.plan.id} /><span>Switching to <B className="!font-semibold">{b.scheduled.plan.name}</B> at the renewal</span></>
       : b.upgradedOn ? <><TierMark planId={b.plan.id} /><span>Upgraded to <B className="!font-semibold">{b.plan.name}</B> on <B className="!font-semibold">{shortDate(b.upgradedOn)}</B></span></>
