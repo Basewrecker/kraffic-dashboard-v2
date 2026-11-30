@@ -67,7 +67,7 @@ export const tierColor = (planId) => { const plan = PLANS.find((p) => p.id === p
 // the limits line, from what the plan has; a custom limit reads "Custom" (as the Plans cards word it)
 export const limitsLine = (p) => [
   `${p.prompts}${p.promptsPlus ? '+' : ''} prompts`,
-  p.competitors != null ? `${p.competitors} competitors` : 'Custom competitors',
+  p.competitors != null ? `${p.competitors} competitor${p.competitors === 1 ? '' : 's'}` : 'Custom competitors',
   p.logins != null ? `${p.logins} login${p.logins === 1 ? '' : 's'}` : 'Custom logins',
 ].join(' · ')
 

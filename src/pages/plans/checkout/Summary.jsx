@@ -26,7 +26,7 @@ const Head = ({ plan, onChange }) => (
       {onChange && <LinkBtn muted onClick={onChange}>Change</LinkBtn>}
     </div>
     <p className={`mt-1 text-[14px] leading-5 ${MUTED} tabular-nums`}>
-      {[plan.prompts != null && `${plan.prompts} prompts`, plan.competitors != null && `${plan.competitors} competitors`, plan.logins != null && `${plan.logins} logins`].filter(Boolean).join(' · ')}
+      {[plan.prompts != null && `${plan.prompts} prompts`, plan.competitors != null && `${plan.competitors} competitor${plan.competitors === 1 ? '' : 's'}`, plan.logins != null && `${plan.logins} login${plan.logins === 1 ? '' : 's'}`].filter(Boolean).join(' · ')}
     </p>
   </>
 )

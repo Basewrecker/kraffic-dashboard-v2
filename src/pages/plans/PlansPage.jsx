@@ -128,7 +128,7 @@ function PlanCard({ plan, b, current, req, onAct, picked = false, gone = false, 
   const rows = [
     // where billing is live the price takes the big-number slot, so the prompt count leads this list (never said twice)
     ...(priced ? [[`${plan.prompts}${plan.promptsPlus ? '+' : ''}`, ' prompts']] : []),
-    plan.competitors == null ? ['Custom', ' competitors'] : [String(plan.competitors), ' competitors'],
+    plan.competitors == null ? ['Custom', ' competitors'] : [String(plan.competitors), plan.competitors === 1 ? ' competitor' : ' competitors'],
     plan.logins == null ? ['Custom', ' logins'] : [String(plan.logins), ` login${plan.logins === 1 ? '' : 's'}`],
     [plan.refresh.split(' ')[0], ` ${plan.refresh.split(' ').slice(1).join(' ')}`],
   ]

@@ -5,6 +5,9 @@
 // · { text, muted } (a bold word with a regular tail, e.g. "Weekly", ", then daily").
 const E = (id, label) => ({ label, engine: id })
 const ENG = { chatgpt: E('chatgpt', 'ChatGPT'), aio: E('aio', 'AI Overviews'), aimode: E('aimode', 'AI Mode'), gemini: E('gemini', 'Gemini'), claude: E('claude', 'Claude'), grok: E('grok', 'Grok'), perplexity: { label: 'Perplexity', domain: 'perplexity.ai' } }
+// the sheet's lists, resolved as the app does (lib/plans-display.js ENGINE_STRINGS, ENGINE_ORDER): Google's "AI Overviews
+// + AI Mode" counts as two. Starter: "ChatGPT + Google AI Overviews" (2); Plus: "Starter engines + Gemini and AI Mode" (4)
+const e2 = [ENG.chatgpt, ENG.aio]
 const e4 = [ENG.chatgpt, ENG.aio, ENG.aimode, ENG.gemini]
 const e5 = [...e4, ENG.claude]
 const e7 = [...e5, ENG.grok, ENG.perplexity]
@@ -29,10 +32,13 @@ export const PLANS = [
   { id: 'growth', group: 'dfy', name: 'Growth', tag: 'Most chosen', for: 'For teams growing their share of AI answers', prompts: 200, competitors: 5, logins: 3, refresh: 'Weekly refresh, then daily', engines: e5, enginesLabel: '5 AI engines', call: 'Monthly call' },
   { id: 'authority', group: 'dfy', name: 'Authority', for: 'For category leaders in crowded AI answers', prompts: 300, competitors: 10, logins: 5, refresh: 'Weekly refresh, then daily', engines: e7, enginesLabel: '7 AI engines', call: 'Bi-weekly call' },
   { id: 'enterprise', group: 'dfy', name: 'Enterprise', for: 'For groups with many brands or custom needs', prompts: 500, promptsPlus: true, competitors: null, logins: null, refresh: 'Weekly refresh, then daily', engines: e7, enginesLabel: 'All AI engines', call: 'Bi-weekly call', custom: true },
-  // self-serve: sample names and counts (the mock's own; the app reads them from the sheet)
-  { id: 'starter', group: 'self', name: 'Starter', for: 'For one brand getting a first read on AI search', prompts: 25, competitors: 2, logins: 1, refresh: 'Weekly refresh', engines: e4, enginesLabel: '4 AI engines', call: 'Email support' },
-  { id: 'plus', group: 'self', name: 'Plus', tag: 'Most chosen', for: 'For small teams tracking a focused prompt set', prompts: 50, competitors: 3, logins: 2, refresh: 'Weekly refresh', engines: e4, enginesLabel: '4 AI engines', call: 'Email support' },
-  { id: 'pro', group: 'self', name: 'Pro', for: 'For in-house teams doing GEO work themselves', prompts: 100, competitors: 5, logins: 3, refresh: 'Weekly refresh, then daily', engines: e5, enginesLabel: '5 AI engines', call: 'Email support' },
+  // self-serve: the packages sheet's own numbers (owner, 2026-11-30: "the sheet is the source of truth for every plan
+  // number in the mock"; its copy in the app repo, scripts/fixtures/packages-sheet-local.csv): prompts 10 / 30 / 75,
+  // competitors 1 / 3 / 3, logins 1 / 1 / 1, engines 2 / 4 / 4, weekly refresh. `for` and `call` are the mock's own copy
+  // (the sheet has neither for these plans)
+  { id: 'starter', group: 'self', name: 'Starter', for: 'For one brand getting a first read on AI search', prompts: 10, competitors: 1, logins: 1, refresh: 'Weekly refresh', engines: e2, enginesLabel: '2 AI engines', call: 'Email support' },
+  { id: 'plus', group: 'self', name: 'Plus', tag: 'Most chosen', for: 'For small teams tracking a focused prompt set', prompts: 30, competitors: 3, logins: 1, refresh: 'Weekly refresh', engines: e4, enginesLabel: '4 AI engines', call: 'Email support' },
+  { id: 'pro', group: 'self', name: 'Pro', for: 'For in-house teams doing GEO work themselves', prompts: 75, competitors: 3, logins: 1, refresh: 'Weekly refresh', engines: e4, enginesLabel: '4 AI engines', call: 'Email support' },
 ]
 
 const by = (dfy, self) => ({ visibility: dfy[0], growth: dfy[1], authority: dfy[2], enterprise: dfy[3], starter: self[0], plus: self[1], pro: self[2] })
@@ -41,10 +47,10 @@ const dfyOnly = (v) => by([v, v, v, v], [null, null, null])
 export const SECTIONS = [
   { title: 'Tracking', rows: [
     { label: 'Competition level in your category’s AI answers', values: by(['Low', 'Medium', 'High', 'Any'], ['Low', 'Low', 'Medium']) },
-    { label: 'Refresh', values: by(['Weekly', daily, daily, daily], ['Weekly', 'Weekly', daily]) },
-    { label: 'Competitors tracked (included)', values: by(['3', '5', '10', { plain: 'As agreed' }], ['2', '3', '5']) },
-    { label: 'AI engines tracked', values: by([{ list: e4 }, { list: e5 }, { list: e7 }, { list: e7, more: 'and more' }], [{ list: e4 }, { list: e4 }, { list: e5 }]) },
-    { label: 'Users login', values: by(['2', '3', '5', null], ['1', '2', '3']) },
+    { label: 'Refresh', values: by(['Weekly', daily, daily, daily], ['Weekly', 'Weekly', 'Weekly']) },
+    { label: 'Competitors tracked (included)', values: by(['3', '5', '10', { plain: 'As agreed' }], ['1', '3', '3']) },
+    { label: 'AI engines tracked', values: by([{ list: e4 }, { list: e5 }, { list: e7 }, { list: e7, more: 'and more' }], [{ list: e2 }, { list: e4 }, { list: e4 }]) },
+    { label: 'Users login', values: by(['2', '3', '5', null], ['1', '1', '1']) },
   ] },
   { title: 'Integrations', rows: [
     { label: 'Connect your data', sub: 'Sources that feed prompt research', values: all(SOURCES) },
@@ -58,7 +64,7 @@ export const SECTIONS = [
     { label: 'Website Citation Coverage', sub: 'Cited Pages by Folder; Most Cited Pages; Citation Distribution by AI Engine', values: all(true) },
     { label: 'Weekly Sync History', sub: 'Newly Gained Prompts; Lost Prompts; Improved and Declining Prompts; New and Lost Citations; New and Lost Mentions', values: all(true) },
     { label: 'Sentiment Analysis', sub: 'Overall brand sentiment score; Weekly sentiment changes; Positive, Neutral and Negative sentiment classification; Sentiment score by AI engine; Historical sentiment tracking; Newly detected negative sentiment', values: all(true) },
-    { label: 'Competitors Sentiment Analysis', values: by([null, '1', '3', '5'], [null, null, '1']) },
+    { label: 'Competitors Sentiment Analysis', values: by([null, '1', '3', '5'], [null, null, null]) },
     { label: 'Fact Check', values: all(true) },
   ] },
   { title: 'GEO work', rows: [
