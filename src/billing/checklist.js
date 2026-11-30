@@ -72,7 +72,7 @@ export const SCREENS = [
     ['First subscription (card)', `${KN}&method=card`], ['Downgrade (no tabs)', '/plans/checkout?plan=growth&from=authority&billing=live&sub=active&now=authority'],
     ['Done · upgrade', `${K}&step=done`], ['Done · a bank payment on its way', `${K}&step=done&paid=bank`], ['Done · a bank payment on its way, a new signup', `${KN}&step=done&paid=bank`],
     ['Done · downgrade (calm)', '/plans/checkout?plan=growth&from=authority&billing=live&sub=active&now=authority&step=done'], ['Done · cancel (calm)', `${P}&sub=cancelling&tab=billing&bye=1`],
-    ['The four plan cards', '/plans/checkout?step=cards'], ['Tier colours, proposed (for approval, not applied)', '/plans/checkout?step=tiers'],
+    ['The four plan cards', '/plans/checkout?step=cards'], ['Tier colours (the indigo ramp, reference)', '/plans/checkout?step=tiers'],
   ] },
   { n: 4, title: 'Manage subscription (the "Billing" tab)', states: [
     ['Active · Overview (on Authority since Nov 29)', `${B}&sub=active`],

@@ -109,9 +109,16 @@ amber pair). Until one is picked, nothing below changes.
   **Red** (`--negative`, `--rep-down-bg`, `--bill-fail-*`) for a failed payment and its notice; **amber**
   (`--bill-warn-*`) for something that needs doing soon (a card about to expire).
   **Tiers:** each plan level has one muted colour, used wherever a plan appears (chart bars and the step line, plan
-  chips, the Invoices "For" column, Activity's plan-change icons, the plan card's tier mark): `--tier-visibility` (sky),
-  `--tier-growth` (soft indigo), `--tier-authority` (indigo), `--tier-enterprise` (lavender). They are the Share of
-  voice palette's cool steps (`utils/brandColors.js`), light and dark; self-serve plans take them by level.
+  chips, the Invoices "For" column, Activity's plan-change icons, the plan card's tier mark). **One indigo ramp**
+  (owner, 2026-11-30; it replaced sky / soft indigo / indigo / lavender, which did not read as a ladder): one hue
+  (243°, the brand indigo), lightest for the lowest tier to deepest for the top, in both themes, as the tier mark's
+  bars rise. Light: `--tier-visibility` `#8984EB` · `--tier-growth` `#6C65E8` · `--tier-authority` `#4F46E5` (the brand
+  indigo) · `--tier-enterprise` `#261FB0`. Dark: `#C7C4FB` · `#9F9BF6` · `#7B75F1` · `#5750E9`. Rules they were made
+  to: the small tier mark is 3:1 or more against its background (white and the page in light; the page, the surface
+  and the ink card in dark); neighbours are 1.4:1 apart or more in light (Authority is pinned to the brand indigo and
+  Visibility to 3:1, so 1.5 is not reachable for both gaps) and 1.5:1 in dark; Enterprise is 1.75:1 from Authority in
+  light. Soft fills (`tierSoft`) and past bars (`tierPast`) are mixes of these. Self-serve plans take them by level.
+  Reference page: `/plans/checkout?step=tiers`; the full contrast table is in `docs/billing-final.md`.
   So the Billing page has coloured status pills (Paid green, Failed red; Upcoming, Processing, Void and Refunded
   neutral), tier-coloured plan chips and coloured meters: an exception to "no coloured pills" above, for this page
   only. Engines show their own logo colours, bare and one size (Perplexity is drawn in `icons.jsx`). No gradients

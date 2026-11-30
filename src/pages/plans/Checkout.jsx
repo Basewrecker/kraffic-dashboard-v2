@@ -209,7 +209,7 @@ export default function Checkout() {
 
   // design preview: the plan cards side by side (owner's round 2 comparison; not a product page)
   if (params.get('step') === 'cards') return <Suspense fallback={null}><CardsPreview /></Suspense>
-  // design preview: the proposed tier colours, for approval (not applied anywhere else)
+  // design reference: the tier colours (the indigo ramp, as applied everywhere)
   if (params.get('step') === 'tiers') return <Suspense fallback={null}><TierSwatches /></Suspense>
   // states that replace the page
   const plain = (title, body, cta) => (

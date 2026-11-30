@@ -1664,13 +1664,20 @@ html[data-theme="dark"] {
 /* Billing round 7 (owner, 2026-11-30: "Rebuild all 4 tabs to a finished, premium standard … colour with meaning";
    pages/plans/Billing*.jsx, checkout/PlanCard.jsx).
    TIER COLOURS: one muted hue per plan level, used wherever a plan appears (chart bars and step line, plan chips, the
-   Invoices "For" column, Activity's plan-change icons, the plan card's tier mark). They are the Share of voice
-   palette's cool steps (utils/brandColors.js BRAND_PALETTE / BRAND_PALETTE_DARK: sky, soft indigo, indigo, lavender),
-   so no new hue enters the app; none of them is the green of "Paid" or the amber / red of a limit.
+   Invoices "For" column, Activity's plan-change icons, the plan card's tier mark).
+   ONE INDIGO RAMP (owner, 2026-11-30: "one ramp of a single hue (our indigo), lightest for the lowest tier to deepest
+   for the top tier, four steps, all muted", approved with "darker Visibility (tier mark ≥3:1 on white), deeper
+   Enterprise so it's clearly apart from Authority, light and dark"). Hue 243°, the brand indigo's (utils/brandColors.js
+   BRAND_PALETTE[0] #4F46E5 = Authority in light); lightest → deepest in both themes, as the tier mark's bars rise.
+   WCAG contrast (docs/billing-final.md has the full table):
+     light  #8984EB 3.20 on white, 3.06 on the page · #6C65E8 4.50 · #4F46E5 6.29 · #261FB0 11.02; neighbours 1.41, 1.40, 1.75
+            (Authority stays the brand indigo and Visibility must reach 3:1, so those two gaps cannot both reach 1.5)
+     dark   #C7C4FB 11.44 on the dark surface · #9F9BF6 7.64 · #7B75F1 5.09 · #5750E9 3.35; neighbours 1.50, 1.50, 1.52
+   On the ink plan card the mark is the theme's value lifted toward white (.done-metal[data-tier]): 4.9:1 or more.
+   None of them is the green of "Paid" or the amber / red of a limit. The reference page: /plans/checkout?step=tiers.
    --eng-perplexity: Perplexity's own mark colour (icons.jsx). --card-visa: Visa's blue on a light tile. */
 :root {
-  --tier-visibility: #38BDF8; --tier-growth: #818CF8; --tier-authority: #4F46E5; --tier-enterprise: #A78BFA;
-  --tier-next-visibility: #BCB9F5; --tier-next-growth: #8E89EE; --tier-next-authority: #4F46E5; --tier-next-enterprise: #3731A0; /* PROPOSED (one indigo ramp), awaiting the owner's approval: used only by the swatch preview (checkout/TierSwatches.jsx) */
+  --tier-visibility: #8984EB; --tier-growth: #6C65E8; --tier-authority: #4F46E5; --tier-enterprise: #261FB0;
   --eng-perplexity: #20808D;
   --card-visa: #1434CB;
   --bill-hero-shadow: 0 1px 2px rgb(23 20 18 / 0.04), 0 16px 40px -24px rgb(23 20 18 / 0.18);
@@ -1681,14 +1688,12 @@ html[data-theme="dark"] {
   --bill-grid: #ECEAE8;
 }
 html[data-theme="dark"] {
-  --tier-visibility: #5FCAF9; --tier-growth: #A8AFFA; --tier-authority: #716AEA; --tier-enterprise: #C5B2FC;
-  --tier-next-visibility: #C3C0F6; --tier-next-growth: #9C97F0; --tier-next-authority: #716AEA; --tier-next-enterprise: #5A55BB;
+  --tier-visibility: #C7C4FB; --tier-growth: #9F9BF6; --tier-authority: #7B75F1; --tier-enterprise: #5750E9;
   --eng-perplexity: #32B8C9; --card-visa: #FFFFFF; --bill-hero-shadow: 0 1px 0 rgb(255 255 255 / 0.04) inset; --bill-grid: #222222;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --tier-visibility: #5FCAF9; --tier-growth: #A8AFFA; --tier-authority: #716AEA; --tier-enterprise: #C5B2FC;
-    --tier-next-visibility: #C3C0F6; --tier-next-growth: #9C97F0; --tier-next-authority: #716AEA; --tier-next-enterprise: #5A55BB;
+    --tier-visibility: #C7C4FB; --tier-growth: #9F9BF6; --tier-authority: #7B75F1; --tier-enterprise: #5750E9;
     --eng-perplexity: #32B8C9; --card-visa: #FFFFFF; --bill-hero-shadow: 0 1px 0 rgb(255 255 255 / 0.04) inset; --bill-grid: #222222;
   }
 }
