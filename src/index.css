@@ -1678,6 +1678,7 @@ html[data-theme="dark"] {
    --eng-perplexity: Perplexity's own mark colour (icons.jsx). --card-visa: Visa's blue on a light tile. */
 :root {
   --tier-visibility: #8984EB; --tier-growth: #6C65E8; --tier-authority: #4F46E5; --tier-enterprise: #261FB0;
+  --tier-on-visibility: #171412; --tier-on-growth: #FFFFFF; --tier-on-authority: #FFFFFF; --tier-on-enterprise: #FFFFFF; /* the text inside a tier-coloured bar: ink or white, whichever reads better (billing/tierText.js, tested: 4.5:1 or more) */
   --eng-perplexity: #20808D;
   --card-visa: #1434CB;
   --bill-hero-shadow: 0 1px 2px rgb(23 20 18 / 0.04), 0 16px 40px -24px rgb(23 20 18 / 0.18);
@@ -1689,11 +1690,13 @@ html[data-theme="dark"] {
 }
 html[data-theme="dark"] {
   --tier-visibility: #C7C4FB; --tier-growth: #9F9BF6; --tier-authority: #7B75F1; --tier-enterprise: #5750E9;
+  --tier-on-visibility: #171412; --tier-on-growth: #171412; --tier-on-authority: #171412; --tier-on-enterprise: #FFFFFF;
   --eng-perplexity: #32B8C9; --card-visa: #FFFFFF; --bill-hero-shadow: 0 1px 0 rgb(255 255 255 / 0.04) inset; --bill-grid: #222222;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --tier-visibility: #C7C4FB; --tier-growth: #9F9BF6; --tier-authority: #7B75F1; --tier-enterprise: #5750E9;
+    --tier-on-visibility: #171412; --tier-on-growth: #171412; --tier-on-authority: #171412; --tier-on-enterprise: #FFFFFF;
     --eng-perplexity: #32B8C9; --card-visa: #FFFFFF; --bill-hero-shadow: 0 1px 0 rgb(255 255 255 / 0.04) inset; --bill-grid: #222222;
   }
 }

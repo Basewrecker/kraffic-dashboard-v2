@@ -10,7 +10,7 @@ import { invoicesByMonth, planSince } from '../../billing/usage.js'
 import { B, TextLink } from '../../billing/ui.jsx'
 import PlanCard from './checkout/PlanCard'
 import { DownloadBtn } from './BillingInvoices'
-import { Count, EngineLogos, HERO, IntroCtx, InvPill, Meter, MeterTip, PlanChip, T, TierMark, limitsOf, monthsOf, planName, tierColor, tierPast, tierSoft, useOn } from './BillingParts'
+import { Count, EngineLogos, HERO, IntroCtx, InvPill, Meter, MeterTip, PlanChip, T, TierMark, limitsOf, monthsOf, planName, tierColor, tierOn, tierPast, tierSoft, useOn } from './BillingParts'
 
 // The Billing page's Overview. Round 7 (owner, 2026-11-30):
 //   Hero            the tab's one strong surface. Left: the Done screen's plan card, richer (brushed finish, the
@@ -270,8 +270,8 @@ export function HistoryChart({ b, u }) {
                       <span data-hatch={extra > 0 ? '' : undefined} className="bill-grow relative block min-h-0 w-full" style={{ flexGrow: extra, flexBasis: 0 }}>{extra > 0 && <Hatch color={fill(rest[0].plan)} soft={tierSoft(rest[0].plan, 24)} />}</span>
                     </span>
                   </span>
-                  <span aria-hidden data-bar-value className={`bill-grow pointer-events-none absolute left-1/2 z-[2] -translate-x-1/2 whitespace-nowrap text-[13px] leading-[18px] font-semibold tabular-nums ${spend ? 'max-sm:hidden' : ''} ${inside ? (extra ? 'rounded bg-[var(--color-page)] px-1.5 text-stone-900' : m.last && !failed ? 'text-on-ink' : 'text-stone-900') : m.last ? 'text-stone-900' : 'text-stone-600'} ${on ? 'opacity-100' : 'opacity-0'}`}
-                    style={{ bottom: inside ? `calc(${pct(value)}% - 22px)` : `calc(${pct(value)}% + 4px)`, transitionDelay: on ? '0ms' : `${500 + i * 40}ms` }}>
+                  <span aria-hidden data-bar-value className={`bill-grow pointer-events-none absolute left-1/2 z-[2] -translate-x-1/2 whitespace-nowrap text-[13px] leading-[18px] font-semibold tabular-nums ${spend ? 'max-sm:hidden' : ''} ${inside ? (extra ? 'rounded bg-[var(--color-page)] px-1.5 text-stone-900' : m.last && !failed ? '' : 'text-stone-900') : m.last ? 'text-stone-900' : 'text-stone-600'} ${on ? 'opacity-100' : 'opacity-0'}`}
+                    style={{ color: inside && !extra && m.last && !failed ? tierOn(basePlan) : undefined, bottom: inside ? `calc(${pct(value)}% - 22px)` : `calc(${pct(value)}% + 4px)`, transitionDelay: on ? '0ms' : `${500 + i * 40}ms` }}>
                     {spend ? (value ? money(value) : '—') : value}
                   </span>
                   {/* the proration's own label, beside its hatched part (wide screens) */}

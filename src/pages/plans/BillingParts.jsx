@@ -7,7 +7,7 @@ import { reducedMotion } from '../../lib/motionTokens'
 import { meterOf } from '../../billing/usage.js'
 import { BRAND_LIMIT } from '../../billing/state.js'
 import { Skeleton, StatusPill } from '../../billing/ui.jsx'
-import { tierColor, tierOf } from './checkout/PlanCard'
+import { tierColor, tierOf, tierOn } from './checkout/PlanCard'
 
 // The Billing page's shared pieces. Round 7 (owner, 2026-11-30: "it still looks like a template: identical white
 // cards, green on everything, weak type, no visible interaction, repeated content. Rebuild all 4 tabs to a finished,
@@ -67,7 +67,7 @@ export const TONE = {
   warn: { bar: 'bg-[var(--ring-warn)]', dot: 'bg-[var(--ring-warn)]', css: 'var(--ring-warn)', word: 'Close to the limit' },
   full: { bar: 'bg-[var(--ring-full)]', dot: 'bg-[var(--ring-full)]', css: 'var(--ring-full)', word: 'At the limit' },
 }
-export { tierColor }
+export { tierColor, tierOn }
 // a tier colour as a soft fill (a chip, an icon disc) and as a past month's bar
 export const tierSoft = (planId, pct = 13) => `color-mix(in srgb, ${tierColor(planId)} ${pct}%, transparent)`
 export const tierPast = (planId) => `color-mix(in srgb, ${tierColor(planId)} 46%, var(--color-page))`

@@ -63,6 +63,9 @@ export function tierOf(plan) {
 }
 // the plan's tier colour (Billing round 7): one token per level in its group (index.css --tier-*)
 const TIER_VARS = ['var(--tier-visibility)', 'var(--tier-growth)', 'var(--tier-authority)', 'var(--tier-enterprise)']
+// the text colour inside a bar of that tier colour (index.css --tier-on-*; billing/tierText.js decides, tested)
+const TIER_ON = ['var(--tier-on-visibility)', 'var(--tier-on-growth)', 'var(--tier-on-authority)', 'var(--tier-on-enterprise)']
+export const tierOn = (planId) => { const plan = PLANS.find((p) => p.id === planId); return plan ? TIER_ON[tierOf(plan).level - 1] ?? 'var(--on-ink)' : 'var(--on-ink)' }
 export const tierColor = (planId) => { const plan = PLANS.find((p) => p.id === planId); return plan ? TIER_VARS[tierOf(plan).level - 1] ?? 'var(--ink)' : 'var(--ink)' }
 // the limits line, from what the plan has; a custom limit reads "Custom" (as the Plans cards word it)
 export const limitsLine = (p) => [
