@@ -100,14 +100,14 @@ function BigDate({ iso, size = 'text-display-sm', muted = false }) {
 const Dots = () => <span aria-hidden className="text-stone-400">••••</span>
 function KeepBtn({ b, off, scheduled }) {
   const [anchor, setAnchor] = useState(null)
-  const label = scheduled ? `Keep ${b.plan.name}` : 'Keep my plan'
+  const label = 'Keep my plan' // owner, 2026-11-30: the undo of a cancellation or a booked change reads "Keep my plan" everywhere
   // the calm screens' own words (checkout/CalmMoment.jsx)
   const body = scheduled ? `Your change to ${b.scheduled.plan.name} will be withdrawn.` : `It renews ${shortDate(b.paidThrough)}${b.price != null ? ` at ${money(b.price)} per month` : ''}.`
   return (
     <>
       <Btn look="ink" tipAt="end" off={off} data-withdraw onClick={(e) => setAnchor(e.currentTarget)} className="max-md:w-full">{label}</Btn>
       {anchor && (
-        <ConfirmPopover anchor={anchor} title={`Keep ${b.plan.name}?`} body={body} confirmLabel={label} cancelLabel="Not now"
+        <ConfirmPopover anchor={anchor} title="Keep my plan?" body={body} confirmLabel={label} cancelLabel="Not now"
           onConfirm={() => { setAnchor(null); setParams({ sub: 'active', to: null, msg: scheduled ? 'withdrawn' : 'resumed' }) }} onCancel={() => setAnchor(null)} />
       )}
     </>
@@ -291,7 +291,7 @@ function CancelPlan({ b }) {
       <div className="flex flex-col gap-2 text-[14px] leading-5 text-stone-700 text-pretty">
         {now
           ? <p>Your plan ends <B>now</B>. The overdue invoice is cancelled and you won’t be charged for it. <Pending n="decision 12">Your dashboard is kept for 90 days</Pending> and your invoices stay available.</p>
-          : <p>You keep everything until <B>{shortDate(b.renews)}</B>. After that: scans stop, <Pending n="decision 12">your dashboard is kept for 90 days</Pending>, and your invoices stay available. You can resume any time before {shortDate(b.renews)}.</p>}
+          : <p>You keep everything until <B>{shortDate(b.renews)}</B>. After that: scans stop, <Pending n="decision 12">your dashboard is kept for 90 days</Pending>, and your invoices stay available. You can keep your plan any time before {shortDate(b.renews)}.</p>}
         {b.scheduled && <p>Your switch to {b.scheduled.plan.name} is withdrawn too.</p>}
         {b.seller === 'paused' && <Pending as="p" n="owner sign-off" className="text-stone-600">We’ve received your cancellation. We’ll confirm it by email as soon as it’s in place.</Pending>}
       </div>
@@ -325,7 +325,7 @@ function HeaderActions({ b, off, dead, view }) {
         </>
       )}
       {confirm && (
-        <ConfirmPopover anchor={confirm} title={`Keep ${b.plan.name}?`} body={`It renews ${shortDate(b.paidThrough)} at ${money(b.price)} per month.`} confirmLabel="Keep my plan" cancelLabel="Not now"
+        <ConfirmPopover anchor={confirm} title="Keep my plan?" body={`It renews ${shortDate(b.paidThrough)} at ${money(b.price)} per month.`} confirmLabel="Keep my plan" cancelLabel="Not now"
           onConfirm={() => { setConfirm(null); setParams({ sub: 'active', msg: 'resumed' }) }} onCancel={() => setConfirm(null)} />
       )}
     </div>

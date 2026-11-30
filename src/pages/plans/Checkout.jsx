@@ -222,7 +222,7 @@ export default function Checkout() {
   )
   if (show === 'subscribed' || (b.hasSub && ['cancelling', 'pastdue'].includes(b.status) && !isDone) || (hasSub && current?.id === plan.id && !isDone)) {
     return plain('You already have a plan',
-      <>You’re on {b.plan.name}{b.status === 'cancelling' ? ', and it’s set to end. Resume it to change plans.' : b.status === 'pastdue' ? '. Pay the overdue invoice to change plans.' : '. To change it, open Billing.'}</>,
+      <>You’re on {b.plan.name}{b.status === 'cancelling' ? ', and it’s set to end. Keep your plan to change plans.' : b.status === 'pastdue' ? '. Pay the overdue invoice to change plans.' : '. To change it, open Billing.'}</>,
       <PayButton label="Open Billing" onClick={() => navigate('/plans?tab=billing')} />)
   }
   if (show === 'retired') {

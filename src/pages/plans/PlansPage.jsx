@@ -102,7 +102,7 @@ function cardAction(plan, b, current) {
         : guard({ label: 'Switch', look: 'soft', act: 'review' })
     case 'cancelling': return mine
       ? guard({ label: 'Keep my plan', look: 'ink', act: 'resume', helper: <>Your plan ends <B>{date(b.paidThrough)}</B>.</> })
-      : { label: planAction(plan, current) === 'Upgrade' ? 'Upgrade at renewal' : 'Switch at renewal', look: 'soft', off: b.who === 'viewas' ? 'Can’t change plans from this view' : 'Resume your plan to switch.' }
+      : { label: planAction(plan, current) === 'Upgrade' ? 'Upgrade at renewal' : 'Switch at renewal', look: 'soft', off: b.who === 'viewas' ? 'Can’t change plans from this view' : 'Keep your plan to switch.' }
     case 'pastdue': return mine
       ? guard({ label: 'Pay now', look: 'soft', act: 'payinvoice' }) // not black: the banner above has the page's one black Pay now
       : { label: planAction(plan, current) === 'Upgrade' ? 'Upgrade at renewal' : 'Switch at renewal', look: 'soft', off: b.who === 'viewas' ? 'Can’t change plans from this view' : 'Pay the overdue invoice to switch plans.' }
@@ -217,7 +217,7 @@ const MESSAGES = {
   resumed: (b) => <>Your plan is back on. It renews <B>{shortDate(b.renews)}</B>.</>,
   withdrawn: (b) => <>You’re staying on {b.plan.name}.</>,
   scheduled: (b) => <>{b.scheduled?.plan.name} starts <B>{shortDate(b.scheduled?.starts)}</B>.</>,
-  cancelled: (b) => <>Your plan ends <B>{shortDate(b.paidThrough)}</B>. You can resume before then.</>,
+  cancelled: (b) => <>Your plan ends <B>{shortDate(b.paidThrough)}</B>. You can keep it any time before then.</>,
   paid: () => <>Payment received. Thank you.</>,
   upgraded: (b) => <>You’re on {b.plan.name} now. It renews <B>{shortDate(b.renews)}</B>.</>, // after the checkout (round 2)
   card: () => <>Your card was updated.</>,
@@ -436,11 +436,11 @@ export default function PlansPage() {
       </div>
 
       {confirm?.kind === 'withdraw' && (
-        <ConfirmPopover anchor={confirm.anchor} title={`Stay on ${b.plan.name}?`} body={`The switch to ${confirm.plan.name} on ${shortDate(b.scheduled?.starts)} is withdrawn.`} confirmLabel="Withdraw change" cancelLabel="Keep it"
+        <ConfirmPopover anchor={confirm.anchor} title="Keep my plan?" body={`Your change to ${confirm.plan.name} will be withdrawn.`} confirmLabel="Keep my plan" cancelLabel="Not now"
           onConfirm={() => { setConfirm(null); setParams({ sub: 'active', msg: 'withdrawn' }) }} onCancel={() => setConfirm(null)} />
       )}
       {confirm?.kind === 'resume' && (
-        <ConfirmPopover anchor={confirm.anchor} title={`Resume ${b.plan.name}?`} body={`It renews ${shortDate(b.paidThrough)} at ${money(b.price)} per month.`} confirmLabel="Resume plan" cancelLabel="Not now"
+        <ConfirmPopover anchor={confirm.anchor} title="Keep my plan?" body={`It renews ${shortDate(b.paidThrough)} at ${money(b.price)} per month.`} confirmLabel="Keep my plan" cancelLabel="Not now"
           onConfirm={() => { setConfirm(null); setParams({ sub: 'active', msg: 'resumed' }) }} onCancel={() => setConfirm(null)} />
       )}
     </>

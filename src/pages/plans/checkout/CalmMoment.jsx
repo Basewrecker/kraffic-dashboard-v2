@@ -16,7 +16,8 @@ import { BANK_NOTICE_CHANGE, BANK_WAIT } from './PayMethods'
 // Downgrade: the usage against the new limits ("152 of 200") with the change as a small muted "−100" (owner,
 // 2026-11-30: no "was 300"; never green or red); over a new limit the column
 // turns amber and one line says what to do. The engines that leave sit dimmed at the end of the row ("Not on Growth
-// from Dec 27"). Buttons: "Keep Authority" (an inline confirm withdraws the change) and "See my plan" (both cards
+// from Dec 27"). Buttons: "Keep my plan" (owner, 2026-11-30: the undo reads "Keep my plan" everywhere; an inline
+// confirm, "Keep my plan? Your change to Growth will be withdrawn.", withdraws the change) and "See my plan" (both cards
 // shrink into Plans). Cancel: one line on what's kept (the cancel dialog's own words); "Keep my plan" (resumes, with
 // a confirm) and "See billing".
 // Processing (owner, 2026-11-30: a bank payment takes days, and nothing changes until it clears): "Payment on its way".
@@ -49,7 +50,7 @@ const outlined = `${btn} border border-[var(--done-faint)] transition-colors dur
 // mode 'downgrade': from (the plan they keep until `date`) → to · mode 'cancel': from ends on `date`
 // mode 'processing': a bank payment for `to` (amount, last4), expected to clear on `date`; from: the plan they stay on
 // until then, or null for a new signup · onDashboard()
-// usage { prompts, competitors, logins } (downgrade) · price (cancel: the renewal price, for the resume confirm)
+// usage { prompts, competitors, logins } (downgrade) · price (cancel: the renewal price, for the "Keep my plan" confirm)
 // onPlan({ defer, kept }) · onKeep() (the change is withdrawn / the plan resumed; called when they leave)
 export default function CalmMoment({ mode, from, to = null, date, email, usage = null, price = null, amount = null, last4 = null, handoff = null, onPlan, onKeep, onDashboard }) {
   const root = useRef(null)
@@ -264,10 +265,10 @@ export default function CalmMoment({ mode, from, to = null, date, email, usage =
         {/* the confirmation line and the way on; Keep … asks first, right here */}
         <p data-d="end" className="mt-8 text-small text-[var(--done-muted)]">We’ve sent a confirmation to {email}.</p>
         {step === 'confirm' ? (
-          <div data-d="confirm" role="group" aria-label={down ? `Keep ${from.name}?` : 'Keep your plan?'} className="mt-5 flex w-full max-w-[420px] flex-col items-center gap-4 rounded-2xl border border-[var(--done-line)] px-5 py-4">
-            <p className="text-small"><span className="font-medium">{down ? `Keep ${from.name}?` : `Keep ${from.name}?`}</span> <span className="text-[var(--done-muted)]">{down ? `Your change to ${to.name} will be withdrawn.` : `It renews ${day}${price != null ? ` at ${price} per month` : ''}.`}</span></p>
+          <div data-d="confirm" role="group" aria-label="Keep my plan?" className="mt-5 flex w-full max-w-[420px] flex-col items-center gap-4 rounded-2xl border border-[var(--done-line)] px-5 py-4">
+            <p className="text-small"><span className="font-medium">Keep my plan?</span> <span className="text-[var(--done-muted)]">{down ? `Your change to ${to.name} will be withdrawn.` : `It renews ${day}${price != null ? ` at ${price} per month` : ''}.`}</span></p>
             <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row-reverse">
-              <button type="button" data-calm-confirm onClick={stop(keep)} className={white}>{down ? `Keep ${from.name}` : 'Keep my plan'}</button>
+              <button type="button" data-calm-confirm onClick={stop(keep)} className={white}>Keep my plan</button>
               <button type="button" onClick={stop(() => { setStep('done'); focusSoon('[data-calm-keep]') })} className={outlined}>Not now</button>
             </div>
           </div>
@@ -275,7 +276,7 @@ export default function CalmMoment({ mode, from, to = null, date, email, usage =
           <div data-d="end" className="mt-5 flex w-full max-w-[342px] flex-col gap-2 sm:w-auto sm:max-w-none sm:flex-row-reverse">
             <button type="button" data-calm-main data-cx-see-plan onClick={stop(leave)} className={white}>{down ? 'See my plan' : 'See billing'}</button>
             {proc && <button type="button" data-calm-dashboard onClick={stop(() => onDashboard?.())} className={outlined}>Go to the dashboard</button>}
-            {!proc && step !== 'kept' && <button type="button" data-calm-keep onClick={stop(ask)} className={outlined}>{down ? `Keep ${from.name}` : 'Keep my plan'}</button>}
+            {!proc && step !== 'kept' && <button type="button" data-calm-keep onClick={stop(ask)} className={outlined}>Keep my plan</button>}
           </div>
         )}
       </div>
