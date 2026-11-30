@@ -251,22 +251,50 @@ reference page. One hue (243°), lightest → deepest in both themes. WCAG contr
 **8. The mandate sentence is removed** from the Bank tab, with its `?notes=1` outline; the payment provider shows its
 own. (The "Invented" list above still names it: it no longer exists.)
 
-## Not finished: screenshots paused (owner, 2026-11-30)
+## The owner's third answers, and the final run (2026-11-30)
 
-All headless-browser runs are on hold (the Mac ran out of memory). `final/` holds a partial, stale set (it predates
-the answers above: Dermasuri, "was 200", the old tier colours, the old Plans cards, the mandate line). Nothing after
-`dedaef8e` has been seen in a browser. To run when the owner says so, one at a time, from `_sync-tools/`:
+"1. Plans on a paying account: follow the app's Nov 29 labels too ("Upgrade now" / "Upgrade at renewal"). The mock
+always follows the app's approved wording. 2. Tier ramp approved as is. […] use dark text, not white, inside Visibility
+chart bars. 3. Then run the final set […]". `CLAUDE.md` §2 now carries the rule: billing and Plans copy follows the
+app's approved wording.
 
-1. `billing8-shots.mjs`: the whole set again (every Billing tab and state changed colour; Plans, checkout-bank and
-   the calm screens changed).
-2. `shot.mjs` on `/plans/checkout?step=tiers`, light and dark (the tier reference page), replacing the two static strips.
-3. Plans: `plans-on-growth`, `plans-on-authority` (in the set), plus the booked plan (`&sub=scheduled&to=growth&tab=plans`),
-   cancelling (`&sub=cancelling&tab=plans`), self-serve (`&sub=none&group=self`) and not-live (`/plans?billing=off`).
-4. `billing8-sheet.mjs` (contact sheet).
-5. `billing8.mjs`, `billing8-interact.mjs`, `nocompare8.mjs`, `billing7-flows.mjs` on the final code. Expect
-   `billing7-interact.mjs` and `billing7-flows.mjs` to need their Plans selectors and "Keep Authority" / "Resume"
-   texts updated.
-6. `vite build`, then delete the output; delete `final/_work/`.
+**Plans, live states** (`PlansPage.jsx` `cardAction`; source: the app's `components/dashboard-redesign/billing/
+billing-ui.tsx`, `BillingCardAction` at line 295 and its constants at lines 39–65, read only):
+
+| State | Was in the mock | Now (the app's string) | App source |
+|---|---|---|---|
+| Active, a plan that costs more | "Upgrade" | "Upgrade now" | line 333 |
+| Active, bigger by limits but not dearer | "Upgrade" | "Upgrade at renewal" | line 333 |
+| Active, any other plan | "Switch" | "Switch at renewal" | line 333 |
+| Cancelling, the current plan | "Keep my plan" + "Your plan ends Dec 27" | "Manage subscription" (ink); the note stays "Your plan" | lines 319–322 |
+| Cancelling, other plans | "Upgrade at renewal" / "Switch at renewal" | "Upgrade now" / "… at renewal" by the same rule, off | lines 333–335 |
+| Past due, the current plan | "Pay now" (outlined) | "Manage subscription" (ink) | lines 319–322 |
+| Past due, other plans | as cancelling | as cancelling, tip "Pay the overdue invoice to switch plans." (`PAST_DUE_TIP`, line 40) | line 335 |
+| Bank payment processing, its plan | "Processing" + a line in the note slot | "Processing", off, tip `BANK_TIP_CHANGE` (line 64); no line | line 312 |
+| Payment started, its plan | "Finish payment" + "You started a payment … held until" | "Finish payment" (ink), no line | lines 345–346 |
+| Payment started, other plans | dead "Subscribe" | the short label, off, tip "You started a payment for Authority. Finish or change it first." | line 344 |
+| Demo, the demo's plan | "Subscribe", tag "Your demo plan" | "Subscribe" (ink), note "Your plan" | lines 349–352 |
+| Demo, other plans | "Upgrade" or "Subscribe" | "Upgrade" or "Switch" (the short label) | line 349 |
+| Team member | tip | "Only the account owner can change the plan." (`TEAM_TIP`, line 41), unchanged | line 55 |
+| Client view | tip | "Can't change plans from this view" (`VIEWING_TIP_BILLING`, line 42), unchanged | line 53 |
+
+One string is the owner's, not the app's: the app's `CANCELLING_TIP` is "Resume your plan to switch."; the owner's
+"Keep my plan" answer (no "Resume") makes it "Keep your plan to switch." in the mock. No plan / ended keep the mock's
+"Subscribe" (the app's label there depends on a current plan the mock's sample does not have).
+
+**Text inside a tier bar** (`billing/tierText.js`, tested; `--tier-on-*` in `index.css`): ink or white, whichever has
+the higher contrast. Light: Visibility ink 5.73 (white was 3.20) · Growth white 4.50 · Authority white 6.29 · Enterprise
+white 11.02. Dark: Visibility ink 11.10 · Growth ink 7.42 · Authority ink 4.94 · Enterprise white 5.63.
+
+**Final run, one browser at a time:** `billing8.mjs` 141 addresses × 1440 / 1024 / 390: no findings ·
+`billing8-interact.mjs` 44 checks, all passed · `billing7-interact.mjs` all passed (its texts updated: "bank payment",
+"Keep my plan") · `nocompare8.mjs` 39 screens, no comparison, no "N → N", no "was N" · `billing7-flows.mjs` 3 of 4 (the
+old upgrade address fails as in round 7) · unit tests 461 pass, 1 skipped · `vite build` passes.
+`/Volumes/Files/kraffic-design/billing/final/`: 121 files (118 screens in `billing/`, `checkout/`, `done/`, `states/`,
+`plans/`, `northfield/`, plus `contact-sheet.png` and `tier-swatches-light|dark.png` from `/plans/checkout?step=tiers`).
+
+Seen and left: at 1024 the Plans cards keep their 240px width, so the row scrolls sideways to the current plan and the
+first card is partly off the left edge (as before this round). The sidebar's brand switcher cuts "northfield.exam…".
 
 ## Open for the owner
 
