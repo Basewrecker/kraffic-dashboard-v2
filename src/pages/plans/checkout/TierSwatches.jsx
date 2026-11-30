@@ -50,7 +50,10 @@ export default function TierSwatches() {
                   <span className="flex h-full w-11 items-end rounded-t-md" style={{ background: tierSoft(p.id, 12) }}><span className="block w-full rounded-t-md" style={{ height: `${56 + i * 10}%`, background: c }} /></span>
                   <span className="mt-2 flex-1 self-start border-t-2" style={{ borderColor: c }} />
                 </div>
-                <PlanCard plan={p} />
+                {/* the plan card at its own width (340px), scaled to the column, so its lines never clip here */}
+                <div className="relative mt-auto h-[152px] w-full overflow-hidden rounded-[14px]" style={{ '--done-card-shadow': 'inset 0 1px 0 rgb(255 255 255 / 0.14)' }}>
+                  <div className="absolute left-0 top-0 w-[360px] origin-top-left" style={{ transform: 'scale(var(--fit))' }} ref={(el) => { if (el?.parentElement) el.style.setProperty('--fit', String(el.parentElement.clientWidth / 360)) }}><PlanCard plan={p} /></div>
+                </div>
               </li>
             )
           })}
