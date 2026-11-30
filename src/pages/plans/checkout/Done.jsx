@@ -57,8 +57,8 @@ function Gain({ label, from, to, skip, at, count }) {
       <span className="mt-1 flex flex-wrap items-baseline justify-center gap-x-2">
         <span className="text-[32px] leading-9 font-bold tracking-[-0.035em] tabular-nums md:text-[48px] md:leading-[52px]">{n}</span>
         {count && delta > 0 && <span className="mo-fade text-[15px] leading-5 font-semibold tabular-nums text-[var(--moment-up)]" style={{ '--d': `${at + 820}ms` }}>+{delta}</span>}
+        {!count && delta != null && delta < 0 && <span className="text-[15px] leading-5 font-medium tabular-nums text-[var(--moment-muted)]">−{-delta}</span>}
       </span>
-      {from != null && from !== to && <span className="mt-0.5 text-[12px] leading-4 text-[var(--moment-muted)] tabular-nums">was {from}</span>}
     </div>
   )
 }

@@ -323,8 +323,7 @@ export default function DoneMoment({ plan, current, email, renews, onPlan, onDas
                   <span className="text-kpi tabular-nums"><span className="sr-only">{to}</span><Odometer from={!reduce && up ? from : null} to={to} /></span>
                   {up && <span data-d="gain" className="text-small font-medium text-[var(--done-up)] tabular-nums">+{to - from}</span>}
                 </span>
-                {up && <span className="mt-1 text-small text-[var(--done-muted)] tabular-nums">was {from}</span>}
-                <span className="text-small text-[var(--done-muted)]">{label}</span>
+                <span className="mt-1 text-small text-[var(--done-muted)]">{label}</span>
               </div>
             )
           })}

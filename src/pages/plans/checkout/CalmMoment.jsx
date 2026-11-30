@@ -13,7 +13,8 @@ import { BANK_NOTICE_CHANGE, BANK_WAIT } from './PayMethods'
 // A timeline is the hero: a thin line drawing from "Today" to the change's date. Today: the plan they keep lands
 // first ("You keep Authority until Dec 27"). The date: the next plan slides in, smaller and dimmer ("Starts Dec 27");
 // for a cancellation the same card, fading to its outline ("Access ends"). A small marker travels the line once.
-// Downgrade: what changes, with the usage, not just the limits ("152 of 200", "was 300"); over a new limit the column
+// Downgrade: the usage against the new limits ("152 of 200") with the change as a small muted "−100" (owner,
+// 2026-11-30: no "was 300"; never green or red); over a new limit the column
 // turns amber and one line says what to do. The engines that leave sit dimmed at the end of the row ("Not on Growth
 // from Dec 27"). Buttons: "Keep Authority" (an inline confirm withdraws the change) and "See my plan" (both cards
 // shrink into Plans). Cancel: one line on what's kept (the cancel dialog's own words); "Keep my plan" (resumes, with
@@ -227,9 +228,8 @@ export default function CalmMoment({ mode, from, to = null, date, email, usage =
                 const isOver = r.used > r.limit
                 return (
                   <div key={r.k} className="flex min-w-0 flex-col items-center px-2">
-                    <span className={`tabular-nums ${isOver ? 'text-[var(--done-warn)]' : ''}`}><span className="text-kpi">{r.used}</span> <span className={`text-small ${isOver ? '' : 'text-[var(--done-muted)]'}`}>of {r.limit}</span></span>
-                    <span className="mt-1 text-small text-[var(--done-muted)] tabular-nums">was {r.was}</span>
-                    <span className="text-small text-[var(--done-muted)]">{r.label}</span>
+                    <span className={`tabular-nums ${isOver ? 'text-[var(--done-warn)]' : ''}`}><span className="text-kpi">{r.used}</span> <span className={`text-small ${isOver ? '' : 'text-[var(--done-muted)]'}`}>of {r.limit}</span>{r.was != null && r.was !== r.limit && <span data-calm-delta className="ml-1.5 text-small font-medium text-[var(--done-muted)]"><span className="sr-only">, </span>{r.limit < r.was ? '−' : '+'}{Math.abs(r.limit - r.was)}</span>}</span>
+                    <span className="mt-1 text-small text-[var(--done-muted)]">{r.label}</span>
                   </div>
                 )
               })}
