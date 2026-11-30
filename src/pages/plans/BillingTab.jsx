@@ -159,17 +159,10 @@ function StateNotice({ b, off }) {
   if (b.scheduled) {
     const to = b.scheduled.plan
     const u = promptUsage()
-    // what changes, as now → then (only the counts that move)
-    const diffs = [['prompts', b.plan.prompts, to.prompts], ['competitors', b.plan.competitors, to.competitors], ['logins', b.plan.logins, to.logins]].filter(([, a, z]) => a !== z)
     return (
       <Banner data-state="scheduled" mark={<span className="grid size-9 place-items-center rounded-full" style={{ background: tierSoft(to.id, 18) }}><TierMark planId={to.id} /></span>}
         title={<Pending n="decision 9">Switching to {to.name} on <DateTip iso={b.scheduled.starts} /></Pending>} actions={<KeepBtn b={b} off={off} scheduled />}>
         You keep everything on {b.plan.name} until then, and nothing is charged today.
-        {diffs.length > 0 && (
-          <span className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-[13px] leading-[18px]">
-            {diffs.map(([k, a, z]) => <span key={k}><span className="text-stone-500">{a} →</span> <span className="font-semibold text-stone-900">{z}</span> {k}</span>)}
-          </span>
-        )}
         {u.real > to.prompts && (
           <Pending as="span" n="Q7 · conflict 5" className="mt-2 block text-[13px] leading-[18px]">You’re using <B className="!font-semibold">{u.real}</B> prompts; {to.name} has <B className="!font-semibold">{to.prompts}</B>. Nothing is removed, but you can’t add more until you’re under it.</Pending>
         )}

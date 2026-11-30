@@ -1534,9 +1534,9 @@ html[data-theme="dark"] {
 }
 
 /* Checkout one-page */
-/* (pages/plans/Checkout.jsx, pages/plans/checkout/*, the Plans page's "What changes"; round 4, owner 2026-11-29:
+/* (pages/plans/Checkout.jsx, pages/plans/checkout/*; round 4, owner 2026-11-29:
    "one simple page like Semrush / Grok-X checkouts; clean beats full"). Subtle motion only: a soft ring on a focused
-   field, a reveal for business details and "What changes", the Pay spinner and check. The Done moment (above) is the
+   field, a reveal for business details, the Pay spinner and check. The Done moment (above) is the
    flow's one big animation. From the --motion tokens; reduced motion shows the final state. Tokens light and dark. */
 :root {
   --cx-panel: #F6F5F3;       /* the summary: a step off the white page, no shadow */

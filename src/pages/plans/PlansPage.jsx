@@ -113,15 +113,12 @@ function DiffChips({ plan, marked }) {
   return chips.map((c) => <span key={c.word} className="inline-flex h-6 items-center rounded-full bg-tint px-2.5 text-[12px] leading-4 text-stone-700 tabular-nums"><span className="font-medium text-stone-900">{c.sign}{c.n}</span>&nbsp;{c.word}</span>)
 }
 
-function PlanCard({ plan, b, current, req, onAct, picked = false, gone = false, landed = false, selected = false, onSelect = null }) {
+function PlanCard({ plan, b, current, req, onAct, picked = false, gone = false, landed = false }) {
   const a = cardAction(plan, b, current)
   const priced = b.pricesShown && b.canPay && priceOf(plan.id) != null
   // which plan the "+100 prompts" chips compare with: yours; none marked for an ended or plan-less account
   const marked = b.status === 'ended' || b.status === 'demo-ended' ? null : current
   const yours = Boolean(marked && plan.id === marked.id)
-  // a click on the card (not its button) selects it, and "What changes" opens under the row (round 4)
-  const pickable = Boolean(onSelect && marked && !yours && !plan.custom)
-  const select = (e) => { if (pickable && !e.target.closest('button, a')) onSelect(plan.id) }
   const reqHelp = req === 'sent' ? 'We’ll reach out within one business day.' : req === 'failed' ? `Couldn’t send your request. Email us at ${WORKSPACE.support}.` : null
   const rows = [
     // where billing is live the price takes the big-number slot, so the prompt count leads this list (never said twice)
@@ -137,9 +134,8 @@ function PlanCard({ plan, b, current, req, onAct, picked = false, gone = false, 
           : <Btn look={a.look} size="lg" full off={a.off} disabled={a.dead} busy={req === 'opening'} onClick={a.act ? (e) => onAct(a.act, plan, e.currentTarget) : undefined}>{a.label}</Btn>
   return (
     // border: light at rest, ink only on hover or focus; the "Most chosen" card is not raised
-    <article aria-label={`${plan.name} plan`} aria-current={selected || undefined} data-plan={plan.id} data-picked={picked ? '' : undefined} data-gone={gone ? '' : undefined} data-landed={landed ? '' : undefined} data-selected={selected ? '' : undefined} data-lead={yours || a.look === 'ink' ? '' : undefined}
-      onClick={select} onFocus={() => pickable && onSelect(plan.id)}
-      className={`flex min-w-[240px] flex-1 snap-start flex-col rounded-2xl border bg-surface p-5 transition-[border-color,box-shadow] duration-150 hover:border-ink focus-within:border-ink ${pickable ? 'cursor-pointer' : ''} ${selected ? 'border-ink shadow-[0_0_0_1px_var(--ink)]' : yours ? 'border-ink' : 'border-line'}`}>
+    <article aria-label={`${plan.name} plan`} data-plan={plan.id} data-picked={picked ? '' : undefined} data-gone={gone ? '' : undefined} data-landed={landed ? '' : undefined} data-lead={yours || a.look === 'ink' ? '' : undefined}
+      className={`flex min-w-[240px] flex-1 snap-start flex-col rounded-2xl border bg-surface p-5 transition-[border-color,box-shadow] duration-150 hover:border-ink focus-within:border-ink ${yours ? 'border-ink' : 'border-line'}`}>
       <div className="flex items-center gap-2">
         <h3 data-card-name className="truncate text-title font-medium text-stone-900">{plan.name}</h3>
         {/* the current plan is marked by its tag and an ink outline (as the live Plans page); it takes the tag's place */}
@@ -171,40 +167,6 @@ function PlanCard({ plan, b, current, req, onAct, picked = false, gone = false, 
         <li className="flex items-center gap-2.5 text-[14px] leading-5 font-medium text-stone-900"><Check size={14} className="shrink-0 text-stone-500" aria-hidden />{plan.call}</li>
       </ul>
     </article>
-  )
-}
-
-// "What changes" (round 4): the selected card against your plan, old → new, in a few rows. The checkout itself stays
-// plain; this is where the difference is shown
-function WhatChanges({ plan, current, priced }) {
-  const rows = [
-    ['Prompts', current.prompts, `${plan.prompts}${plan.promptsPlus ? '+' : ''}`],
-    ['Competitors', current.competitors, plan.competitors ?? 'Custom'],
-    ['AI engines', current.engines.length, plan.engines.length],
-    ...(priced ? [['Price', `${money(priceOf(current.id))}/mo`, `${money(priceOf(plan.id))}/mo`]] : []),
-  ]
-  return (
-    <section aria-label={`What changes with ${plan.name}`} className="w-full max-w-[560px] rounded-2xl border border-line bg-surface px-5 py-4">
-      <table className="w-full text-[14px] leading-5 tabular-nums">
-        <caption className="pb-2 text-left font-medium text-stone-900">What changes</caption>
-        <thead>
-          <tr className="text-left text-stone-500">
-            <th scope="col" className="w-[38%] py-1.5 font-normal"><span className="sr-only">Limit</span></th>
-            <th scope="col" className="py-1.5 font-normal">{current.name} <span className="text-stone-400">· now</span></th>
-            <th scope="col" className="py-1.5 font-medium text-stone-900">{plan.name}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map(([label, from, to]) => (
-            <tr key={label} className="border-t border-line">
-              <th scope="row" className="py-2 text-left font-normal text-stone-600">{label}</th>
-              <td className="py-2 text-stone-500">{from}</td>
-              <td className="py-2 text-stone-900">{to}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </section>
   )
 }
 
@@ -262,11 +224,6 @@ export default function PlansPage() {
   const preview = params.get('request')
   const [req, setReq] = useState({})
   const [confirm, setConfirm] = useState(null) // { kind: 'withdraw' | 'resume', anchor, plan }
-  // the selected card ("What changes" under the row); ?sel=<id> previews it
-  const [sel, setSel] = useState(params.get('sel'))
-  const selPlan = current && shown.find((p) => p.id === sel && p.id !== current.id && !p.custom)
-  const lastSel = useRef(null) // kept while the table closes
-  if (selPlan) lastSel.current = selPlan
   const firstAsk = shown.find((p) => cardAction(p, b, current).act === 'request')
   const stateOf = (p) => req[p.id] ?? (preview && p.id === firstAsk?.id ? preview : null)
   const onAct = (act, plan, anchor) => {
@@ -300,7 +257,7 @@ export default function PlansPage() {
     if (!el) return undefined
     const on = () => setFade({ l: el.scrollLeft > 8, r: el.scrollLeft + el.clientWidth < el.scrollWidth - 8 })
     // a row that scrolls (phones): it opens on your plan's card, or the one with the page's black button
-    const lead = el.querySelector('[data-selected]') ?? el.querySelector('[data-lead]')
+    const lead = el.querySelector('[data-lead]')
     if (lead && el.scrollWidth > el.clientWidth + 8) el.scrollLeft = Math.max(0, lead.offsetLeft - el.offsetLeft - 16)
     on()
     el.addEventListener('scroll', on, { passive: true })
@@ -380,11 +337,7 @@ export default function PlansPage() {
           <div className="mt-2"><GroupSwitch id="plans-top" value={group} onChange={setGroup} counts={counts} /></div>
           <div ref={row} data-picking={mo.pick ? mo.pick.planId : undefined} className="plan-row no-scrollbar -mx-1 flex snap-x snap-mandatory scroll-px-1 items-stretch gap-3 overflow-x-auto px-1 py-1.5" style={{ maskImage: mask, WebkitMaskImage: mask }}>
             {shown.map((p) => <PlanCard key={p.id} plan={p} b={b} current={current} req={stateOf(p)} onAct={onAct}
-              picked={mo.pick?.planId === p.id} gone={false} landed={mo.landed === p.id} selected={selPlan?.id === p.id} onSelect={setSel} />)}
-          </div>
-          {/* the selected card against yours: a few rows, opening under the row */}
-          <div className={`cx-reveal grid ${selPlan ? 'grid-rows-[1fr] opacity-100' : '-mt-3 grid-rows-[0fr] opacity-0 md:-mt-4'}`} inert={selPlan ? undefined : ''}>
-            <div className="min-h-0 overflow-hidden">{lastSel.current && current && <WhatChanges plan={lastSel.current} current={current} priced={b.pricesShown && b.canPay && priceOf(lastSel.current.id) != null} />}</div>
+              picked={mo.pick?.planId === p.id} gone={false} landed={mo.landed === p.id} />)}
           </div>
 
           {/* the compare table, with no heading of its own (as live, 2026-11-28) */}

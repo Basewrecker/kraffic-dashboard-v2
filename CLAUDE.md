@@ -57,6 +57,10 @@ repo.
   segmented controls, chips, tabs) before inventing new ones.
 - Every card handles full, small and empty brands, plus loading and error states. Screenshots at 1440 and 390 wide,
   light and dark.
+- **Never add a "What changes" / plan-comparison table to checkout or plan-change screens** (owner, 2026-11-30):
+  no old-plan-against-new-plan block on checkout, review, plan change, downgrade or any billing dialog or banner.
+  The plan card and the Compare plans link cover it. Before sending billing screenshots, check every billing
+  screen for one (`grep -rni "what changes" src`, and look at each screen).
 
 ## 3. Data and product rules
 - The mock's data has the app's real shapes. Nothing hard-coded in components: no brands, counts, domains, or names

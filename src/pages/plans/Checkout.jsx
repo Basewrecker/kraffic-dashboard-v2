@@ -18,7 +18,7 @@ import Done, { CardsPreview, preloadCalm, preloadDone } from './checkout/Done'
 // The checkout, round 4 (owner, 2026-11-29): ONE page, as the payment provider's own Checkout (Semrush, Grok / X).
 // "Clean beats full on a payment screen." /plans/checkout?plan=<id>&from=<id>
 //   reached from a plan card's Upgrade / Switch / Subscribe on Plans: the plan is already chosen ("Change" in the
-//   summary goes back to Plans, which carries the persuasion: the chips and "What changes")
+//   summary goes back to Plans, which carries the persuasion: the chips and the Compare plans table)
 //   left   "Pay with": the wallet's official black button when the device has one, "or", the card block, Country,
 //          then "Receipt to <email> · Edit" with "+ Add business details" on the same line
 //   right  the summary, a quiet panel: plan + "200 → 300 prompts · 5 → 10 competitors" + Change; "Due today" with the

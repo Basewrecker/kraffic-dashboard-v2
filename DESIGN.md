@@ -179,6 +179,10 @@ amber pair). Until one is picked, nothing below changes.
 - No load animations that loop, count up, pulse or bounce. Motion is ≤500ms, ease-out, once, and off under
   `prefers-reduced-motion`.
 
+- **No "What changes" / plan-comparison table on checkout or plan-change screens** (owner, 2026-11-30): never an
+  old-plan-against-new-plan block on checkout, review, plan change, downgrade, or a billing dialog or banner. The plan
+  card and the Compare plans link already cover it; don't replace it with another comparison block.
+
 ## 5. Reports (final design, v5)
 
 Every report type (Weekly summary and its Client update, CEO summary, Competitor gap, Missing prompts, a custom
