@@ -138,11 +138,42 @@ Plans: `P&sub=active&now=growth&tab=plans` · `P&sub=active&tab=plans`. All of t
   the captions, the ended hero, reduced motion.
 - `billing7-interact.mjs` (round 7's 45: 44 pass; the one that pins the old notice's words "bank debit" fails by
   design, and `billing8-interact.mjs` checks that state with the new words), `billing7-flows.mjs` (as in round 7), `nocompare8.mjs` (no "What changes" or
-  old-against-new block on 39 screens; the Done screens' "was 200" is the owner's briefed confirmation and stays).
+  old-against-new block on 39 screens; "was N" is gone from the Done screens too, see below).
 - Unit tests, `vite build`.
 
 Screenshots: `/Volumes/Files/kraffic-design/billing/final/` (`billing/`, `checkout/`, `done/`, `states/`, `plans/`,
 `contact-sheet.png`). The earlier set moved to `/Volumes/Files/kraffic-design/billing/round-1/`.
+
+## The owner's four answers (2026-11-30, same day)
+
+1. **"was 200" removed** from the Done, downgrade and fallback screens. Upgrade: the new number and its small "+100".
+   Downgrade: "152 of 200" with a small muted "−100" (never green or red); the amber over-limit line is unchanged.
+   `DoneMoment.jsx`, `CalmMoment.jsx`, `Done.jsx`.
+2. **Tier colours: one indigo ramp, PROPOSED, not applied.** The live pages keep sky / soft indigo / indigo / lavender
+   until the owner approves the swatch strip: `/Volumes/Files/kraffic-design/billing/final/tier-swatches-light.png` and
+   `-dark.png` (`_sync-tools/billing8-tiers.mjs`). The mock has no indigo scale token, only the one indigo
+   (`utils/brandColors.js` `BRAND_PALETTE[0]` `#4F46E5`, dark `#716AEA`), so the steps are derived from it with
+   color-mix in sRGB: light `#BCB9F5` (38% + white) · `#8E89EE` (64% + white) · `#4F46E5` · `#3731A0` (70% + black);
+   dark `#C3C0F6` · `#9C97F0` · `#716AEA` · `#5A55BB`. Weak spots, shown on the strip: Visibility on the light page is
+   1.76:1 against the page (fine as a bar or a chip fill, faint as the small tier mark); Authority against Enterprise
+   is 1.58:1 in light and 1.43:1 in dark.
+3. **Self-serve plans match the packages sheet** (its copy in the app repo, `scripts/fixtures/packages-sheet-local.csv`,
+   resolved as `lib/plans-display.js` does). Changed in `plan/catalog.js`: Starter prompts 25 → 10, competitors 2 → 1,
+   engines 4 → 2 (ChatGPT, AI Overviews); Plus prompts 50 → 30, logins 2 → 1; Pro prompts 100 → 75, competitors 5 → 3,
+   logins 3 → 1, engines 5 → 4 (no Claude), refresh "Weekly, then daily" → "Weekly", competitor sentiment "1" → none.
+   The four managed plans already matched (100 / 200 / 300 / 500+, 3 / 5 / 10 / as agreed, 2 / 3 / 5, engines 4 / 5 / 7 /
+   all, review calls, engineering hours 10 / 20 / 30). Not in the sheet, left as the mock's samples: every price (the
+   copy holds "$1,234" placeholders), a brands limit, Plus's refresh (blank), the self-serve "Competition level" row
+   and "Email support", each plan's "for" line. The sheet writes Google's two engines as one item; the app's display
+   counts two, and so does the mock (7 on Authority). The self-serve feature ticks (the sheet leaves several blank,
+   e.g. no history or marketplace rows on Starter) were not changed: the brief was the plan numbers.
+4. **The sample brand is Northfield everywhere.** 65 files: brands "Northfield" and "Northfield Men", domains
+   `northfield.example` / `northfieldmen.example` (reserved), emails, data keys, report and prompt sample text, tests.
+   The logo is a local "N" monogram (`public/logos/northfield.svg`): SiteLogo, the report's favicons and the brand
+   dialog read it, so nothing is fetched for the sample brand. The alias sample reads "North Field".
+   `grep -rni dermasuri src public index.html` returns nothing. Earlier round logs in `docs/` still say Dermasuri (they
+   record what was true then). Spot-checks: `/Volumes/Files/kraffic-design/billing/final/northfield/`.
+   Note: the sidebar's brand switcher truncates the longer domain ("northfield.exam…").
 
 ## Open for the owner
 
