@@ -109,11 +109,20 @@ export function planAction(plan, current) {
   if (!current || plan.custom) return 'Talk to us'
   return cmp(plan, current) > 0 ? 'Upgrade' : 'Switch'
 }
-const plus = (n, word) => (n == null || n === 0 ? null : `${n > 0 ? '+' : '−'}${Math.abs(n)} ${word}${Math.abs(n) === 1 ? '' : 's'}`)
-// the muted note under a card's hairline: how the plan differs from yours, or "Your plan"
+// The note in a card's note slot, as the app words it (owner, 2026-11-25 / 28; app: lib/plans.js planDiff and
+// lib/plans-display.js cardNote, pinned by scripts/mock-unit/plans-request.test.mjs and plans-note-slot.test.mjs):
+// "Your plan" on the current plan; a bigger plan lists only its LARGER limits, in order ("+100 prompts · +5 competitors
+// · +2 logins"); a smaller one says the first smaller limit ("Fewer prompts than your plan"); equal limits "Same limits
+// as your plan"; nothing comparable "Custom limits"; "" with no plan to compare with. Each " · " part is drawn as a chip.
+const DIFF_FIELDS = [['prompts', 'prompt', 'prompts'], ['competitors', 'competitor', 'competitors'], ['logins', 'login', 'logins']]
 export function planNote(plan, current) {
   if (!current) return ''
   if (plan.id === current.id) return 'Your plan'
-  if (plan.custom) return 'Custom limits, agreed with you'
-  return [plus(plan.prompts - current.prompts, 'prompt'), plus((plan.competitors ?? 0) - current.competitors, 'competitor'), plus((plan.logins ?? 0) - current.logins, 'login')].filter(Boolean).join(' · ')
+  const known = DIFF_FIELDS.map(([key, one, many]) => ({ one, many, a: plan[key], b: current[key] }))
+    .filter((f) => f.a != null && f.b != null).map((f) => ({ ...f, d: f.a - f.b }))
+  if (!known.length) return 'Custom limits'
+  const more = known.filter((f) => f.d > 0)
+  if (more.length) return more.map((f) => `+${f.d.toLocaleString('en-US')} ${f.d === 1 ? f.one : f.many}`).join(' · ')
+  const fewer = known.find((f) => f.d < 0)
+  return fewer ? `Fewer ${fewer.many} than your plan` : 'Same limits as your plan'
 }

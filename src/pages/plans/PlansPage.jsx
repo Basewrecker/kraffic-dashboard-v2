@@ -5,7 +5,7 @@ import { setParams, useParams } from '../../components/audit/parts'
 import ConfirmPopover from '../../components/prompts/ConfirmPopover'
 import { billingState, priceOf, tabFor, WORKSPACE } from '../../billing/state.js'
 import { money, shortDate } from '../../billing/format.js'
-import { B, Btn, DateTip, Pending, RenewalTerms, Skeleton, StatusPill, Tabs, TextLink } from '../../billing/ui.jsx'
+import { B, Btn, DateTip, Pending, RenewalTerms, Skeleton, StatusPill, Tabs } from '../../billing/ui.jsx'
 import BillingTab from './BillingTab'
 import SiteLogo from '../../components/ui/SiteLogo'
 import { PlatformIcon } from '../../components/dashboard/icons'
@@ -15,7 +15,6 @@ import { PLAN, activePlan, isSuperadmin, promptUsage } from '../../plan/plan.js'
 import { setMoment, useMoment } from '../../billing/moment.js'
 import { reducedMotion } from '../../lib/motionTokens'
 import { FOOT_NOTE, GROUPS, PLANS, SECTIONS, TRUSTED, planAction, planNote } from '../../plan/catalog.js'
-import { deltaLabel } from '../../billing/change.js'
 
 // Plans (/plans; the old /billing address lands here). As the app's page (components/dashboard-redesign/plans.tsx,
 // 2026-11-27; live, 2026-11-28): the title (no limits line), a compact "Trusted by" row, a "Customized / Self-serve"
@@ -67,40 +66,42 @@ export function GroupSwitch({ value, onChange, id }) {
 // ---------------------------------------------------------------- the card's button, by state
 // Billing NOT live: today's page. "Current plan" / "Upgrade" / "Switch" / "Talk to us"; a click sends a request email
 // and the button's slot carries "Sending…", "Request sent ✓", "Try again".
-// Billing live (the brief, screen 1): Subscribe · Finish payment · Manage subscription · Switch at renewal ·
-// Starts {date} + Withdraw · Resume · Pay now. A team member sees them disabled with one line; an admin viewing as a
-// client sees them disabled with the reason in the dark tip. A plan with no price (Enterprise, a custom plan) keeps
+// Billing live (the brief, screen 1): Subscribe · Finish payment · Manage subscription (ink) · Upgrade · Switch ·
+// Withdraw (on the booked plan) · Keep my plan · Pay now. A team member and an admin viewing as a client see them
+// disabled with the reason in the dark tip. A state's line goes in the card's note slot, never under the button. A plan with no price (Enterprise, a custom plan) keeps
 // "Talk to us".
-// → { label, look, off (a tooltip: disabled), dead (disabled, no tooltip), helper, act, tag, link }
+// → { label, look, off (a tooltip: disabled), dead (disabled, no tooltip), helper (the note slot's line), act, tag }
 function cardAction(plan, b, current) {
   const mine = current && plan.id === current.id
   const date = (iso) => shortDate(iso)
   if (!b.pricesShown || !b.canPay) {
     const a = planAction(plan, b.status === 'ended' || b.status === 'none' && !current ? null : current)
-    return { label: a, look: a === 'Upgrade' ? 'ink' : 'soft', dead: a === 'Current plan', act: a === 'Current plan' ? null : 'request', legacy: true }
+    // owner, 2026-11-24 (as the app): "Current plan" is the ink button; Upgrade / Switch / Talk to us are outlined
+    return { label: a, look: a === 'Current plan' ? 'ink' : 'soft', dead: a === 'Current plan', act: a === 'Current plan' ? null : 'request', legacy: true }
   }
   if (plan.custom || priceOf(plan.id) == null) return { label: 'Talk to us', look: 'soft', act: 'request', legacy: true }
-  const guard = (x) => (b.who === 'viewas' ? { ...x, off: 'Can’t change plans from this view', helper: null } : b.who === 'member' ? { ...x, dead: true, helper: 'Only the account owner can change the plan.' } : x)
+  const guard = (x) => (b.who === 'viewas' ? { ...x, off: 'Can’t change plans from this view', helper: null } : b.who === 'member' ? { ...x, off: 'Only the account owner can change the plan.', helper: null } : x)
   switch (b.status) {
     case 'demo': return guard({ label: !mine && planAction(plan, current) === 'Upgrade' ? 'Upgrade' : 'Subscribe', look: mine ? 'ink' : 'soft', act: 'review', tag: mine ? 'Your demo plan' : null })
     case 'pending': return b.pending.plan.id === plan.id
       ? guard({ label: 'Finish payment', look: 'ink', act: 'pay', helper: <>You started a payment for {plan.name}. <Pending n="decision 13">It’s held until <B>{date(b.pending.heldUntil)}</B>, {b.pending.heldTime}.</Pending></> })
       : { label: 'Subscribe', look: 'soft', dead: true }
     case 'active':
-      if (mine) return guard({ label: 'Manage subscription', look: 'soft', act: 'manage' })
+      if (mine) return guard({ label: 'Manage subscription', look: 'ink', act: 'manage' }) // the current plan's button is the ink one (as the app)
       // a bank payment for another plan is processing (final pass, 2026-11-30; the app's rule and words): that plan reads
       // "Processing", and no other change can be made until it clears
       if (b.processing) return b.processing.plan.id === plan.id
         ? { label: 'Processing', look: 'soft', dead: true, helper: <>Your plan changes once your bank payment clears, around <B>{date(b.processing.clears)}</B>.</> }
         : { label: planAction(plan, current) === 'Upgrade' ? 'Upgrade' : 'Switch', look: 'soft', off: b.who === 'viewas' ? 'Can’t change plans from this view' : 'Your bank payment is processing. Your plan changes once it clears; nothing else can be changed until then.' }
-      if (b.scheduled?.plan.id === plan.id) return guard({ label: <>Starts {date(b.scheduled.starts)}</>, look: 'soft', dead: true, link: 'Withdraw', helper: <>{plan.name} starts <B>{date(b.scheduled.starts)}</B>.</> })
+      // the booked plan's card (owner, 2026-11-28, as the app): "Switching to Growth on Dec 27" in the note slot, and Withdraw
+      if (b.scheduled?.plan.id === plan.id) return guard({ label: 'Withdraw', look: 'soft', act: 'withdraw', helper: <>Switching to <B>{plan.name}</B> on <B>{date(b.scheduled.starts)}</B></> })
       // both go to the checkout. An upgrade starts today and charges only the prorated difference for the rest of the
       // month (owner, 2026-11-29; was "charged in full", round 2); a smaller plan starts at the renewal, no charge today
       return planAction(plan, current) === 'Upgrade'
-        ? guard({ label: 'Upgrade', look: 'soft', act: 'review', helper: 'Starts today, prorated.' })
-        : guard({ label: 'Switch', look: 'soft', act: 'review', helper: <Pending n="decision 9">Starts <B>{date(b.renews)}</B>. No charge today.</Pending> })
+        ? guard({ label: 'Upgrade', look: 'soft', act: 'review' })
+        : guard({ label: 'Switch', look: 'soft', act: 'review' })
     case 'cancelling': return mine
-      ? guard({ label: 'Resume', look: 'ink', act: 'resume', helper: <>Your plan ends <B>{date(b.paidThrough)}</B>.</> })
+      ? guard({ label: 'Keep my plan', look: 'ink', act: 'resume', helper: <>Your plan ends <B>{date(b.paidThrough)}</B>.</> })
       : { label: planAction(plan, current) === 'Upgrade' ? 'Upgrade at renewal' : 'Switch at renewal', look: 'soft', off: b.who === 'viewas' ? 'Can’t change plans from this view' : 'Resume your plan to switch.' }
     case 'pastdue': return mine
       ? guard({ label: 'Pay now', look: 'soft', act: 'payinvoice' }) // not black: the banner above has the page's one black Pay now
@@ -110,21 +111,25 @@ function cardAction(plan, b, current) {
   }
 }
 
-// the difference from your plan as chips ("+100 prompts", "+5 competitors"); a custom plan keeps its one line
-function DiffChips({ plan, marked }) {
-  if (!marked || plan.id === marked.id) return null
-  if (plan.custom) return <span className="text-[13px] leading-[18px] text-stone-500">{planNote(plan, marked)}</span>
-  const chips = [deltaLabel(plan.prompts - marked.prompts, 'prompt'), deltaLabel((plan.competitors ?? 0) - marked.competitors, 'competitor')].filter(Boolean)
-  return chips.map((c) => <span key={c.word} className="inline-flex h-6 items-center rounded-full bg-tint px-2.5 text-[12px] leading-4 text-stone-700 tabular-nums"><span className="font-medium text-stone-900">{c.sign}{c.n}</span>&nbsp;{c.word}</span>)
+// The card's note slot, as the app's Plans cards (owner, 2026-11-24 to 28; app: components/dashboard-redesign/plans.tsx,
+// pinned by scripts/mock-unit/plans-request.test.mjs): the note's parts as small chips that never break ("Your plan" on
+// the current plan; "+100 prompts", "+5 competitors", "+2 logins" on a bigger one; "Fewer prompts than your plan" on a
+// smaller one). A state's own line (a request sent or failed, a payment started, a change booked, a plan ending) takes
+// the chips' place in the same slot, so the card's rows never move and nothing sits under the button.
+const noteOf = (plan, marked, a) => (marked && plan.id === marked.id ? (a.tag ?? 'Your plan') : planNote(plan, marked))
+function NoteChips({ note }) {
+  return note.split(' · ').map((seg, i) => <span key={seg}>{i > 0 && ' '}<span data-diff-seg className="mb-1 inline-block whitespace-nowrap rounded-md bg-tint px-2 py-[3px] text-stone-700">{seg}</span></span>)
 }
 
-function PlanCard({ plan, b, current, req, onAct, picked = false, gone = false, landed = false }) {
+function PlanCard({ plan, b, current, req, onAct, slot = true, picked = false, gone = false, landed = false }) {
   const a = cardAction(plan, b, current)
   const priced = b.pricesShown && b.canPay && priceOf(plan.id) != null
   // which plan the "+100 prompts" chips compare with: yours; none marked for an ended or plan-less account
   const marked = b.status === 'ended' || b.status === 'demo-ended' ? null : current
   const yours = Boolean(marked && plan.id === marked.id)
   const reqHelp = req === 'sent' ? 'We’ll reach out within one business day.' : req === 'failed' ? `Couldn’t send your request. Email us at ${WORKSPACE.support}.` : null
+  const note = noteOf(plan, marked, a)
+  const line = reqHelp ?? a.helper ?? null // a state's own line, in the note slot in place of the chips
   const rows = [
     // where billing is live the price takes the big-number slot, so the prompt count leads this list (never said twice)
     ...(priced ? [[`${plan.prompts}${plan.promptsPlus ? '+' : ''}`, ' prompts']] : []),
@@ -138,28 +143,35 @@ function PlanCard({ plan, b, current, req, onAct, picked = false, gone = false, 
         : a.legacy && b.who === 'viewas' && !a.dead ? <Btn look="soft" size="lg" full off="Can’t change plans from this view">{a.label}</Btn>
           : <Btn look={a.look} size="lg" full off={a.off} disabled={a.dead} busy={req === 'opening'} onClick={a.act ? (e) => onAct(a.act, plan, e.currentTarget) : undefined}>{a.label}</Btn>
   return (
-    // border: light at rest, ink only on hover or focus; the "Most chosen" card is not raised
+    // border (owner, 2026-11-24, as the app): the light border at rest on EVERY card, the current plan included; ink only
+    // on hover or keyboard focus. The current plan is marked by "Your plan" in the note slot, not by an outline
     <article aria-label={`${plan.name} plan`} data-plan={plan.id} data-picked={picked ? '' : undefined} data-gone={gone ? '' : undefined} data-landed={landed ? '' : undefined} data-lead={yours || a.look === 'ink' ? '' : undefined}
-      className={`flex min-w-[240px] flex-1 snap-start flex-col rounded-2xl border bg-surface p-5 transition-[border-color,box-shadow] duration-150 hover:border-ink focus-within:border-ink ${yours ? 'border-ink' : 'border-line'}`}>
+      className="flex min-w-[240px] flex-1 snap-start flex-col rounded-xl border border-line bg-surface p-5 transition-[border-color] duration-200 hover:border-ink has-[:focus-visible]:border-ink">
       <div className="flex items-center gap-2">
         <h3 data-card-name className="truncate text-title font-medium text-stone-900">{plan.name}</h3>
-        {/* the current plan is marked by its tag and an ink outline (as the live Plans page); it takes the tag's place */}
-        {(yours ? (a.tag ?? 'Your plan') : (a.tag ?? plan.tag)) && <span className={`inline-flex h-5 shrink-0 items-center rounded-full bg-tint px-2 text-[12px] leading-4 font-medium text-stone-600 ${landed && yours ? 'cx-pop' : ''}`}>{yours ? (a.tag ?? 'Your plan') : (a.tag ?? plan.tag)}</span>}
+        {/* beside the name: only the plan's own tag ("Most chosen"); "Your plan" sits in the note slot (owner, 2026-11-25 / 28) */}
+        {plan.tag && <span className="inline-flex h-5 shrink-0 items-center rounded-full bg-tint px-2 text-[12px] leading-4 font-medium text-stone-600">{plan.tag}</span>}
       </div>
       {/* the big number: the plan's prompts; where billing is live, the workspace's price with a small muted "/mo"
           (the one place "/mo" is used). The number stays with its unit */}
       {priced
         ? <Pending as="p" n="decision 6" className="mt-2.5 whitespace-nowrap"><span data-card-num className="text-kpi font-bold tabular-nums text-stone-900">{money(priceOf(plan.id))}</span> <span className="text-[13px] leading-[18px] text-stone-500">/mo</span></Pending>
         : <p className="mt-2.5 whitespace-nowrap"><span className="text-kpi font-bold tabular-nums text-stone-900">{plan.prompts}{plan.promptsPlus ? '+' : ''}</span> <span className="text-[13px] leading-[18px] text-stone-500">prompts</span></p>}
-      <div aria-hidden className="mt-3 h-px bg-line" />
-      <div className="mt-3 flex min-h-[44px] flex-wrap content-start items-start gap-1.5"><DiffChips plan={plan} marked={marked} /></div>
-      <div className="mt-3">
+      <div aria-hidden className="mt-5 h-px bg-line" />
+      {/* the note slot: two lines tall on every card of the tab, so the buttons line up; no slot when no card has a note */}
+      {slot && (
+        <div data-plan-note-slot className="mt-4 min-h-[48px] min-w-0">
+          <p role="status" data-plan-diff className={`line-clamp-2 text-[13px] leading-[18px] text-stone-600 tabular-nums text-pretty ${landed && yours ? 'cx-pop' : ''}`}>
+            {line ?? (note ? <NoteChips note={note} /> : null)}
+          </p>
+        </div>
+      )}
+      <div className={slot ? 'mt-4' : 'mt-6'}>
         {button}
-        <p role="status" className="mt-1.5 min-h-[18px] text-[12px] leading-[18px] text-stone-500 text-pretty">
-          {reqHelp ?? a.helper}{a.link && !a.off && b.canAct && <> <TextLink className="!text-[12px]" onClick={(e) => onAct('withdraw', plan, e.currentTarget)}>{a.link}</TextLink></>}
-        </p>
+        {/* a tab with no note slot: a state's line has nowhere else to go */}
+        {!slot && line && <p role="status" className="mt-1.5 text-[12px] leading-[18px] text-stone-500 text-pretty">{line}</p>}
       </div>
-      <p className="mt-3 text-[13px] leading-[18px] text-stone-500">This includes:</p>
+      <p className="mt-6 text-[13px] leading-[18px] text-stone-500">This includes:</p>
       <ul className="mt-3 flex flex-col gap-3">
         {rows.map(([bold, rest]) => (
           <li key={bold + rest} className="flex items-center gap-2.5 text-[14px] leading-5 text-stone-600"><Check size={14} className="shrink-0 text-stone-500" aria-hidden /><span><span className="font-medium text-stone-900 tabular-nums">{bold}</span>{rest}</span></li>
@@ -224,6 +236,8 @@ export default function PlansPage() {
   const [group, setGroup] = useState(params.get('group') === 'self' ? 'self' : current?.group ?? 'dfy')
   const empty = show === 'empty'
   const shown = empty ? [] : PLANS.filter((p) => p.group === group)
+  // the note slot (owner, 2026-11-28, as the app): only when some card of the tab has a note; then every card keeps it
+  const slot = shown.some((p) => Boolean(noteOf(p, b.status === 'ended' || b.status === 'demo-ended' ? null : current, cardAction(p, b, current)) || cardAction(p, b, current).helper))
   const counts = Object.fromEntries(GROUPS.map((g) => [g.id, PLANS.filter((p) => p.group === g.id).length]))
   // request / opening state per plan; ?request= previews it on the first plan with an action
   const preview = params.get('request')
@@ -341,7 +355,7 @@ export default function PlansPage() {
         <>
           <div className="mt-2"><GroupSwitch id="plans-top" value={group} onChange={setGroup} counts={counts} /></div>
           <div ref={row} data-picking={mo.pick ? mo.pick.planId : undefined} className="plan-row no-scrollbar -mx-1 flex snap-x snap-mandatory scroll-px-1 items-stretch gap-3 overflow-x-auto px-1 py-1.5" style={{ maskImage: mask, WebkitMaskImage: mask }}>
-            {shown.map((p) => <PlanCard key={p.id} plan={p} b={b} current={current} req={stateOf(p)} onAct={onAct}
+            {shown.map((p) => <PlanCard key={p.id} plan={p} b={b} current={current} req={stateOf(p)} onAct={onAct} slot={slot}
               picked={mo.pick?.planId === p.id} gone={false} landed={mo.landed === p.id} />)}
           </div>
 
