@@ -20,7 +20,11 @@ import { PLANS } from '../../../plan/catalog.js'
 //              plus the one sheen on landing; nothing else moves
 // Billing round 7 (owner, 2026-11-30): the tier mark takes its plan's tier colour (index.css --tier-*; a muted tint on
 // the mark only, on every screen that draws the card). rich (the Billing hero): the waveform is visible at rest and on
-// hover the engine marks go to their own colours; badge: a small status beside the plan's name ("Active").
+// hover the engine marks go to their own colours; badge: a small status ("Active") in the top row beside the Auden
+// mark, clear of the engraved bars (which start at the card's middle), so it never sits on them.
+// The bottom block is two rows tall on every card (final pass, 2026-11-30): the engine marks sit beside the limits line
+// when they fit (Visibility, Growth) and step up a line when they don't (Authority's 7, Enterprise's long line), and
+// the plan's name stays on the same line on all four.
 // animateIn: the Done moment's card (sheen, specular, bars that rise). Off: a still card (the design preview).
 // Reduced motion: DoneMoment shows it still (no rise, no highlight).
 
@@ -100,18 +104,18 @@ export default function PlanCard({ plan, brand = SAMPLE_BRAND, animateIn = false
       {!outline && <span aria-hidden className="done-bevel pointer-events-none absolute inset-0 rounded-[20px]" />}
       <div className={`relative flex h-full flex-col justify-between p-7 ${outline ? 'opacity-45' : ''}`}>
         <div className="flex items-start justify-between">
-          <Logo size={24} />
+          <span className="flex items-center gap-2.5"><Logo size={24} />{badge}</span>
           <span role="img" title={`Plan level ${tier.level} of ${tier.of}`} aria-label={`Plan level ${tier.level} of ${tier.of}`} className="flex gap-[3px] pt-1">
             {Array.from({ length: tier.of }, (_, i) => <span key={i} className={`block h-[3px] w-2.5 rounded-full ${i < tier.level ? 'bg-[var(--done-tier-on)]' : 'bg-[var(--done-tier-off)]'}`} />)}
           </span>
         </div>
         <div>
-          <p className="flex flex-wrap items-center gap-x-3 gap-y-1"><span className="done-engraved text-headline">{plan.name}</span>{badge}</p>
+          <p><span className="done-engraved text-headline">{plan.name}</span></p>
           <p className="mt-2 flex items-center gap-2 text-body font-medium"><Monogram />{brand.name}</p>
         </div>
         {/* one row when it fits; on a narrower card the marks step up a line, still on the right (wrap-reverse), so the
             limits line never breaks */}
-        <div className="flex flex-wrap-reverse items-end justify-between gap-x-3 gap-y-2">
+        <div className="flex min-h-[45px] flex-wrap-reverse content-start items-end justify-between gap-x-3 gap-y-2">
           <p className="whitespace-nowrap text-small text-[var(--done-muted)] tabular-nums">{limitsLine(plan)}</p>
           <span className="sr-only">{plan.engines.length} AI engines included</span>
           <span aria-hidden className="done-marks ml-auto flex shrink-0 items-center gap-1 pb-[3px]">{plan.engines.map((e, i) => <MiniMark key={e.label} e={e} i={i} />)}</span>

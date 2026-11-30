@@ -49,10 +49,11 @@ function OnFile({ c }) {
   )
 }
 // the status beside the plan's name, on the card's ink (owner: "Move 'Active' next to the plan name")
-function CardBadge({ b }) {
+export function CardBadge({ b }) {
   const base = 'inline-flex h-6 items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--done-faint)] px-2.5 text-[12px] leading-4 font-medium text-[var(--done-fg)]'
   if (b.status === 'pastdue') return <span className={base}><span aria-hidden className="size-2 rounded-full bg-[var(--hc-down)]" />Payment failed</span>
   if (b.status === 'cancelling') return <span className={base}>Cancelled</span>
+  if (b.status === 'ended') return <span className={base}>Ended</span>
   if (b.status === 'active') return <span className={base}><span aria-hidden className="size-2 rounded-full bg-[var(--done-up)]" />Active</span>
   return null
 }

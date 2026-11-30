@@ -3,6 +3,7 @@ import { AlertCircle } from 'lucide-react'
 import { MenuSelect } from '../../../components/ui/MenuSelect'
 import { brandOf } from '../../../billing/CardArt'
 import { CardMark, LinkBtn, WalletButton, digits, fieldCls, labelCls } from './parts'
+import { BankPanel, LinkPanel, MethodTabs } from './PayMethods'
 
 // The checkout's left column, "Pay with" (round 4 + the owner's polish pass). As the payment provider's own Checkout:
 // the wallet's official black button when the device has one, "or", the card block (number with the networks' marks:
@@ -10,6 +11,9 @@ import { CardMark, LinkBtn, WalletButton, digits, fieldCls, labelCls } from './p
 // Country, then one line: "Receipt to <email> · Edit" left and "+ Add business details" right (company + tax ID open
 // under it only when asked for). The billing name and email come from the account.
 // A downgrade with a card on file: no fields, the card as one muted line ("Change" opens the card block).
+// Payment tabs (owner, 2026-11-30): Card · Bank · Link under the wallet button and "or" (PayMethods.jsx); each tab's
+// panel sits where the card block was, and Country, the receipt line and the business details stay under it. A
+// downgrade ("Schedule change") shows no tabs.
 export const COUNTRIES = [['US', 'United States'], ['GB', 'United Kingdom'], ['CA', 'Canada'], ['AU', 'Australia'], ['DE', 'Germany'], ['FR', 'France'], ['IN', 'India'], ['NL', 'Netherlands']]
 
 const Err = ({ id, children }) => <p id={id} role="alert" className="mt-2 flex items-start gap-1.5 text-[14px] leading-5 text-negative"><AlertCircle size={15} className="mt-0.5 shrink-0" aria-hidden /><span>{children}</span></p>
@@ -23,7 +27,8 @@ function Reveal({ open, children }) {
   )
 }
 
-export default function PayForm({ wallet, walletBusy, onWallet, onFile, cardOnFile, onUseNew, card, setCard, errors, decline, bank, country, setCountry, biz, setBiz, contact, setContact, readOnly, numberRef }) {
+export default function PayForm({ wallet, walletBusy, onWallet, onFile, cardOnFile, onUseNew, card, setCard, errors, decline, bank, country, setCountry, biz, setBiz, contact, setContact, readOnly, numberRef,
+  tabs = false, method = 'card', setMethod, bankAcct, setBankAcct, link, setLink, isNew = false }) {
   const [bizOpen, setBizOpen] = useState(Boolean(biz.company || biz.tax))
   const [editContact, setEditContact] = useState(Boolean(errors.name || errors.email))
   const n = digits(card.number)
@@ -49,7 +54,11 @@ export default function PayForm({ wallet, walletBusy, onWallet, onFile, cardOnFi
             </>
           )}
 
-          <div className={wallet ? '' : 'mt-4'}>
+          {tabs && <div className={wallet ? '' : 'mt-4'}><MethodTabs value={method} onChange={setMethod} disabled={readOnly} /></div>}
+          {tabs && method === 'bank' && <div role="tabpanel" id="cx-panel-bank" aria-labelledby="cx-tab-bank" className="cx-panel mt-5"><BankPanel value={bankAcct} set={setBankAcct} errors={errors} isNew={isNew} onCard={() => setMethod('card')} readOnly={readOnly} /></div>}
+          {tabs && method === 'link' && <div role="tabpanel" id="cx-panel-link" aria-labelledby="cx-tab-link" className="cx-panel mt-5"><LinkPanel value={link} set={setLink} errors={errors} readOnly={readOnly} /></div>}
+
+          {(!tabs || method === 'card') && <div role={tabs ? 'tabpanel' : undefined} id={tabs ? 'cx-panel-card' : undefined} aria-labelledby={tabs ? 'cx-tab-card' : undefined} className={tabs ? 'cx-panel mt-5' : wallet ? '' : 'mt-4'}>
             <span id="cx-card-label" className={labelCls}>Card information</span>
             <div role="group" aria-labelledby="cx-card-label" className="grid grid-cols-2">
               <div className="relative col-span-2">
@@ -70,7 +79,7 @@ export default function PayForm({ wallet, walletBusy, onWallet, onFile, cardOnFi
             {/* declined, or a field left short: inline, right under the card block */}
             {cardErr && <Err id="cx-card-err">{cardErr}{decline && <span className="text-stone-600"> Nothing was charged.</span>}</Err>}
             {bank && <p role="status" className={`mt-2 ${muted}`}>Waiting for your bank. Approve the payment in the window your bank opened.</p>}
-          </div>
+          </div>}
 
           <div className="mt-6">
             <span id="cx-country-label" className={labelCls}>Country or region</span>

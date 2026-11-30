@@ -1564,6 +1564,10 @@ html[data-theme="dark"] {
 .cx-field[aria-invalid="true"]:focus { border-color: var(--negative); box-shadow: 0 0 0 3px color-mix(in srgb, var(--negative) 14%, transparent); }
 /* the page arriving; a block opening (height by grid rows, interruptible) */
 .cx-enter { animation: mo-in var(--motion-step) var(--motion-ease-out) both; }
+/* the payment tabs (checkout/PayMethods.jsx): a tile's border and ring ease; a tab's panel fades in where the last one was */
+.cx-tile { transition: border-color var(--motion-menu-in) var(--motion-ease-out), box-shadow var(--motion-menu-in) var(--motion-ease-out), color var(--motion-menu-in) var(--motion-ease-out); }
+.cx-panel { animation: cx-panel var(--motion-menu-in) var(--motion-ease-out) both; }
+@keyframes cx-panel { from { opacity: 0; } }
 .cx-reveal { transition: grid-template-rows var(--motion-morph) var(--motion-ease-out), opacity var(--motion-morph) var(--motion-ease-out); }
 /* the card networks: the detected one stays lit, the others dim (opacity + greyscale) */
 .cx-brand { display: inline-flex; transition: opacity var(--motion-morph) var(--motion-ease-out), filter var(--motion-morph) var(--motion-ease-out); }
@@ -1575,8 +1579,8 @@ html[data-theme="dark"] {
 .cx-draw { stroke-dasharray: 1; animation: cx-draw var(--motion-morph) var(--motion-ease-out) both; }
 @keyframes cx-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .cx-field, .cx-reveal, .cx-brand { transition: none; }
-  .cx-enter, .cx-pop, .cx-spin { animation: none; }
+  .cx-field, .cx-reveal, .cx-brand, .cx-tile { transition: none; }
+  .cx-enter, .cx-pop, .cx-spin, .cx-panel { animation: none; }
   .cx-draw { animation: none; stroke-dashoffset: 0; }
 }
 
@@ -1645,6 +1649,7 @@ html[data-theme="dark"] {
 :root {
   --done-tl-line: rgb(255 255 255 / 0.22); /* the timeline */
   --done-warn: #F59E0B;                    /* over a new limit: the usage ring's amber, as on the dark theme */
+  --done-cap: #A6A6A6;                     /* a caption under a plan card: one solid grey (the muted white over the ink), so the card's long shadow can't dim it */
 }
 /* the plan card faded to its outline (the cancel screen's "Access ends") */
 .done-metal.done-outline { background: transparent; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.2); }

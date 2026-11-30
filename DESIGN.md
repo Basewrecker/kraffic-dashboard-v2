@@ -182,6 +182,14 @@ amber pair). Until one is picked, nothing below changes.
 - **No "What changes" / plan-comparison table on checkout or plan-change screens** (owner, 2026-11-30): never an
   old-plan-against-new-plan block on checkout, review, plan change, downgrade, or a billing dialog or banner. The plan
   card and the Compare plans link already cover it; don't replace it with another comparison block.
+- **Checkout payment tabs (owner, 2026-11-30):** Card · Bank · Link, never SEPA. A tablist of three equal tiles
+  (icon over label, 60px, 10px radius, the selected one outlined in ink: border + a 1px ring of `--ink`), the method in
+  `?method=`; fields 48px, the checkout's one type scale (`checkout/PayMethods.jsx`). Third-party marks are drawn
+  neutrally (sample banks as monogram tiles, Link as a plain glyph): never a copied logo.
+- **A bank payment is delayed, and the page says so before paying** in the app's own sentence ("Bank payments take 3–5
+  business days. Your plan starts once it clears. Pay by card to start now."): a tinted notice for a new signup, one
+  muted line for a subscriber changing plans. It never ends on the celebration: the calm "Payment on its way" screen
+  (`CalmMoment` mode `processing`).
 
 ## 5. Reports (final design, v5)
 

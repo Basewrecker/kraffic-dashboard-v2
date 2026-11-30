@@ -18,7 +18,7 @@ import { PERIOD_START, TODAY, addDays, addMonths } from './format.js'
 // The billing switches stick for the browser tab's session, so a state survives moving between pages (the past-due
 // banner on every page, the click-through). ?billing=off clears them. ?userId= (View as) is never sticky: the app
 // carries it in the address.
-const STICKY = ['billing', 'sub', 'ended', 'kept', 'who', 'seller', 'days', 'as', 'now'] // now: the plan after a checkout change (plan/plan.js)
+const STICKY = ['billing', 'sub', 'ended', 'kept', 'who', 'seller', 'days', 'as', 'now', 'to'] // now: the plan after a checkout change (plan/plan.js) · to: the plan a downgrade is booked for (with sub=scheduled)
 const KEY = 'auden:billing:preview'
 const q = () => {
   if (typeof window === 'undefined') return new URLSearchParams('')
@@ -129,7 +129,8 @@ const VISA = { brand: 'Visa', last4: '4242' }
 // SAMPLE, INVENTED (round 7, the "Payment processing (bank debit)" state): a bank account the upgrade was paid from,
 // and the day the debit is expected to clear (3 working days after Nov 29). The app must supply the provider's own.
 const BANK = { kind: 'bank', brand: 'Bank debit', last4: '6789' }
-const CLEARS = '2026-12-02'
+export const BANK_CLEARS = '2026-12-02'
+const CLEARS = BANK_CLEARS
 const PAST = [
   { date: '2026-10-27', kind: 'payment', amount: PRICES.growth, number: 'INV-0005', card: VISA },
   { date: '2026-10-03', kind: 'card', from: { brand: 'Mastercard', last4: '8210' }, to: VISA },

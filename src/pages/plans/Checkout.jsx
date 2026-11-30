@@ -5,13 +5,14 @@ import { setParams, useParams } from '../../components/audit/parts'
 import { PLANS, planAction } from '../../plan/catalog.js'
 import { activePlan, promptUsage } from '../../plan/plan.js'
 import { TODAY, addMonths, money, shortDate } from '../../billing/format.js'
-import { WORKSPACE, billingState, dueToday, invoicePreview, priceOf } from '../../billing/state.js'
+import { BANK_CLEARS, WORKSPACE, billingState, dueToday, invoicePreview, priceOf } from '../../billing/state.js'
 import { planChange } from '../../billing/change.js'
 import { getMoment, setMoment } from '../../billing/moment.js'
 import { brandOf } from '../../billing/CardArt'
 import { reducedMotion } from '../../lib/motionTokens'
 import { PayButton, Shell, digits } from './checkout/parts'
 import PayForm from './checkout/PayForm'
+import { BANKS, SAMPLE_ACCOUNT, methodOf } from './checkout/PayMethods'
 import Summary, { Footer, MobileBar, MobileHead } from './checkout/Summary'
 import Done, { CardsPreview, preloadCalm, preloadDone } from './checkout/Done'
 
@@ -34,6 +35,11 @@ import Done, { CardsPreview, preloadCalm, preloadDone } from './checkout/Done'
 // States by ?cshow=: declined · bank · price · retired · subscribed · error. ?step=done: the Done moment. ?wallet=apple|
 // google|none: the wallet button (default: Apple Pay on Safari, else Google Pay). A team member (?who=member) and an
 // admin's View as (?userId=) can look but not pay; the page says who can.
+// Payment tabs (owner, 2026-11-30): Card · Bank · Link, remembered in ?method=card|bank|link (checkout/PayMethods.jsx;
+// ?bankstep=manual|connected and ?linkstep=code|saved open a panel's own step). The button reads "Pay $…" for all
+// three. A bank account is a delayed payment: it ends on the calm "Payment on its way" screen (?step=done&paid=bank,
+// CalmMoment mode "processing"), never the celebration, and Billing is then in its processing state (?sub=processing).
+// A downgrade ("Schedule change") keeps the card-on-file line and shows no tabs.
 // the account's usage for the calm downgrade screen: prompts from the mock's count (152), competitors and logins from
 // the billing sample's usage (4, 2; billing/state.js)
 const usageNow = () => ({ prompts: promptUsage().real, competitors: billingState().usage?.competitors ?? 0, logins: billingState().usage?.logins ?? 0 })
@@ -81,6 +87,11 @@ export default function Checkout() {
   const [biz, setBizState] = useState({ company: '', tax: '' })
   const [contact, setContactState] = useState(ACCOUNT)
   const [useNew, setUseNew] = useState(false) // a downgrade: the card on file, unless they change it
+  // the payment tabs: the method is in the address; each panel's own fields live here (they survive a tab switch)
+  const tabs = !change.deferred
+  const method = tabs ? methodOf(params.get('method')) : 'card'
+  const [bankAcct, setBankState] = useState(() => ({ picked: params.get('bankstep') === 'connected' ? BANKS[0].id : null, connecting: false, manual: params.get('bankstep') === 'manual', routing: '', account: '', holder: ACCOUNT.name }))
+  const [link, setLinkState] = useState(() => ({ step: ['code', 'saved'].includes(params.get('linkstep')) ? params.get('linkstep') : 'email', email: ACCOUNT.email, code: '', busy: false }))
   const [errors, setErrors] = useState({})
   const [phase, setPhase] = useState(show === 'bank' ? 'busy' : 'idle') // idle · busy · paid
   const [walletBusy, setWalletBusy] = useState(false)
@@ -101,6 +112,9 @@ export default function Checkout() {
   const setCard = (p) => { setCardState((c) => ({ ...c, ...p })); setDecline(null); setFailed(false); setErrors((e) => ({ ...e, number: null, exp: null, cvc: null })) }
   const setBiz = (p) => setBizState((x) => ({ ...x, ...p }))
   const setContact = (p) => { setContactState((x) => ({ ...x, ...p })); setErrors((e) => ({ ...e, name: null, email: null })) }
+  const setBankAcct = (p) => { setBankState((x) => ({ ...x, ...p })); setFailed(false); setErrors((e) => ({ ...e, bank: null, routing: null, account: null, holder: null })) }
+  const setLink = (p) => { setLinkState((x) => ({ ...x, ...p })); setFailed(false); setErrors((e) => ({ ...e, link: null })) }
+  const setMethod = (m) => { setParams({ method: m, bankstep: null, linkstep: null }); setDecline(null); setFailed(false); setErrors({}) }
 
   const leave = () => navigate('/plans?tab=plans')
   // after: the account is on the new plan (an upgrade, a demo subscribing) or has the change booked (a downgrade)
@@ -117,11 +131,23 @@ export default function Checkout() {
     return null
   }
   const toDashboard = () => navigate(`/overview?billing=live&${after}`)
+  // a bank payment on its way: Billing shows it processing (the mock's one processing sample, billing/state.js)
+  const byBank = params.get('paid') === 'bank'
+  const toProcessing = (where) => () => navigate(where === 'dashboard' ? '/overview?billing=live&sub=processing' : '/plans?billing=live&sub=processing&tab=billing')
 
   const onFile = Boolean(change.deferred && !useNew && b.card)
   const valid = () => {
     const e = {}
-    if (!onFile) {
+    if (method === 'bank') {
+      if (bankAcct.manual) {
+        if (bankAcct.routing.length < 9) e.routing = 'Your routing number is incomplete.'
+        if (bankAcct.account.length < 4) e.account = 'Your account number is incomplete.'
+        if (!bankAcct.holder.trim()) e.holder = 'Enter the account holder’s name.'
+      } else if (!bankAcct.picked || bankAcct.connecting) e.bank = 'Choose your bank, or enter your bank details manually.'
+    } else if (method === 'link') {
+      if (link.step === 'email') e.link = 'Continue with Link to use your saved card.'
+      else if (link.step === 'code') e.link = 'Enter the 6-digit code we emailed you.'
+    } else if (!onFile) {
       const n = digits(card.number)
       const [mm, yy] = card.exp.split('/').map((x) => Number(x.trim()))
       if (n.length < (brandOf(n) === 'amex' ? 15 : 16)) e.number = 'Your card number is incomplete.'
@@ -157,10 +183,17 @@ export default function Checkout() {
   const pay = () => {
     if (!valid()) return
     setDecline(null); setFailed(false); setPhase('busy')
-    if (change.deferred) preloadCalm(); else preloadDone() // the screen's code (GSAP) loads while the payment runs
+    if (change.deferred || method === 'bank') preloadCalm(); else preloadDone() // the screen's code (GSAP) loads while the payment runs
     const n = digits(card.number)
     later(() => {
-      if (onFile) return succeed()
+      // a bank account: the debit is submitted, not paid. No check on the button; the calm "on its way" screen
+      if (method === 'bank') {
+        if (!reducedMotion()) setHandoff(places() ?? { direct: true })
+        else { setPhase('idle'); window.scrollTo({ top: 0 }) }
+        setParams({ step: 'done', paid: 'bank', cshow: null }, { push: true })
+        return undefined
+      }
+      if (onFile || method === 'link') return succeed()
       const stop = (fn) => { setPhase('idle'); fn() }
       if (n === '4000000000000002') stop(() => setDecline(DECLINE.generic))
       else if (n === '4000000000009995') stop(() => setDecline(DECLINE.funds))
@@ -192,9 +225,12 @@ export default function Checkout() {
   if (show === 'retired') {
     return plain(`${plan.name} isn’t offered any more`, 'Nothing was charged. Pick another plan on Plans.', <PayButton label="Back to Plans" onClick={leave} />)
   }
-  const done = isDone && <Done plan={plan} current={current} change={change} email={contact.email} renews={renews} onPlan={toPlan} onDashboard={toDashboard} handoff={handoff?.panel ? handoff : null} usage={usageNow()} />
+  const account = bankAcct.manual && bankAcct.account.length >= 4 ? bankAcct.account.slice(-4) : SAMPLE_ACCOUNT.last4
+  const done = isDone && byBank && !change.deferred
+    ? <Done processing plan={plan} current={hasSub ? current : null} change={change} email={contact.email} amount={money(due)} last4={account} clears={BANK_CLEARS} onPlan={toProcessing('billing')} onDashboard={toProcessing('dashboard')} handoff={handoff?.panel ? handoff : null} />
+    : isDone && <Done plan={plan} current={current} change={change} email={contact.email} renews={renews} onPlan={toPlan} onDashboard={toDashboard} handoff={handoff?.panel ? handoff : null} usage={usageNow()} />
   // a direct link to ?step=done (or reduced motion, or a downgrade): Done on its own; else it opens over the page
-  if (isDone && !handoff) return <Shell onBack={toPlan}>{done}</Shell>
+  if (isDone && !handoff) return <Shell onBack={byBank ? toProcessing('billing') : toPlan}>{done}</Shell>
 
   const shownPrice = rolled ? price : wasPrice
   const shownDue = rolled ? due : change.deferred ? 0 : change.prorated ? Math.max(0, due - (price - wasPrice)) : wasPrice
@@ -218,7 +254,8 @@ export default function Checkout() {
           <div className="mb-8 lg:hidden"><MobileHead {...sum} /></div>
           <PayForm wallet={walletFor(params.get('wallet'))} walletBusy={walletBusy} onWallet={onWallet} onFile={onFile} cardOnFile={b.card && { brand: b.card.brand, last4: b.card.last4, exp: `${b.card.exp.slice(5, 7)}/${b.card.exp.slice(2, 4)}` }}
             onUseNew={() => { setUseNew(true); requestAnimationFrame(() => numberRef.current?.focus()) }} card={card} setCard={setCard} errors={errors} decline={decline} bank={bank}
-            country={country} setCountry={setCountry} biz={biz} setBiz={setBiz} contact={contact} setContact={setContact} readOnly={readOnly} numberRef={numberRef} />
+            country={country} setCountry={setCountry} biz={biz} setBiz={setBiz} contact={contact} setContact={setContact} readOnly={readOnly} numberRef={numberRef}
+            tabs={tabs} method={method} setMethod={setMethod} bankAcct={bankAcct} setBankAcct={setBankAcct} link={link} setLink={setLink} isNew={!hasSub} />
           <div className="mt-8 lg:hidden">{notes}<Footer /></div>
         </div>
         <aside className="hidden lg:sticky lg:top-8 lg:block">

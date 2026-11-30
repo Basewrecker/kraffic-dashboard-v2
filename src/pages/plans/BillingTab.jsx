@@ -3,7 +3,6 @@ import { AlertCircle, Ban, Landmark } from 'lucide-react'
 import Modal from '../../components/ui/Modal'
 import { MenuSelect } from '../../components/ui/MenuSelect'
 import ConfirmPopover from '../../components/prompts/ConfirmPopover'
-import { PlatformIcon } from '../../components/dashboard/icons'
 import { useToast } from '../../components/dashboard/overlays'
 import { navigate } from '../../router'
 import { openDrawer, setParams, useParams } from '../../components/audit/parts'
@@ -12,10 +11,11 @@ import { promptUsage } from '../../plan/plan.js'
 import { reducedMotion } from '../../lib/motionTokens'
 import { TODAY, addMonths, daysUntil, fullDate, money, monthName, shortDate } from '../../billing/format.js'
 import { WORKSPACE, billingView, dueToday, priceOf, whyOff } from '../../billing/state.js'
-import { B, Btn, DateTip, InlineError, Pending, PerMonth, StatusPill, SubStatus, Tabs, TextLink } from '../../billing/ui.jsx'
+import { B, Btn, DateTip, InlineError, Pending, PerMonth, StatusPill, Tabs, TextLink } from '../../billing/ui.jsx'
 import { Calm } from './checkout/Done'
-import { Banner, BillingLoading, CARD, IntroCtx, PAD, T, TierMark, ToastCtx, tierSoft, useEnter } from './BillingParts'
-import { Hero, HistoryChart, LatestInvoice, UsageSummary } from './BillingOverview'
+import { Banner, BillingLoading, CARD, HERO, IntroCtx, PAD, T, TierMark, ToastCtx, tierSoft, useEnter } from './BillingParts'
+import { CardBadge, Hero, HistoryChart, LatestInvoice, UsageSummary } from './BillingOverview'
+import PlanCard from './checkout/PlanCard'
 import { LimitsTable, MonthTable, Topics } from './BillingUsage'
 import { InvoiceDrawer, InvoiceTable } from './BillingInvoices'
 import { Activity, BillingDetails, CardDialog, PaymentMethod, expEnd } from './BillingPayment'
@@ -37,8 +37,8 @@ import { Activity, BillingDetails, CardDialog, PaymentMethod, expEnd } from './B
 // $2,333.33 prorated); today is Nov 29, day 3 of the Nov 27 → Dec 27 period; next charge Dec 27, $6,000.
 // Type: the Sentiment / Trends / Fact Check tokens (BillingParts T). Colour: only with a meaning (BillingParts TONE,
 // InvPill): green = paid or under a limit, amber = 75–90% of a limit, red = failed or 90% and over.
-// A scheduled change puts its banner above the hero. Ended: Overview (the ended card, "Your data", invoices,
-// activity) and Invoices. 390: one column.
+// A scheduled change puts its banner above the hero. Ended: Overview (the ended hero, invoices, activity) and
+// Invoices. 390: one column.
 // Motion, once, on the first load only (BillingParts IntroCtx): blocks rise 60ms apart, numbers count up, meters and
 // bars fill. A tab opened after that shows its final state; only the underline moves. Reduced motion: no movement.
 // Who: the owner does everything; a team member reads (and sees "Card on file", no brand or digits, here and in the
@@ -57,11 +57,6 @@ import { Activity, BillingDetails, CardDialog, PaymentMethod, expEnd } from './B
 // Sections sit on the page as on Sentiment and Trends; only the hero (and the card on file) is a surface.
 const NOT_NOW = 'Not available right now. Try again later.'
 const MEMBER_OFF = 'Only the account owner can manage billing.'
-// surfaces and type: the rebuilt tabs' own (BillingParts); the ended card sits on the raised fill
-const hero = 'rounded-2xl border border-line bg-[var(--color-surface-raised)]'
-const card = `${CARD} p-5 md:p-6`
-const title = T.title
-const label = T.label
 const rank = (name) => PLANS.findIndex((p) => p.name === name)
 
 // The card on file is read live when the tab opens (never stored), so it loads and fails on its own while the rest of
@@ -95,29 +90,6 @@ function BigDate({ iso, size = 'text-display-sm', muted = false }) {
       {year && <span className="text-[20px] leading-7 font-semibold tracking-[-0.02em] text-stone-500 tabular-nums">{year}</span>}
       <span role="tooltip" className="tip-dark pointer-events-none absolute bottom-full left-0 z-30 mb-2 w-max font-normal opacity-0 transition-opacity duration-150 group-hover/bd:opacity-100 group-focus-visible/bd:opacity-100">{fullDate(iso)}</span>
     </span>
-  )
-}
-
-// ---------------------------------------------------------------- the hero
-// how the plan's features read on the hero's bottom strip (catalog data, at most three) and since when the client is with us
-function Features({ b, ended = false }) {
-  const p = b.plan
-  const n = (p.enginesLabel ?? '').match(/^(\d+)\s(.*)$/)
-  const first = [...(b.activity ?? [])].reverse().find((a) => a.kind === 'plan' && !a.from)
-  return (
-    <ul className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-[var(--div)] px-6 py-4 text-[13px] leading-[18px] text-stone-600 md:px-8">
-      {ended && <li><B>{p.prompts}</B> prompts · <B>{p.competitors}</B> competitors · <B>{p.logins}</B> logins</li>}
-      {p.engines && (
-        <li className="flex items-center gap-2">
-          <span>{n ? <><B>{n[1]}</B> {n[2]}</> : p.enginesLabel}</span>
-          <span className="flex items-center gap-1" aria-label={p.engines.map((e) => e.label).join(', ')} role="img">
-            {p.engines.filter((e) => e.engine).map((e, i) => <span key={e.engine} className="slide-in" style={{ '--i': i + 6 }}><PlatformIcon id={e.engine} size={14} /></span>)}
-          </span>
-        </li>
-      )}
-      {[p.refresh, p.call].filter(Boolean).slice(0, 2).map((f) => <li key={f}>{f}</li>)}
-      {first && <li className="md:ml-auto">With us since <B>{monthName(first.date)} {first.date.slice(0, 4)}</B></li>}
-    </ul>
   )
 }
 
@@ -189,7 +161,13 @@ function CancelLink({ off }) {
   )
 }
 
-// ---------------------------------------------------------------- ended (screen 6): the ended hero and "Your data"
+// ---------------------------------------------------------------- ended (screen 6)
+// Final pass (owner, 2026-11-30: "bring it into the round-2 language: hero as the one strong surface, flush sections,
+// same type, keeping its content"). One hero in the live hero's own grid: the plan's card as an outline on the ink (the
+// cancel screen's "Access ends" card: the plan, its limits and its engines, no longer live) with "Ended" on it; beside
+// it the date the data is kept until as the big number, why the plan ended, "Subscribe again", and one line with what
+// the plan gave and how long they were with us. "Your data" is no longer a second card. Invoices and Activity sit flush
+// under it (BillingInvoices, BillingPayment).
 function EndedHero({ b, off }) {
   const p = b.plan.name
   const why = {
@@ -198,44 +176,37 @@ function EndedHero({ b, off }) {
     refund: <Pending n="decision C">{p} ended on <DateTip iso={b.endedOn} bold /> after the last payment was returned.</Pending>,
   }[b.endedWhy]
   const paused = b.seller === 'paused'
+  const first = [...(b.activity ?? [])].reverse().find((a) => a.kind === 'plan' && !a.from)
+  const text = 'text-[14px] leading-5 text-stone-600 text-pretty'
   return (
-    <section aria-labelledby="bill-ended" className={`${hero} flex h-full flex-col`}>
-      <div className="flex-1 p-6 md:p-8">
-      <p className={label}>Your plan</p>
-      <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
-        <h2 id="bill-ended" className="text-[48px] leading-[48px] font-bold tracking-[-0.04em] text-stone-900 md:text-display">{p}</h2>
-        <SubStatus b={b} />
-      </div>
-      <div className="mt-5 flex max-w-[560px] flex-col gap-1.5 text-[15px] leading-[22px] text-stone-600 text-pretty">
-        <p>{why}</p>
-        <p>Your invoices stay available here.</p>
-        {paused && <p>Online payment isn’t available right now. Talk to us and we’ll set up your plan.</p>}
-        {b.who === 'member' && <p>Ask the account owner to subscribe again.</p>}
-        {off && b.who !== 'member' && <p className="text-stone-500">Viewing as a client.</p>}
-      </div>
-      {b.who !== 'member' && (
-        <div className="mt-6 flex flex-wrap gap-2">
-          {paused ? <Btn look="ink" size="lg">Talk to us</Btn> : <Btn look="ink" size="lg" off={off} onClick={() => setParams({ tab: 'plans' })}>Subscribe again</Btn>}
-          {!paused && (b.endedWhy === 'refund' || b.pastKept) && <Btn look="line" size="lg">Talk to us</Btn>}
+    <section aria-label={`${p}, ended`} data-ended-hero className={`${HERO} grid grid-cols-1 items-center gap-6 p-5 md:grid-cols-[340px_minmax(0,1fr)] md:gap-10 md:p-6 xl:grid-cols-[380px_minmax(0,1fr)] xl:gap-12`}>
+      <div className="mx-auto w-full max-w-[380px] rounded-[20px] bg-[var(--done-ink)]"><PlanCard plan={b.plan} outline badge={<CardBadge b={b} />} /></div>
+      <div className="min-w-0">
+        <p className={T.cap}>{b.pastKept ? 'Your data was kept until' : 'Your data is kept until'}</p>
+        <p className="mt-2"><BigDate iso={b.keptUntil} muted={b.pastKept} /></p>
+        {/* the 90-day date is recorded only; nothing is deleted automatically: "kept until", never "will be deleted on" */}
+        <div className="mt-4 flex max-w-[620px] flex-col gap-1.5">
+          <Pending as="p" n="decision 12" className={`block ${text}`}>{b.pastKept
+            ? <>Your dashboard was kept until then. Talk to us if you need it back.</>
+            : <>Your dashboard and history are kept until then. Subscribe before then to pick up where you left off.</>}</Pending>
+          <p className={text}>{why} Your invoices stay available here.</p>
+          {paused && <p className={text}>Online payment isn’t available right now. Talk to us and we’ll set up your plan.</p>}
+          {b.who === 'member' && <p className={text}>Ask the account owner to subscribe again.</p>}
+          {off && b.who !== 'member' && <p className={`${text} !text-stone-500`}>Viewing as a client.</p>}
         </div>
-      )}
+        {b.who !== 'member' && (
+          <div className="mt-5 flex flex-wrap gap-2">
+            {paused ? <Btn look="ink" size="lg">Talk to us</Btn> : <Btn look="ink" size="lg" off={off} onClick={() => setParams({ tab: 'plans' })}>Subscribe again</Btn>}
+            {!paused && (b.endedWhy === 'refund' || b.pastKept) && <Btn look="line" size="lg">Talk to us</Btn>}
+          </div>
+        )}
+        {/* what the plan gave beyond the card's own limits and engines, and how long they were with us */}
+        <ul className={`mt-5 flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-[var(--div)] pt-4 ${T.label} tabular-nums`}>
+          {[b.plan.refresh, b.plan.call].filter(Boolean).slice(0, 2).map((f) => <li key={f}>{f}</li>)}
+          {first && <li>With us since <B className="!font-semibold">{monthName(first.date)} {first.date.slice(0, 4)}</B></li>}
+          <li><B className="!font-semibold">{b.invoices.length}</B> invoices kept for good</li>
+        </ul>
       </div>
-      {/* what the plan gave (the same strip as the live hero): what subscribing again brings back */}
-      <Features b={b} ended />
-    </section>
-  )
-}
-function YourData({ b }) {
-  return (
-    <section aria-labelledby="bill-data" className={`${card} flex h-full flex-col`}>
-      <h2 id="bill-data" className={`${title} mb-3`}>Your data</h2>
-      <p className="mb-1 text-[13px] leading-[18px] text-stone-600">Kept until</p>
-      <BigDate iso={b.keptUntil} muted={b.pastKept} />
-      {/* the 90-day date is recorded only; nothing is deleted automatically: "kept until", never "will be deleted on" */}
-      <Pending as="p" n="decision 12" className="mt-3 block text-[14px] leading-5 text-stone-600 text-pretty">{b.pastKept
-        ? <>Your dashboard was kept until then. Talk to us if you need it back.</>
-        : <>Your dashboard and history are kept until then. Subscribe before then to pick up where you left off.</>}</Pending>
-      <div className="mt-auto pt-5 text-[13px] leading-[18px] text-stone-500"><p>Ended <B className="!font-normal">{shortDate(b.endedOn)}</B> · {b.invoices.length} invoices kept for good</p></div>
     </section>
   )
 }
@@ -264,7 +235,7 @@ function ChangePlan({ b }) {
           <Btn look="quiet" onClick={() => setParams({ change: 'pick' })}>Back</Btn>
           {upgrade
             ? <Btn look="ink" onClick={() => navigate(`/plans/checkout?billing=live&sub=active&plan=${picked.id}&from=${b.plan.id}`)}>Continue to payment</Btn>
-            : <Btn look="ink" onClick={() => setParams(params.get('save') === 'fail' ? { change: null } : { change: null, sub: 'scheduled', msg: 'scheduled' })}>Schedule change</Btn>}
+            : <Btn look="ink" onClick={() => setParams(params.get('save') === 'fail' ? { change: null } : { change: null, sub: 'scheduled', to: picked.id, msg: 'scheduled' })}>Schedule change</Btn>}
         </>
       ) : <Btn look="quiet" onClick={close}>Close</Btn>}>
       {picked ? (
@@ -484,13 +455,10 @@ function Body({ b, bell, testMode, notice, show, off, viewOff, dead, c, u, ended
   } else if (ended) {
     body = (
       <>
-        <div className="grid grid-cols-1 gap-3 md:gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-          <div {...at(1)}><EndedHero b={b} off={off} /></div>
-          <div {...at(2)}><YourData b={b} /></div>
-        </div>
+        <div {...at(1)}><EndedHero b={b} off={off} /></div>
         <div className="grid grid-cols-1 items-start gap-x-14 gap-y-10 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-          <div {...at(3)}><InvoiceTable b={b} off={off} /></div>
-          <div {...at(4)}><Activity b={b} /></div>
+          <div {...at(2)}><InvoiceTable b={b} off={off} /></div>
+          <div {...at(3)}><Activity b={b} /></div>
         </div>
       </>
     )

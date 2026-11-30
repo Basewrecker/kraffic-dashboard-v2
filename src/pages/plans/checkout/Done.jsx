@@ -13,7 +13,8 @@ export const preloadDone = () => { load().catch(() => {}) }
 // design preview (/plans/checkout?step=cards): every plan's card side by side, still (PlanCard.jsx)
 export const CardsPreview = lazy(() => import('./PlanCard').then((m) => ({ default: m.CardsPreview })))
 
-// the calm screens (CalmMoment.jsx): a downgrade booked for the renewal, a plan cancelled (the Billing tab)
+// the calm screens (CalmMoment.jsx): a downgrade booked for the renewal, a plan cancelled (the Billing tab), a bank
+// payment on its way (mode "processing")
 const loadCalm = () => import('./CalmMoment')
 const CalmMoment = lazy(loadCalm)
 export const preloadCalm = () => { loadCalm().catch(() => {}) }
@@ -22,6 +23,10 @@ export function Calm(props) {
 }
 
 export default function Done(props) {
+  // paid from a bank account (a delayed payment): the calm "Payment on its way" screen, never the celebration
+  if (props.processing) {
+    return <Calm mode="processing" from={props.current} to={props.plan} date={props.clears} email={props.email} amount={props.amount} last4={props.last4} handoff={props.handoff} onPlan={props.onPlan} onDashboard={props.onDashboard} />
+  }
   // a downgrade: the calm screen (the quiet confirmation below stays for reduced data cases only: no old plan)
   if (props.change.deferred) {
     if (!props.current) return <QuietDone {...props} />

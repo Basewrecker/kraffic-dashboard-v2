@@ -3,6 +3,7 @@
 // [label, address, { click | hover: a selector to act on first, wide: only at 1440 }]
 const P = '/plans?billing=live', B = `${P}&tab=billing`, R = '/plans/return?billing=live', O = '/overview?billing=live&sub=pastdue'
 const C = '/console/white-label/acme/payments', A = '/console/billing'
+const K = '/plans/checkout?plan=authority&from=growth&billing=live&sub=active&now=growth', KN = '/plans/checkout?plan=authority&billing=live&sub=demo'
 const rv = (sub, extra = '') => `${P}&sub=${sub}&review=growth${extra}`
 export const SCREENS = [
   { n: 1, title: 'Plans with prices (the "Plans" tab)', states: [
@@ -62,13 +63,26 @@ export const SCREENS = [
     ['Expired', `${R}&show=expired`], ['Error', `${R}&show=error`], ['Empty', `${R}&show=empty`],
     ['Viewing as a client', `${R}&show=declined&userId=42`],
   ] },
+  // the final pass (2026-11-30): the one-page checkout's payment tabs and the bank payment's screen
+  { n: '2b', title: 'Checkout: payment tabs (Card · Bank · Link)', states: [
+    ['Card (an active subscriber, Growth → Authority)', `${K}&method=card`], ['Card declined', `${K}&method=card&cshow=declined`],
+    ['Bank', `${K}&method=bank`], ['Bank · a bank connected', `${K}&method=bank&bankstep=connected`], ['Bank · manual entry', `${K}&method=bank&bankstep=manual`],
+    ['Bank · a new signup (the notice)', `${KN}&method=bank`], ['Bank · no plan yet (the notice)', '/plans/checkout?plan=growth&billing=live&sub=none&method=bank'],
+    ['Link', `${K}&method=link`], ['Link · the code', `${K}&method=link&linkstep=code`], ['Link · the saved card', `${K}&method=link&linkstep=saved`],
+    ['First subscription (card)', `${KN}&method=card`], ['Downgrade (no tabs)', '/plans/checkout?plan=growth&from=authority&billing=live&sub=active&now=authority'],
+    ['Done · upgrade', `${K}&step=done`], ['Done · a bank payment on its way', `${K}&step=done&paid=bank`], ['Done · a bank payment on its way, a new signup', `${KN}&step=done&paid=bank`],
+    ['Done · downgrade (calm)', '/plans/checkout?plan=growth&from=authority&billing=live&sub=active&now=authority&step=done'], ['Done · cancel (calm)', `${P}&sub=cancelling&tab=billing&bye=1`],
+    ['The four plan cards', '/plans/checkout?step=cards'],
+  ] },
   { n: 4, title: 'Manage subscription (the "Billing" tab)', states: [
     ['Active · Overview (on Authority since Nov 29)', `${B}&sub=active`],
     ['Active · Usage', `${B}&sub=active&view=usage`], ['Active · Invoices', `${B}&sub=active&view=invoices`], ['Active · Payment & details', `${B}&sub=active&view=card`],
     ['Invoice receipt drawer', `${B}&sub=active&view=invoices&inv=INV-0007`], ['Upcoming invoice drawer', `${B}&sub=active&view=invoices&inv=upcoming`],
     ['Before the Nov 29 upgrade (on Growth, limits amber and red)', `${B}&sub=active&now=growth`], ['A limit near full', `${B}&sub=active&usage=near`],
     // round 7: the six states of the demo-state menu (the Billing page's header, mock only), and the sub-tab addresses
-    ['State · payment processing (bank debit)', `${P}&sub=processing&tab=billing`], ['State · payment failed', `${P}&sub=pastdue&tab=billing`],
+    ['State · payment processing (bank debit)', `${P}&sub=processing&tab=billing`],
+    ['State · ended (the round-2 hero)', `${P}&sub=ended&tab=billing`],
+    ['State · payment failed', `${P}&sub=pastdue&tab=billing`],
     ['State · downgrade scheduled (Authority → Growth)', `${P}&sub=scheduled&to=growth&tab=billing`], ['State · near limit (282 / 300)', `${P}&sub=active&usage=282&tab=billing`],
     ['State · card expiring within 30 days', `${P}&sub=active&card=expiring&tab=payment`], ['State · cancelled (access until Dec 27)', `${P}&sub=cancelling&tab=billing`],
     ['Usage, a row open', `${P}&sub=active&tab=usage&row=prompts`], ['Card dialog', `${P}&sub=active&tab=payment&pay=card`], ['Backup method dialog', `${P}&sub=active&tab=payment&pay=backup`],
