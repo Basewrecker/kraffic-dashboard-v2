@@ -151,7 +151,10 @@ Screenshots: `/Volumes/Files/kraffic-design/billing/final/` (`billing/`, `checko
    `DoneMoment.jsx`, `CalmMoment.jsx`, `Done.jsx`.
 2. **Tier colours: one indigo ramp, PROPOSED, not applied.** The live pages keep sky / soft indigo / indigo / lavender
    until the owner approves the swatch strip: `/Volumes/Files/kraffic-design/billing/final/tier-swatches-light.png` and
-   `-dark.png` (`_sync-tools/billing8-tiers.mjs`). The mock has no indigo scale token, only the one indigo
+   `-dark.png` (`_sync-tools/billing8-tiers.mjs`, a first static strip), and in the mock the preview page
+   `/plans/checkout?step=tiers` (`checkout/TierSwatches.jsx`, tokens `--tier-next-*` in `index.css`: the real tier
+   mark, chip, chart fills and plan card drawn with the proposed values, on that page only; not yet screenshotted).
+   The mock has no indigo scale token, only the one indigo
    (`utils/brandColors.js` `BRAND_PALETTE[0]` `#4F46E5`, dark `#716AEA`), so the steps are derived from it with
    color-mix in sRGB: light `#BCB9F5` (38% + white) · `#8E89EE` (64% + white) · `#4F46E5` · `#3731A0` (70% + black);
    dark `#C3C0F6` · `#9C97F0` · `#716AEA` · `#5A55BB`. Weak spots, shown on the strip: Visibility on the light page is
@@ -174,6 +177,14 @@ Screenshots: `/Volumes/Files/kraffic-design/billing/final/` (`billing/`, `checko
    `grep -rni dermasuri src public index.html` returns nothing. Earlier round logs in `docs/` still say Dermasuri (they
    record what was true then). Spot-checks: `/Volumes/Files/kraffic-design/billing/final/northfield/`.
    Note: the sidebar's brand switcher truncates the longer domain ("northfield.exam…").
+
+## Not finished: screenshots paused (owner, 2026-11-30)
+
+All headless-browser runs were paused before the final set was shot (the Mac was out of memory). `final/` holds a
+partial set from before the four answers (it still shows Dermasuri and "was 200" in places): treat it as stale. To
+run when the owner says so, one at a time: `billing8-shots.mjs` (the full set), `billing8-sheet.mjs` (contact sheet),
+`shot.mjs` on `/plans/checkout?step=tiers` light and dark, then `billing8.mjs`, `billing8-interact.mjs`,
+`nocompare8.mjs` and `vite build` again on the final code, and delete `final/_work/`.
 
 ## Open for the owner
 
