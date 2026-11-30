@@ -39,7 +39,7 @@ test('monthDelta, planSince, cumulative', () => {
   assert.deepEqual(cumulative([2000, 2000, 3500]), [2000, 4000, 7500])
 })
 
-test('limitTone: green under 75%, amber from 75% to under 90%, red from 90%', () => {
+test('limitTone: neutral (ok) under 75%, amber from 75% to under 90%, red from 90%', () => {
   assert.equal(limitTone(152, 300), 'ok')
   assert.equal(limitTone(149, 200), 'ok') // 74.5%
   assert.equal(limitTone(150, 200), 'warn') // exactly 75%
@@ -47,6 +47,8 @@ test('limitTone: green under 75%, amber from 75% to under 90%, red from 90%', ()
   assert.equal(limitTone(179, 200), 'warn') // 89.5%
   assert.equal(limitTone(9, 10), 'full') // exactly 90%
   assert.equal(limitTone(93, 100), 'full') // Jul on Visibility
+  assert.equal(limitTone(282, 300), 'full') // the near-limit state: 94%
+  assert.equal(limitTone(139, 200), 'ok') // Oct on Growth: 69.5%
   assert.equal(limitTone(300, 300), 'full')
   assert.equal(limitTone(320, 300), 'full')
   assert.equal(limitTone(0, 300), 'ok')

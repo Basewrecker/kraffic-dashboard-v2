@@ -67,7 +67,7 @@ export const cumulative = (xs) => xs.reduce((out, x) => [...out, (out.at(-1) ?? 
 
 // Billing page rebuild (owner, 2026-11-29): "Colour with meaning only … Green = paid / under limit, amber = 75–90% of
 // a limit, red = failed / 90%+". The one rule every Billing meter, table and tooltip reads: a share of a limit →
-// 'ok' (under 75%: green) · 'warn' (75% to under 90%: amber) · 'full' (90% and over: red). No limit, or nothing
+// 'ok' (under 75%: neutral ink since round 7, owner: "No green meters"; it was green) · 'warn' (75% to under 90%: amber) · 'full' (90% and over: red). No limit, or nothing
 // used: 'ok'. Whole counts are compared as counts (used × 100 against limit × 75 / 90), so 9 of 10 is exactly 90%.
 export function limitTone(used, limit) {
   if (!limit || !(used > 0)) return 'ok'

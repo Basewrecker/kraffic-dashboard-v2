@@ -52,6 +52,13 @@ const marks = {
       <path d="M17 13.5V20M7 4a8 8 0 0 1 9 2" />
     </g>
   ),
+  // Perplexity (Billing round 7: "Engine logos in full colour, all the same size … same set everywhere"): the mark
+  // drawn inline in its own colour (an approximation, as the others), so it no longer loads the site's dark favicon tile
+  perplexity: (
+    <g fill="none" stroke="var(--eng-perplexity)" strokeWidth="1.7" strokeLinejoin="round">
+      <path d="M12 2v20M5 4.5l7 6.5 7-6.5M5 8.5h14v7l-7-6-7 6v-7zM5 15.5V20l7-6 7 6v-4.5" />
+    </g>
+  ),
 }
 
 // Platform marks: 16px, no background square.

@@ -22,7 +22,7 @@ const nowPlan = () => { const u = q(); if ((u.has('sub') || u.has('billing')) &&
 // upgraded); ?now=growth shows the account before the upgrade (the checkout's Growth → Authority demo starts there).
 // Where billing isn't live nothing changes: the mock's account is on Growth.
 export const LIVE_PLAN = { id: 'authority', name: 'Authority', prompts: 300, competitors: 10, logins: 5 }
-const ON_LIVE_PLAN = ['active', 'scheduled', 'cancelling', 'ended']
+const ON_LIVE_PLAN = ['active', 'processing', 'scheduled', 'cancelling', 'ended']
 const livePlan = () => (saved('billing') === 'live' && ON_LIVE_PLAN.includes(subNow() ?? 'active') ? LIVE_PLAN : null)
 export const activePlan = () => nowPlan() ?? (subNow() === 'demo' ? DEMO_PLAN : livePlan() ?? PLAN)
 // shares of the plan's limit, so a preview reads the same on any plan (Growth's 200: 170, 192, 200, 221)
@@ -32,8 +32,10 @@ export const isSuperadmin = () => q().get('as') === 'superadmin'
 // prompts are counted across all the account's brands
 export function promptUsage() {
   const limit = activePlan().prompts
-  const share = PREVIEW[q().get('usage')]
-  const real = share ? Math.round(limit * share) : kpis.total
+  // ?usage=<a number> (round 7: "Near limit: prompts 282/300"): that many prompts in use
+  const asked = q().get('usage')
+  const share = PREVIEW[asked]
+  const real = share ? Math.round(limit * share) : /^\d+$/.test(asked ?? '') ? Number(asked) : kpis.total
   const used = Math.min(real, limit) // a client never sees a count above the limit
   return { used, limit, real, over: Math.max(0, real - limit), left: Math.max(0, limit - real), pct: Math.min(1, real / limit), atLimit: real >= limit }
 }

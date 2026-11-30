@@ -101,16 +101,23 @@ amber pair). Until one is picked, nothing below changes.
   motion), the one looping animation besides the existing status dot.
 - **Content, round 3 (owner, 2026-11-04):** ink and grey only. The one colour is green (`--co-improved`, #16A34A) for
   the "▲ Improved" status and ▲ improvement deltas. Logos are the brands' real ones (SiteLogo, as the Overview).
-- **Billing page (owner, 2026-11-29: "Colour with meaning only: use the app's existing semantic tokens"):** on the
-  Billing tab of Plans, colour says one of three things and nothing else. Green (`--connected`, with
-  `--connected-bg` / `--connected-ink` for the pill) = paid, or under 75% of a limit. Amber (`--ring-warn`) = 75% to
-  under 90% of a limit. Red (`--ring-full` on a meter, `--negative` for a failed payment, `--rep-down-bg` behind the
-  Failed pill) = failed, or 90% of a limit and over. One function decides a limit's tone
-  (`billing/usage.js` `limitTone`, tested). So the Billing page has coloured status pills (Paid green, Failed red;
-  Upcoming, Void and Refunded stay neutral) and coloured meters: an exception to "no coloured pills" above, for this
-  page only. A plan change is marked with the plan card's ink and its tier mark (short bars filled to the plan's
-  level), never a hue. Engines show their own logo colours. History bars stay grey with the current month in ink; no
-  gradients. Type on the page is the Sentiment / Trends / Fact Check set (`pages/plans/BillingParts.jsx` `T`).
+- **Billing page (owner, 2026-11-29: "Colour with meaning only"; revised 2026-11-30, round 7):** on the Billing tab of
+  Plans, colour says one of four things and nothing else.
+  **Limits:** a meter is neutral ink under 75% of its limit, amber (`--ring-warn`) from 75% to under 90%, red
+  (`--ring-full`) from 90%. No green meters. One function decides (`billing/usage.js` `limitTone`, tested).
+  **Green** (`--connected`, with `--connected-bg` / `--connected-ink`) only for "Paid" and a payment that went through.
+  **Red** (`--negative`, `--rep-down-bg`, `--bill-fail-*`) for a failed payment and its notice; **amber**
+  (`--bill-warn-*`) for something that needs doing soon (a card about to expire).
+  **Tiers:** each plan level has one muted colour, used wherever a plan appears (chart bars and the step line, plan
+  chips, the Invoices "For" column, Activity's plan-change icons, the plan card's tier mark): `--tier-visibility` (sky),
+  `--tier-growth` (soft indigo), `--tier-authority` (indigo), `--tier-enterprise` (lavender). They are the Share of
+  voice palette's cool steps (`utils/brandColors.js`), light and dark; self-serve plans take them by level.
+  So the Billing page has coloured status pills (Paid green, Failed red; Upcoming, Processing, Void and Refunded
+  neutral), tier-coloured plan chips and coloured meters: an exception to "no coloured pills" above, for this page
+  only. Engines show their own logo colours, bare and one size (Perplexity is drawn in `icons.jsx`). No gradients
+  (the plan card keeps its own; the proration's hatch is an SVG pattern). Surfaces: one strong card per tab at most
+  (the plan hero, the card on file); every other section sits on the page as on Sentiment and Trends. Type is the
+  Sentiment / Trends / Fact Check set (`pages/plans/BillingParts.jsx` `T`; section titles 18/26 semibold).
 - **Lines, round 4 (owner, 2026-11-04):** the hairlines were too faint in light mode, so `--color-line` and
   `--color-line-strong` are stronger everywhere (table above; dark mode one step stronger too). Section rules use
   `--color-line-strong`.

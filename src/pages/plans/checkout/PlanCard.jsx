@@ -18,6 +18,9 @@ import { PLANS } from '../../../plan/catalog.js'
 //   name       a faint engraved edge on the letters (1px lighter top edge), same size and weight
 //   light      a soft specular highlight that follows the cursor (DoneMoment's pointer listener moves [data-d="spec"]),
 //              plus the one sheen on landing; nothing else moves
+// Billing round 7 (owner, 2026-11-30): the tier mark takes its plan's tier colour (index.css --tier-*; a muted tint on
+// the mark only, on every screen that draws the card). rich (the Billing hero): the waveform is visible at rest and on
+// hover the engine marks go to their own colours; badge: a small status beside the plan's name ("Active").
 // animateIn: the Done moment's card (sheen, specular, bars that rise). Off: a still card (the design preview).
 // Reduced motion: DoneMoment shows it still (no rise, no highlight).
 
@@ -32,7 +35,7 @@ const Monogram = () => (
 )
 // Perplexity's mark, light on the ink (an approximation drawn here, like the other engine marks in icons.jsx)
 export const PerplexityMark = ({ size = 24 }) => (
-  <svg aria-hidden viewBox="0 0 24 24" width={size} height={size} className="shrink-0">
+  <svg aria-hidden viewBox="0 0 24 24" width={size} height={size} className="done-pplx shrink-0">
     <g fill="none" stroke="var(--done-fg)" strokeWidth="1.5" strokeLinejoin="round"><path d="M12 2v20M5 4.5l7 6.5 7-6.5M5 8.5h14v7l-7-6-7 6v-7zM5 15.5V20l7-6 7 6v-4.5" /></g>
   </svg>
 )
@@ -54,6 +57,9 @@ export function tierOf(plan) {
   const group = PLANS.filter((p) => p.group === plan.group)
   return { level: group.findIndex((p) => p.id === plan.id) + 1, of: group.length }
 }
+// the plan's tier colour (Billing round 7): one token per level in its group (index.css --tier-*)
+const TIER_VARS = ['var(--tier-visibility)', 'var(--tier-growth)', 'var(--tier-authority)', 'var(--tier-enterprise)']
+export const tierColor = (planId) => { const plan = PLANS.find((p) => p.id === planId); return plan ? TIER_VARS[tierOf(plan).level - 1] ?? 'var(--ink)' : 'var(--ink)' }
 // the limits line, from what the plan has; a custom limit reads "Custom" (as the Plans cards word it)
 export const limitsLine = (p) => [
   `${p.prompts}${p.promptsPlus ? '+' : ''} prompts`,
@@ -61,7 +67,7 @@ export const limitsLine = (p) => [
   p.logins != null ? `${p.logins} login${p.logins === 1 ? '' : 's'}` : 'Custom logins',
 ].join(' · ')
 
-const Brush = ({ id }) => (
+export const Brush = ({ id }) => (
   <svg aria-hidden className="pointer-events-none absolute inset-0 h-full w-full mix-blend-overlay opacity-[0.12]">
     {/* noise stretched sideways: long, fine horizontal strands */}
     <filter id={id}><feTurbulence type="fractalNoise" baseFrequency="0.004 0.9" numOctaves="2" seed="7" stitchTiles="stitch" /><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.9 0" /></filter>
@@ -69,24 +75,24 @@ const Brush = ({ id }) => (
   </svg>
 )
 
-const MiniMark = ({ e }) => (
-  <span className="grid size-3.5 place-items-center opacity-50">
+const MiniMark = ({ e, i }) => (
+  <span className="grid size-3.5 place-items-center opacity-50" style={{ '--i': i }}>
     {e.engine ? <span className="done-mono grid place-items-center"><PlatformIcon id={e.engine} size={14} /></span> : <PerplexityMark size={14} />}
   </span>
 )
 
 // outline: the same card faded to its outline (the cancel screen's "Access ends")
-export default function PlanCard({ plan, brand = SAMPLE_BRAND, animateIn = false, outline = false }) {
+export default function PlanCard({ plan, brand = SAMPLE_BRAND, animateIn = false, outline = false, rich = false, badge = null }) {
   const bars = barHeights(plan.engines.length)
   const tier = tierOf(plan)
   const d = (name) => (animateIn ? name : undefined)
   return (
-    <div data-d={d('face')} className={`done-metal ${outline ? 'done-outline' : ''} relative aspect-[1.586] w-full overflow-hidden rounded-[20px] text-left text-[var(--done-fg)] shadow-[var(--done-card-shadow)]`}>
+    <div data-d={d('face')} data-tier={tier.level} style={{ '--tier': tierColor(plan.id) }} className={`done-metal ${outline ? 'done-outline' : ''} ${rich ? 'done-rich' : ''} relative aspect-[1.586] w-full overflow-hidden rounded-[20px] text-left text-[var(--done-fg)] shadow-[var(--done-card-shadow)]`}>
       {!outline && <Brush id={`done-brush-${plan.id}${animateIn ? '-a' : ''}`} />}
       {/* the engraved waveform: one bar per engine, across the right half */}
       <div aria-hidden className="pointer-events-none absolute bottom-[30%] right-[7%] top-[14%] flex w-[44%] items-center justify-between">
         {bars.map((h, i) => (
-          <span key={i} data-d={d('bar')} className="done-engrave block rounded-full" style={{ height: `${Math.round(h * 100)}%`, width: `${Math.round(46 / bars.length)}%` }} />
+          <span key={i} data-d={d('bar')} className="done-engrave block rounded-full" style={{ height: `${Math.round(h * 100)}%`, width: `${Math.round(46 / bars.length)}%`, '--i': i }} />
         ))}
       </div>
       {animateIn && <span data-d="spec" aria-hidden className="done-spec pointer-events-none absolute left-0 top-0 size-[280px] rounded-full opacity-0" />}
@@ -100,7 +106,7 @@ export default function PlanCard({ plan, brand = SAMPLE_BRAND, animateIn = false
           </span>
         </div>
         <div>
-          <p className="done-engraved text-headline">{plan.name}</p>
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1"><span className="done-engraved text-headline">{plan.name}</span>{badge}</p>
           <p className="mt-2 flex items-center gap-2 text-body font-medium"><Monogram />{brand.name}</p>
         </div>
         {/* one row when it fits; on a narrower card the marks step up a line, still on the right (wrap-reverse), so the
@@ -108,7 +114,7 @@ export default function PlanCard({ plan, brand = SAMPLE_BRAND, animateIn = false
         <div className="flex flex-wrap-reverse items-end justify-between gap-x-3 gap-y-2">
           <p className="whitespace-nowrap text-small text-[var(--done-muted)] tabular-nums">{limitsLine(plan)}</p>
           <span className="sr-only">{plan.engines.length} AI engines included</span>
-          <span aria-hidden className="ml-auto flex shrink-0 items-center gap-1 pb-[3px]">{plan.engines.map((e) => <MiniMark key={e.label} e={e} />)}</span>
+          <span aria-hidden className="done-marks ml-auto flex shrink-0 items-center gap-1 pb-[3px]">{plan.engines.map((e, i) => <MiniMark key={e.label} e={e} i={i} />)}</span>
         </div>
       </div>
     </div>

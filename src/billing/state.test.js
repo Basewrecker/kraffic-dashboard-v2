@@ -49,3 +49,22 @@ test('scheduled, cancelling and ended keep the story', () => {
   const e = at('?billing=live&sub=ended&ended=cancel')
   assert.deepEqual([e.invoices[0].number, e.invoices[0].amount, e.invoices[1].number], ['INV-0008', 6000, 'INV-0007'])
 })
+test('round 7: payment processing (bank debit), the failed retry date, the near-limit count, the sub-tab addresses', async () => {
+  const p = at('?billing=live&sub=processing')
+  assert.equal(p.plan.id, 'authority')
+  assert.deepEqual([p.status, p.invoices[0].number, p.invoices[0].status, p.processing.clears], ['active', 'INV-0007', 'Processing', '2026-12-02'])
+  assert.equal(paidTotal(p.invoices), 18000) // the proration isn't collected yet
+  assert.ok(p.activity.some((a) => a.kind === 'processing' && a.number === 'INV-0007'))
+  assert.equal(at('?billing=live&sub=pastdue').retryOn, '2026-12-01')
+  at('?billing=live&sub=active&usage=282')
+  assert.deepEqual([promptUsage().used, promptUsage().limit, promptUsage().left], [282, 300, 18])
+  const { billingView, tabFor } = await import('./state.js')
+  const b = at('?billing=live&sub=active&tab=usage')
+  assert.equal(tabFor(b), 'billing')
+  assert.equal(billingView('?tab=usage'), 'usage')
+  assert.equal(billingView('?tab=payment'), 'payment')
+  assert.equal(billingView('?tab=billing&view=card'), 'payment') // the older address
+  assert.equal(billingView('?tab=billing'), 'overview')
+  globalThis.window = { location: { search: '?billing=live&sub=active&tab=plans' } }
+  assert.equal(tabFor(billingState()), 'plans')
+})

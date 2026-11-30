@@ -2,7 +2,8 @@
 // account's state from here, and every state in the brief's checklist opens from the address:
 //
 //   ?billing=live                   the workspace's billing is live (default: not live = today's page, no prices)
-//   ?sub=none|demo|pending|active|scheduled|cancelling|pastdue|ended|demo-ended     the subscription's state
+//   ?sub=none|demo|pending|active|processing|scheduled|cancelling|pastdue|ended|demo-ended     the subscription's state
+//                                   (processing, round 7: active, the latest payment is a bank debit still clearing)
 //   ?ended=nonpay|cancel|refund     why it ended            ?kept=past   past the kept-until date
 //   ?who=member                     a team member (default: the owner)      ?userId=…   an admin's View as
 //   ?seller=paused|test             the seller can't take payments / is in test mode (?as=admin sees test prices)
@@ -40,7 +41,7 @@ export const WORKSPACE = { product: 'Auden AI', legalName: 'Auden Labs, Inc.', s
 // brand, not dermasuri.com"): the Done card's sample brand, Northfield, on a reserved domain. The app must supply it.
 // SAMPLE billing details (the Billing tab's "Payment & details"): a made-up company, address and tax ID for the same
 // sample brand. The app must supply the customer's own (the payment provider's customer record).
-export const BILLING_DETAILS = { company: 'Northfield Ltd.', address: '48 Harbour Street, Suite 300, Portland, OR 97204, United States', taxId: 'US EIN 12-3456789', email: WORKSPACE.owner }
+export const BILLING_DETAILS = { company: 'Northfield Ltd.', address: '48 Harbour Street, Suite 300\nPortland, OR 97204\nUnited States', taxId: 'US EIN 12-3456789', email: WORKSPACE.owner }
 
 // the workspace's own price for each package, per month in US dollars (samples). A plan with no price: "Talk to us"
 export const PRICES = { visibility: 2000, growth: 3500, authority: 6000, enterprise: null, starter: 99, plus: 199, pro: 399 }
@@ -125,6 +126,10 @@ export const TRACKED_COMPETITORS = [
 // or a downgrade) · 'scheduled' (a change booked for the next renewal) · 'card' (a card replaced: from → to) ·
 // 'cancel' (cancelled, ends on a date) · 'ended' · 'resumed'. Only what happened: never a future event.
 const VISA = { brand: 'Visa', last4: '4242' }
+// SAMPLE, INVENTED (round 7, the "Payment processing (bank debit)" state): a bank account the upgrade was paid from,
+// and the day the debit is expected to clear (3 working days after Nov 29). The app must supply the provider's own.
+const BANK = { kind: 'bank', brand: 'Bank debit', last4: '6789' }
+const CLEARS = '2026-12-02'
 const PAST = [
   { date: '2026-10-27', kind: 'payment', amount: PRICES.growth, number: 'INV-0005', card: VISA },
   { date: '2026-10-03', kind: 'card', from: { brand: 'Mastercard', last4: '8210' }, to: VISA },
@@ -183,6 +188,13 @@ export function billingState() {
     case 'demo': return { ...base, hasSub: false, demoEnds: addDays(TODAY, 30), demoDays: 30 }
     case 'pending': return { ...base, hasSub: false, pending: { plan: PLANS.find((x) => x.id === 'authority'), heldUntil: addDays(TODAY, 1), heldTime: '2:14 PM' } }
     case 'active': return withSub({})
+    case 'processing': {
+      // on Authority; the Nov 29 proration (INV-0007) was paid by bank debit and hasn't cleared yet
+      const pending = { ...PRORATION, status: 'Processing', method: BANK, clears: CLEARS }
+      return withSub({ status: 'active', processing: { number: pending.number, amount: pending.amount, method: BANK, started: TODAY, clears: CLEARS },
+        invoices: list([pending, RENEWAL(), ...HISTORY]),
+        activity: acts([{ date: TODAY, kind: 'processing', amount: pending.amount, number: pending.number, method: BANK, clears: CLEARS }, UPGRADE[1], PAID_NOW, ...PAST]) })
+    }
     case 'scheduled': {
       const to = PLANS.find((x) => x.id === p.get('to')) ?? PLANS.find((x) => x.id === 'visibility') // ?to=<plan id>: the booked plan (the checkout's downgrade sets it)
       return withSub({ status: 'active', scheduled: { plan: to, starts: renews }, upcoming: upcoming(to), activity: acts([{ date: TODAY, kind: 'scheduled', from: plan.name, to: to.name, starts: renews }, ...done]) })
@@ -191,7 +203,8 @@ export function billingState() {
     case 'pastdue': {
       // the Nov 27 renewal (on Growth) was declined; the account never upgraded (plan/plan.js keeps it on Growth)
       const due = RENEWAL('Failed')
-      return withSub({ renews: null, upcoming: null, failedOn: PERIOD_START, graceEnd: addDays(TODAY, days), daysLeft: days, due, invoices: list([due, ...HISTORY]),
+      // retryOn: SAMPLE, INVENTED (round 7): the day the provider tries the card again (4 days after the decline)
+      return withSub({ renews: null, upcoming: null, failedOn: PERIOD_START, retryOn: addDays(PERIOD_START, 4), graceEnd: addDays(TODAY, days), daysLeft: days, due, invoices: list([due, ...HISTORY]),
         activity: acts([{ date: PERIOD_START, kind: 'failed', amount: due.amount, number: due.number, card: VISA }, ...PAST]) })
     }
     case 'ended': {
@@ -208,11 +221,24 @@ export function billingState() {
   }
 }
 // the tab the Plans page opens on: Billing for past due and ended, or when the link asks; else Plans
+// Round 7 (owner: "Tabs synced to the URL (?tab=usage)"): ?tab= also names a Billing sub-tab. plans → the Plans tab ·
+// billing | overview → Billing's Overview · usage | invoices | payment → that Billing sub-tab. Older links keep working:
+// ?tab=billing&view=usage|invoices|card.
+export const BILLING_VIEWS = ['overview', 'usage', 'invoices', 'payment']
 export const tabFor = (b) => {
   const asked = q().get('tab')
   if (!b.hasSub) return 'plans'
-  if (asked === 'billing' || asked === 'plans') return asked
+  if (asked === 'plans') return 'plans'
+  if (asked === 'billing' || BILLING_VIEWS.includes(asked)) return 'billing'
   return b.status === 'pastdue' || b.status === 'ended' ? 'billing' : 'plans'
+}
+// the Billing sub-tab the address asks for
+export const billingView = (search = null) => {
+  const p = search == null ? q() : new URLSearchParams(search)
+  const tab = p.get('tab')
+  if (BILLING_VIEWS.includes(tab)) return tab
+  const old = p.get('view')
+  return old === 'card' ? 'payment' : BILLING_VIEWS.includes(old) ? old : 'overview'
 }
 // why a money action is off for this person, or null when they can act
 export const whyOff = (b) => (b.who === 'viewas' ? 'Can’t change plans from this view' : b.who === 'member' ? 'Only the account owner can change the plan.' : null)

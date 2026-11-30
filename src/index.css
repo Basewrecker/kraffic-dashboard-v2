@@ -1655,3 +1655,61 @@ html[data-theme="dark"] {
    existing semantic tokens (--connected, --ring-warn, --ring-full, --negative); nothing new is defined here. */
 .bill-rise { transform-origin: bottom; transition: transform 700ms var(--motion-ease-out); transition-delay: var(--d, 0ms); }
 @media (prefers-reduced-motion: reduce) { .bill-rise { transition: none; } }
+
+/* Billing round 7 (owner, 2026-11-30: "Rebuild all 4 tabs to a finished, premium standard … colour with meaning";
+   pages/plans/Billing*.jsx, checkout/PlanCard.jsx).
+   TIER COLOURS: one muted hue per plan level, used wherever a plan appears (chart bars and step line, plan chips, the
+   Invoices "For" column, Activity's plan-change icons, the plan card's tier mark). They are the Share of voice
+   palette's cool steps (utils/brandColors.js BRAND_PALETTE / BRAND_PALETTE_DARK: sky, soft indigo, indigo, lavender),
+   so no new hue enters the app; none of them is the green of "Paid" or the amber / red of a limit.
+   --eng-perplexity: Perplexity's own mark colour (icons.jsx). --card-visa: Visa's blue on a light tile. */
+:root {
+  --tier-visibility: #38BDF8; --tier-growth: #818CF8; --tier-authority: #4F46E5; --tier-enterprise: #A78BFA;
+  --eng-perplexity: #20808D;
+  --card-visa: #1434CB;
+  --bill-hero-shadow: 0 1px 2px rgb(23 20 18 / 0.04), 0 16px 40px -24px rgb(23 20 18 / 0.18);
+  --bill-warn-bg: color-mix(in srgb, var(--ring-warn) 9%, var(--color-surface));
+  --bill-warn-line: color-mix(in srgb, var(--ring-warn) 38%, transparent);
+  --bill-fail-bg: color-mix(in srgb, var(--negative) 6%, var(--color-surface));
+  --bill-fail-line: color-mix(in srgb, var(--negative) 32%, transparent);
+  --bill-grid: #ECEAE8;
+}
+html[data-theme="dark"] {
+  --tier-visibility: #5FCAF9; --tier-growth: #A8AFFA; --tier-authority: #716AEA; --tier-enterprise: #C5B2FC;
+  --eng-perplexity: #32B8C9; --card-visa: #FFFFFF; --bill-hero-shadow: 0 1px 0 rgb(255 255 255 / 0.04) inset; --bill-grid: #222222;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --tier-visibility: #5FCAF9; --tier-growth: #A8AFFA; --tier-authority: #716AEA; --tier-enterprise: #C5B2FC;
+    --eng-perplexity: #32B8C9; --card-visa: #FFFFFF; --bill-hero-shadow: 0 1px 0 rgb(255 255 255 / 0.04) inset; --bill-grid: #222222;
+  }
+}
+/* the plan card's tier mark takes its plan's tier colour, lifted toward white so it reads on the ink (every screen that
+   draws the card: Done, the calm screens, Billing); a card with no tier keeps the grey mark */
+.done-metal[data-tier] { --done-tier-on: color-mix(in srgb, var(--tier) 62%, #FFFFFF); }
+/* the Billing hero's card ("rich"): the waveform is visible at rest (one bar per AI engine); on hover the bars lift a
+   little and the engine marks under them go from white to their own colours */
+.done-rich .done-engrave { background: rgb(255 255 255 / 0.085); transition: background-color 300ms var(--motion-ease-out), transform 300ms var(--motion-ease-out); transition-delay: calc(var(--i, 0) * 30ms); }
+.done-rich:hover .done-engrave, .done-rich:focus-visible .done-engrave { background: color-mix(in srgb, var(--tier, #FFFFFF) 34%, rgb(255 255 255 / 0.16)); transform: scaleY(1.06); }
+.done-rich .done-marks { --color-icon-mono: #FFFFFF; --color-surface: var(--done-card); }
+.done-rich .done-marks > span { transition: opacity 250ms var(--motion-ease-out), filter 250ms var(--motion-ease-out); transition-delay: calc(var(--i, 0) * 30ms); }
+.done-rich:hover .done-marks > span, .done-rich:focus-visible .done-marks > span { opacity: 1; }
+.done-rich:hover .done-marks .done-mono svg, .done-rich:focus-visible .done-marks .done-mono svg { filter: none; }
+.done-rich:hover .done-marks .done-pplx path, .done-rich:focus-visible .done-marks .done-pplx path { stroke: var(--eng-perplexity); }
+/* the hero card settles once, on the first load */
+@media (prefers-reduced-motion: no-preference) {
+  .bill-settle { animation: bill-settle 900ms var(--motion-ease-out) both; transform-origin: 50% 80%; }
+  .bill-fade { animation: bill-fade 220ms var(--motion-ease-out) both; }
+}
+@keyframes bill-settle { from { opacity: 0; transform: perspective(900px) rotateX(10deg) translateY(14px) scale(0.965); } 60% { opacity: 1; } }
+@keyframes bill-fade { from { opacity: 0; } }
+/* chart bars: the height and the stacked parts move between Prompts and Spend */
+.bill-grow { transition: height 520ms var(--motion-ease-out), flex-grow 520ms var(--motion-ease-out), background-color 300ms ease-out, bottom 520ms var(--motion-ease-out), opacity 200ms ease-out; }
+/* a row that opens (the Usage tab's limits, Activity's "Show all"): the height via grid rows, the content fades */
+.bill-reveal { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 280ms var(--motion-ease-out), opacity 220ms ease-out; }
+.bill-reveal[data-open] { grid-template-rows: 1fr; opacity: 1; }
+.bill-reveal > * { min-height: 0; overflow: hidden; }
+@media (prefers-reduced-motion: reduce) { .bill-grow, .bill-reveal, .done-rich .done-engrave, .done-rich .done-marks > span { transition: none; } }
+/* the dark hover card on a meter or a row: the chart hover card's own look (ChartHoverCard), shown by its group */
+.bill-tip { background: var(--hc-surface); color: var(--hc-ink); border: 1px solid var(--hc-line); box-shadow: var(--hc-shadow); border-radius: 12px; padding: 12px 14px; }
+.bill-tip .tip-muted { color: var(--hc-muted); }

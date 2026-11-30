@@ -1,22 +1,25 @@
 import { useEffect, useState } from 'react'
-import { ArrowRight } from 'lucide-react'
+import { AlertCircle, Ban, Landmark } from 'lucide-react'
 import Modal from '../../components/ui/Modal'
+import { MenuSelect } from '../../components/ui/MenuSelect'
 import ConfirmPopover from '../../components/prompts/ConfirmPopover'
 import { PlatformIcon } from '../../components/dashboard/icons'
+import { useToast } from '../../components/dashboard/overlays'
 import { navigate } from '../../router'
-import { setParams, useParams } from '../../components/audit/parts'
+import { openDrawer, setParams, useParams } from '../../components/audit/parts'
 import { PLANS } from '../../plan/catalog.js'
 import { promptUsage } from '../../plan/plan.js'
 import { reducedMotion } from '../../lib/motionTokens'
 import { TODAY, addMonths, daysUntil, fullDate, money, monthName, shortDate } from '../../billing/format.js'
-import { WORKSPACE, dueToday, priceOf, whyOff } from '../../billing/state.js'
-import { B, Btn, DateTip, InlineError, Pending, PerMonth, Skeleton, StatusPill, SubStatus, Tabs, TextLink } from '../../billing/ui.jsx'
+import { WORKSPACE, billingView, dueToday, priceOf, whyOff } from '../../billing/state.js'
+import { B, Btn, DateTip, InlineError, Pending, PerMonth, StatusPill, SubStatus, Tabs, TextLink } from '../../billing/ui.jsx'
 import { Calm } from './checkout/Done'
-import { BillingLoading, CARD, IntroCtx, PAD, T, useEnter } from './BillingParts'
-import { Hero, HistoryChart, LatestInvoice, LimitsStrip } from './BillingOverview'
+import { Banner, BillingLoading, CARD, IntroCtx, PAD, T, TierMark, ToastCtx, tierSoft, useEnter } from './BillingParts'
+import { Hero, HistoryChart, LatestInvoice, UsageSummary } from './BillingOverview'
 import { LimitsTable, MonthTable, Topics } from './BillingUsage'
 import { InvoiceDrawer, InvoiceTable } from './BillingInvoices'
-import { Activity, BillingDetails, PaymentMethod } from './BillingPayment'
+import { Activity, BillingDetails, CardDialog, PaymentMethod, expEnd } from './BillingPayment'
+
 
 // Screen 4. Manage subscription: the "Billing" tab of the Plans page (/plans?tab=billing). Not a page of its own: it
 // exists once the client has a subscription (active, cancelling, past due, ended).
@@ -45,6 +48,13 @@ import { Activity, BillingDetails, PaymentMethod } from './BillingPayment'
 // live each time the tab opens, so it loads and fails on its own) · ?invoices=none|many|error · ?meters=error ·
 // ?activity=error · ?dl=fail · ?save=fail · ?change=pick|<plan> · ?cancel=1 · ?usage=warn|near · ?inv=<number>|upcoming
 // · ?now=growth (the account before the Nov 29 upgrade)
+// ROUND 7 (owner, 2026-11-30: "it still looks like a template … Rebuild all 4 tabs to a finished, premium standard").
+// What changed in this file: no line under the title (as on Plans); the sub-tab is in ?tab= (usage | invoices |
+// payment; ?tab=billing is the Overview; the older ?view= links still open their tab); a tab's content fades in place;
+// one designed notice per state above the Overview (payment processing, payment failed, a scheduled downgrade with
+// "Keep <plan>", cancelled with "Keep my plan"); the payment provider's card dialog (?pay=card|backup, a mock); the
+// page's toast; a mock-only "Demo state" menu beside the bell that switches between the states.
+// Sections sit on the page as on Sentiment and Trends; only the hero (and the card on file) is a surface.
 const NOT_NOW = 'Not available right now. Try again later.'
 const MEMBER_OFF = 'Only the account owner can manage billing.'
 // surfaces and type: the rebuilt tabs' own (BillingParts); the ended card sits on the raised fill
@@ -55,9 +65,10 @@ const label = T.label
 const rank = (name) => PLANS.findIndex((p) => p.name === name)
 
 // The card on file is read live when the tab opens (never stored), so it loads and fails on its own while the rest of
-// the tab is there. Next payment and Payment method share the one read. A card that fails to load never blocks Pay
-// now, Cancel plan or the invoices.
-function useCardOnFile(b) {
+// the tab is there. The Overview's hero and Payment method share the one read. A card that fails to load never blocks
+// Pay now, Cancel plan or the invoices. cards: what the card dialog saved in this visit ({ main, backup }; the mock
+// keeps them in the page only).
+function useCardOnFile(b, cards) {
   const params = useParams()
   const preview = params.get('card')
   const [state, setState] = useState(preview === 'error' ? 'error' : 'loading')
@@ -68,13 +79,14 @@ function useCardOnFile(b) {
     return () => clearTimeout(t)
   }, [preview])
   const retry = () => { setState('loading'); setTimeout(() => setState(preview === 'error' ? 'error' : 'ok'), 700) }
-  // the expiry month: the sample's, or this month / last month for the previews
-  const exp = preview === 'expired' ? addMonths(TODAY, -1).slice(0, 7) : preview === 'expiring' ? TODAY.slice(0, 7) : b.card?.exp
-  const month = TODAY.slice(0, 7)
-  const expiry = !exp ? null : exp < month ? 'expired' : exp === month ? 'expiring' : 'ok'
-  return { state, retry, none: preview === 'none', exp, expiry, member: b.who === 'member', paused: b.seller === 'paused', card: b.card }
+  const card = cards.main ?? b.card
+  // the expiry month: the saved card's, the sample's, or this month / last month for the previews. "Expiring": its
+  // last day is within 30 days (round 7: "Card expiring within 30 days")
+  const exp = cards.main ? cards.main.exp : preview === 'expired' ? addMonths(TODAY, -1).slice(0, 7) : preview === 'expiring' ? TODAY.slice(0, 7) : b.card?.exp
+  const end = expEnd(exp)
+  const expiry = !exp ? null : end < TODAY ? 'expired' : daysUntil(end) <= 30 ? 'expiring' : 'ok'
+  return { state, retry, none: preview === 'none' && !cards.main, exp, expEnd: end, expiry, member: b.who === 'member', paused: b.seller === 'paused', card, backup: cards.backup }
 }
-// a date in display size: "Dec 27" big, a year that isn't this one small beside it; the full date in the dark tip
 function BigDate({ iso, size = 'text-display-sm', muted = false }) {
   const [md, year] = shortDate(iso).split(', ')
   return (
@@ -109,70 +121,78 @@ function Features({ b, ended = false }) {
   )
 }
 
-// ---------------------------------------------------------------- the scheduled change (a banner above the grid)
-function PlanSide({ plan, price, words, faded = false }) {
-  return (
-    <div className={`min-w-0 rounded-xl border border-line px-4 py-3 ${faded ? 'bg-surface' : 'bg-[var(--color-surface-raised)]'}`}>
-      <p className="text-[12px] leading-4 text-stone-500">{words}</p>
-      <p className={`mt-0.5 text-[22px] leading-7 font-normal tracking-[-0.02em] ${faded ? 'text-stone-500' : 'text-stone-900'}`}>{plan.name}</p>
-      <p className="text-[13px] leading-[18px] text-stone-600 tabular-nums"><B className={`!font-normal ${faded ? '!text-stone-600' : ''}`}>{money(price)}</B> per month</p>
-    </div>
-  )
-}
-function ScheduledBanner({ b, off }) {
-  const to = b.scheduled.plan
-  const u = promptUsage()
-  // what changes, as now → then (only the counts that move)
-  const diffs = [['prompts', b.plan.prompts, to.prompts], ['competitors', b.plan.competitors, to.competitors], ['logins', b.plan.logins, to.logins]].filter(([, a, z]) => a !== z)
-  return (
-    <section aria-labelledby="bill-sched" className={`${card} !p-0`}>
-      <div className="flex flex-col gap-5 p-6 md:flex-row md:items-center md:gap-8">
-        <div className="flex items-center gap-3">
-          <PlanSide plan={b.plan} price={b.price} words="Now" faded />
-          <ArrowRight size={18} className="shrink-0 text-stone-500" aria-hidden />
-          <PlanSide plan={to} price={priceOf(to.id)} words={`From ${shortDate(b.scheduled.starts)}`} />
-        </div>
-        <div className="min-w-0 flex-1">
-          <h2 id="bill-sched" className={title}>
-            <Pending n="decision 9">Switching to {to.name} on <DateTip iso={b.scheduled.starts} bold /></Pending>
-          </h2>
-          <p className="mt-1 text-[14px] leading-5 text-stone-600 text-pretty">Starts {shortDate(b.scheduled.starts)} · no charge today. Until then you keep everything on {b.plan.name}, {daysUntil(b.scheduled.starts)} more days.</p>
-          {diffs.length > 0 && (
-            <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[13px] leading-[18px] text-stone-600 tabular-nums">
-              {diffs.map(([k, a, z]) => <span key={k}><span className="text-stone-500">{a}</span> → <B className="!font-normal">{z}</B> {k}</span>)}
-            </p>
-          )}
-          {u.real > to.prompts && (
-            <Pending as="p" n="Q7 · conflict 5" className="mt-2 block text-[13px] leading-[18px] text-stone-600 text-pretty">You’re using <B className="!font-normal">{u.real}</B> prompts; {to.name} has <B className="!font-normal">{to.prompts}</B>. Nothing is removed, but you can’t add more until you’re under it.</Pending>
-          )}
-        </div>
-        <WithdrawBtn b={b} off={off} />
-      </div>
-    </section>
-  )
-}
-function WithdrawBtn({ b, off }) {
+// ---------------------------------------------------------------- the state's notice (above the Overview)
+// One designed block per state (BillingParts Banner). SAMPLE COPY (round 7).
+const Dots = () => <span aria-hidden className="text-stone-400">••••</span>
+function KeepBtn({ b, off, scheduled }) {
   const [anchor, setAnchor] = useState(null)
+  const label = scheduled ? `Keep ${b.plan.name}` : 'Keep my plan'
+  // the calm screens' own words (checkout/CalmMoment.jsx)
+  const body = scheduled ? `Your change to ${b.scheduled.plan.name} will be withdrawn.` : `It renews ${shortDate(b.paidThrough)}${b.price != null ? ` at ${money(b.price)} per month` : ''}.`
   return (
     <>
-      <Btn look="ink" size="lg" tipAt="end" off={off} data-withdraw onClick={(e) => setAnchor(e.currentTarget)} className="max-md:w-full">Withdraw change</Btn>
+      <Btn look="ink" tipAt="end" off={off} data-withdraw onClick={(e) => setAnchor(e.currentTarget)} className="max-md:w-full">{label}</Btn>
       {anchor && (
-        <ConfirmPopover anchor={anchor} title={`Stay on ${b.plan.name}?`} body={`The switch to ${b.scheduled.plan.name} on ${shortDate(b.scheduled.starts)} is withdrawn.`} confirmLabel="Withdraw change" cancelLabel="Keep it"
-          onConfirm={() => { setAnchor(null); setParams({ sub: 'active', msg: 'withdrawn' }) }} onCancel={() => setAnchor(null)} />
+        <ConfirmPopover anchor={anchor} title={`Keep ${b.plan.name}?`} body={body} confirmLabel={label} cancelLabel="Not now"
+          onConfirm={() => { setAnchor(null); setParams({ sub: 'active', to: null, msg: scheduled ? 'withdrawn' : 'resumed' }) }} onCancel={() => setAnchor(null)} />
       )}
     </>
   )
 }
+function StateNotice({ b, off }) {
+  if (b.processing) {
+    const p = b.processing
+    return (
+      <Banner icon={Landmark} title="Payment processing" data-state="processing" actions={<Btn look="line" onClick={() => openDrawer('inv', p.number)}>View invoice</Btn>}>
+        Your bank debit of <B className="!font-semibold">{money(p.amount)}</B> for {p.number} is on its way. Bank debits take a few working days: we expect it to clear by <B className="!font-semibold">{shortDate(p.clears)}</B>. {b.plan.name} is already active.
+      </Banner>
+    )
+  }
+  if (b.status === 'pastdue') {
+    return (
+      <Banner tone="red" icon={AlertCircle} title="Payment failed" data-state="failed"
+        actions={b.who !== 'member' && <Btn look="line" tipAt="end" off={off} onClick={() => setParams({ tab: 'payment', view: null, pay: 'card' })} data-banner-update>Update card</Btn>}>
+        {b.who === 'member' ? 'The card on file' : <>Your {b.card?.brand} <Dots /> {b.card?.last4}</>} was declined for the {b.plan.name} renewal ({b.due.number}). We’ll try it again on <B className="!font-semibold">{shortDate(b.retryOn)}</B>. Update your card before then, or pay now.
+      </Banner>
+    )
+  }
+  if (b.scheduled) {
+    const to = b.scheduled.plan
+    const u = promptUsage()
+    // what changes, as now → then (only the counts that move)
+    const diffs = [['prompts', b.plan.prompts, to.prompts], ['competitors', b.plan.competitors, to.competitors], ['logins', b.plan.logins, to.logins]].filter(([, a, z]) => a !== z)
+    return (
+      <Banner data-state="scheduled" mark={<span className="grid size-9 place-items-center rounded-full" style={{ background: tierSoft(to.id, 18) }}><TierMark planId={to.id} /></span>}
+        title={<Pending n="decision 9">Switching to {to.name} on <DateTip iso={b.scheduled.starts} /></Pending>} actions={<KeepBtn b={b} off={off} scheduled />}>
+        You keep everything on {b.plan.name} until then, and nothing is charged today.
+        {diffs.length > 0 && (
+          <span className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-[13px] leading-[18px]">
+            {diffs.map(([k, a, z]) => <span key={k}><span className="text-stone-500">{a} →</span> <span className="font-semibold text-stone-900">{z}</span> {k}</span>)}
+          </span>
+        )}
+        {u.real > to.prompts && (
+          <Pending as="span" n="Q7 · conflict 5" className="mt-2 block text-[13px] leading-[18px]">You’re using <B className="!font-semibold">{u.real}</B> prompts; {to.name} has <B className="!font-semibold">{to.prompts}</B>. Nothing is removed, but you can’t add more until you’re under it.</Pending>
+        )}
+      </Banner>
+    )
+  }
+  if (b.status === 'cancelling') {
+    return (
+      <Banner icon={Ban} title="Your plan is cancelled" data-state="cancelled" actions={b.who !== 'member' && <KeepBtn b={b} off={off} />}>
+        You keep {b.plan.name} and everything in it until <B className="!font-semibold">{shortDate(b.paidThrough)}</B>. Nothing more will be charged, and your invoices stay available.
+      </Banner>
+    )
+  }
+  return null
+}
 
-// ---------------------------------------------------------------- Cancel plan (a quiet row at the end)
-function CancelRow({ b, off }) {
-  const now = b.status === 'pastdue'
+// ---------------------------------------------------------------- Cancel plan (a muted link at the end)
+function CancelLink({ off }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[var(--div)] px-1 pt-4 text-[13px] leading-[18px] text-stone-500">
+    <p className="-mt-4 text-[13px] leading-[18px]">
       {off ? <Btn look="quiet" size="sm" off={off} className="!px-2">Cancel plan</Btn>
-        : <button type="button" onClick={() => setParams({ cancel: '1' })} className="rounded font-medium text-stone-600 underline-offset-2 outline-none hover:text-stone-900 hover:underline focus-visible:ring-2 focus-visible:ring-focus">Cancel plan</button>}
-      <span className="text-pretty">{now ? 'Your plan ends right away and the overdue invoice is cancelled.' : 'You keep access until the end of this billing period. Your invoices stay available.'}</span>
-    </div>
+        : <button type="button" data-cancel-plan onClick={() => setParams({ cancel: '1' })} className="rounded text-stone-500 underline-offset-2 outline-none transition-colors duration-150 hover:text-stone-900 hover:underline focus-visible:ring-2 focus-visible:ring-focus">Cancel plan</button>}
+    </p>
   )
 }
 
@@ -313,33 +333,25 @@ function CancelPlan({ b }) {
   )
 }
 
-// ---------------------------------------------------------------- the header (Walbox: breadcrumb, title, one line, actions)
-// The line under the title: plain words, no figures (the Overview's hero carries the plan, the amount and the dates
-// once; owner 2026-11-29: "no repeats, each number once"). The state's own word joins it when there is one.
-function OneLine({ b }) {
-  const state = b.status === 'ended' ? <>Your plan ended <B className="!font-semibold">{shortDate(b.endedOn)}</B>.</>
-    : b.status === 'pastdue' ? <span className="inline-flex items-center gap-1.5 text-negative"><span aria-hidden className="size-1.5 rounded-full bg-negative" />Your last payment failed.</span>
-      : b.status === 'cancelling' ? 'Your plan is set to end.'
-        : b.scheduled ? <Pending n="decision 9">A plan change is scheduled.</Pending> : null
-  return <p className={`mt-2 flex flex-wrap items-center gap-x-2 ${T.sub}`}><span>Your plan, usage, invoices and payment details.</span>{state && <span>{state}</span>}</p>
-}
-
-// The header's buttons, by state. The page's one black button lives here, except when a scheduled change's Withdraw
-// (the banner) or the ended card's Subscribe again holds it.
-function HeaderActions({ b, off, dead }) {
+// ---------------------------------------------------------------- the header (breadcrumb, title, actions)
+// No line under the title (round 7, as on Plans). Who can't act still reads why.
+// The header's buttons, by state. The page's one black button lives here, except on the Overview of a scheduled or a
+// cancelled plan, where the notice's "Keep …" holds it.
+function HeaderActions({ b, off, dead, view }) {
   const [confirm, setConfirm] = useState(null)
   const [opening, setOpening] = useState(false)
   const paused = b.seller === 'paused'
   const offAll = off ?? (dead ? MEMBER_OFF : null)
   const changeOff = offAll ?? (paused ? NOT_NOW : b.status === 'pastdue' ? 'Pay the overdue invoice to switch plans.' : null)
   const leave = () => { setOpening(true); setTimeout(() => navigate(`/plans/pay?kind=invoice&plan=${b.plan.id}&back=${encodeURIComponent('/plans' + window.location.search)}`), 700) }
+  const toPlans = () => setParams({ tab: 'plans', view: null, row: null })
   if (b.status === 'ended') return null
   return (
     <div className="flex flex-wrap items-center gap-2">
-      {b.status === 'active' && !b.scheduled && <Btn look="quiet" size="lg" onClick={() => setParams({ tab: 'plans', view: null })}>Compare plans</Btn>}
-      {b.status === 'cancelling' && <Btn look="quiet" size="lg" onClick={() => setParams({ tab: 'plans', view: null })}>Compare plans</Btn>}
+      {b.status === 'active' && !b.scheduled && <Btn look="quiet" size="lg" onClick={toPlans}>Compare plans</Btn>}
+      {b.status === 'cancelling' && <Btn look="quiet" size="lg" onClick={toPlans}>Compare plans</Btn>}
       {b.status === 'active' && <Btn look={b.scheduled ? 'line' : 'ink'} size="lg" tipAt="end" off={changeOff} onClick={() => setParams({ change: b.scheduled?.plan.id ?? 'pick' })}>Change plan</Btn>}
-      {b.status === 'cancelling' && <Btn look="ink" size="lg" tipAt="end" off={offAll} onClick={(e) => setConfirm(e.currentTarget)}>Resume plan</Btn>}
+      {b.status === 'cancelling' && view !== 'overview' && <Btn look="ink" size="lg" tipAt="end" off={offAll} onClick={(e) => setConfirm(e.currentTarget)}>Keep my plan</Btn>}
       {b.status === 'pastdue' && (
         <>
           <Btn look="line" size="lg" tipAt="end" off={changeOff} onClick={() => setParams({ change: 'pick' })}>Change plan</Btn>
@@ -347,26 +359,51 @@ function HeaderActions({ b, off, dead }) {
         </>
       )}
       {confirm && (
-        <ConfirmPopover anchor={confirm} title={`Resume ${b.plan.name}?`} body={`It renews ${shortDate(b.paidThrough)} at ${money(b.price)} per month.`} confirmLabel="Resume plan" cancelLabel="Not now"
+        <ConfirmPopover anchor={confirm} title={`Keep ${b.plan.name}?`} body={`It renews ${shortDate(b.paidThrough)} at ${money(b.price)} per month.`} confirmLabel="Keep my plan" cancelLabel="Not now"
           onConfirm={() => { setConfirm(null); setParams({ sub: 'active', msg: 'resumed' }) }} onCancel={() => setConfirm(null)} />
       )}
     </div>
   )
 }
 
-// The Plans / Billing switch (owner: keep it reachable): Walbox's breadcrumb pill, "Plans" a link back to the Plans
-// tab. The bell sits across from it.
-function BillingHeader({ b, bell, testMode, off, dead, loading }) {
+// MOCK ONLY (not for the app): the design round's state switcher (round 7, owner: "States (add to the mock demo-state
+// switcher…)"). A dashed chip beside the bell, in the look of Trends' "Sample data" tag; each state is an address, so
+// it can be linked and screenshotted. /billing-states lists the same addresses.
+const DEMO = [
+  { id: 'active', label: 'Active', set: { sub: 'active' } },
+  { id: 'processing', label: 'Payment processing', set: { sub: 'processing' } },
+  { id: 'failed', label: 'Payment failed', set: { sub: 'pastdue' } },
+  { id: 'scheduled', label: 'Downgrade scheduled', set: { sub: 'scheduled', to: 'growth' } },
+  { id: 'near', label: 'Near limit', set: { sub: 'active', usage: '282' } },
+  { id: 'expiring', label: 'Card expiring', set: { sub: 'active', card: 'expiring' } },
+  { id: 'cancelled', label: 'Cancelled', set: { sub: 'cancelling' } },
+]
+function DemoState({ b }) {
+  const params = useParams()
+  if (b.status === 'ended') return null
+  const now = b.processing ? 'processing' : b.status === 'pastdue' ? 'failed' : b.scheduled ? 'scheduled' : b.status === 'cancelling' ? 'cancelled' : params.get('usage') === '282' ? 'near' : params.get('card') === 'expiring' ? 'expiring' : 'active'
+  const pick = (id) => { const s = DEMO.find((d) => d.id === id); if (s) setParams({ sub: null, to: null, usage: null, card: null, msg: null, bye: null, pay: null, change: null, cancel: null, inv: null, tab: billingView() === 'overview' ? 'billing' : billingView(), view: null, ...s.set }) }
+  return (
+    <span data-demo-state className="max-sm:hidden">
+      <MenuSelect prefix="Demo state" value={now} onChange={pick} groups={[{ items: DEMO.map((d) => ({ id: d.id, label: d.label })) }]} listLabel="Demo state (mock only)" align="right" width="w-56"
+        triggerClassName="inline-flex h-8 items-center gap-2 rounded-lg border border-dashed border-[var(--dashed-border)] px-2.5 text-[13px] leading-[18px] outline-none transition-colors duration-150 hover:border-[var(--color-line-strong)] focus-visible:ring-2 focus-visible:ring-focus" />
+    </span>
+  )
+}
+
+// The Plans / Billing switch (owner: keep it reachable): the breadcrumb pill, "Plans" a link back to the Plans tab.
+// The demo-state menu (mock only) and the bell sit across from it.
+function BillingHeader({ b, bell, testMode, off, dead, loading, view }) {
   const params = useParams()
   return (
     <div className="flex flex-col gap-5">
       <div className="flex items-center justify-between gap-4">
         <nav aria-label="Breadcrumb" className="inline-flex h-8 items-center rounded-lg border border-line bg-surface px-1 text-[13px] leading-[18px]">
-          <button type="button" onClick={() => setParams({ tab: 'plans', view: null, msg: null })} className="rounded-md px-2 py-1 text-stone-500 outline-none transition-colors duration-150 hover:bg-tint hover:text-stone-900 focus-visible:ring-2 focus-visible:ring-focus">Plans</button>
+          <button type="button" onClick={() => setParams({ tab: 'plans', view: null, row: null, msg: null })} className="rounded-md px-2 py-1 text-stone-500 outline-none transition-colors duration-150 hover:bg-tint hover:text-stone-900 focus-visible:ring-2 focus-visible:ring-focus">Plans</button>
           <span aria-hidden className="text-stone-400">/</span>
           <span aria-current="page" className="px-2 font-medium text-stone-900">Billing</span>
         </nav>
-        {bell}
+        <div className="flex items-center gap-3"><DemoState b={b} />{bell}</div>
       </div>
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between md:gap-8">
         <div className="min-w-0">
@@ -374,20 +411,20 @@ function BillingHeader({ b, bell, testMode, off, dead, loading }) {
             Billing
             {testMode && <span className="tracking-normal"><StatusPill>Test mode</StatusPill></span>}
           </h1>
-          {loading ? <Skeleton className="mt-2 h-5 w-72 max-w-full" /> : <OneLine b={b} />}
+          {b.status === 'ended' && !loading && <p className={`mt-1 ${T.label} tabular-nums`}>Your plan ended <B className="!font-semibold">{shortDate(b.endedOn)}</B>.</p>}
           {b.who === 'viewas' && <p className="mt-1 text-[13px] leading-[18px] text-stone-500">Viewing as a client, so the plan can’t be changed here.</p>}
           {dead && <p className="mt-1 text-[13px] leading-[18px] text-stone-500">Only the account owner can manage billing. You can read everything here and download invoices.</p>}
           {params.get('save') === 'fail' && !params.get('change') && <InlineError className="mt-2" onRetry={() => setParams({ save: null })}>Couldn’t save that change. Nothing was changed.</InlineError>}
         </div>
-        {!loading && <HeaderActions b={b} off={off} dead={dead} />}
+        {!loading && <HeaderActions b={b} off={off} dead={dead} view={view} />}
       </div>
     </div>
   )
 }
 
 // ---------------------------------------------------------------- the tab
-// Sub-tabs (?view=): Overview · Usage · Invoices · Payment & details. Ended: Overview · Invoices (no usage or card left).
-const VIEWS = [['overview', 'Overview'], ['usage', 'Usage'], ['invoices', 'Invoices'], ['card', 'Payment & details']]
+// Sub-tabs (?tab=): Overview · Usage · Invoices · Payment & details. Ended: Overview · Invoices (no usage or card left).
+const VIEWS = [['overview', 'Overview'], ['usage', 'Usage'], ['invoices', 'Invoices'], ['payment', 'Payment & details']]
 // the first-load motion plays once per page load, on the tab that is open then (never again on a tab switch, or when
 // Plans ↔ Billing swap)
 let introPlayed = false
@@ -397,28 +434,36 @@ export default function BillingTab({ b, bell = null, testMode = false, notice = 
   const off = b.who === 'viewas' ? whyOff(b) : b.who === 'member' ? MEMBER_OFF : null
   const viewOff = b.who === 'viewas' ? off : null
   const dead = b.who === 'member'
-  const c = useCardOnFile(b)
+  const [cards, setCards] = useState({ main: null, backup: null })
+  const c = useCardOnFile(b, cards)
   const u = promptUsage()
   const ended = b.status === 'ended'
   const views = ended ? VIEWS.filter(([v]) => v === 'overview' || v === 'invoices') : VIEWS
-  const view = views.some(([v]) => v === params.get('view')) ? params.get('view') : 'overview'
+  const asked = billingView(`?${params.toString()}`)
+  const view = views.some(([v]) => v === asked) ? asked : 'overview'
   const usageOff = off ?? (b.seller === 'paused' ? NOT_NOW : null)
   const [intro, setIntro] = useState(() => !introPlayed && !reducedMotion())
   const [introView] = useState(view)
+  const [toastNode, toast] = useToast({ position: 'center' })
   useEffect(() => { introPlayed = true }, [])
   useEffect(() => { if (view !== introView) setIntro(false) }, [view, introView])
   const playing = intro && view === introView
-  const stack = 'flex flex-col gap-3 md:gap-4'
+  const saveCard = (what, card) => { setCards((x) => ({ ...x, [what === 'backup' ? 'backup' : 'main']: card })); toast(what === 'backup' ? 'Backup method added' : 'Card updated') }
 
   return (
     <IntroCtx.Provider value={playing}>
-      <Body {...{ b, bell, testMode, notice, show, off, viewOff, dead, c, u, ended, views, view, usageOff, stack }} />
+      <ToastCtx.Provider value={toast}>
+        <Body {...{ b, bell, testMode, notice, show, off, viewOff, dead, c, u, ended, views, view, usageOff }} />
+        {!ended && b.canAct && <CardDialog onSave={saveCard} />}
+        {toastNode}
+      </ToastCtx.Provider>
     </IntroCtx.Provider>
   )
 }
-function Body({ b, bell, testMode, notice, show, off, viewOff, dead, c, u, ended, views, view, usageOff, stack }) {
+function Body({ b, bell, testMode, notice, show, off, viewOff, dead, c, u, ended, views, view, usageOff }) {
   const params = useParams()
   const at = useEnter()
+  const stack = 'flex flex-col gap-10 md:gap-12'
   let body
   if (show === 'loading') body = <BillingLoading view={view} />
   else if (show === 'error') body = <section className={`${CARD} ${PAD}`}><InlineError onRetry={() => setParams({ show: null })}>Your billing details couldn’t be loaded.</InlineError></section>
@@ -432,14 +477,15 @@ function Body({ b, bell, testMode, notice, show, off, viewOff, dead, c, u, ended
     )
   } else if (view === 'invoices') {
     body = <div {...at(1)}><InvoiceTable b={b} off={off} /></div>
-  } else if (view === 'card') {
+  } else if (view === 'payment') {
+    // two columns that end on the same line: each closes with one hairline at the grid's bottom
     body = (
-      <div className="grid grid-cols-1 items-start gap-3 md:gap-4 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
-        <div className={stack}>
+      <div className="grid grid-cols-1 gap-x-14 gap-y-10 lg:grid-cols-2">
+        <div className="flex flex-col gap-10 border-b border-line pb-6">
           <div {...at(1)}><PaymentMethod b={b} c={c} off={viewOff} /></div>
-          <div {...at(2)}><BillingDetails b={b} off={viewOff} /></div>
+          <div {...at(2)} className={`flex flex-1 flex-col ${at(2).className ?? ''}`}><BillingDetails b={b} off={viewOff} /></div>
         </div>
-        <div {...at(3)}><Activity b={b} /></div>
+        <div {...at(3)} className={`border-b border-line pb-6 ${at(3).className ?? ''}`}><Activity b={b} /></div>
       </div>
     )
   } else if (ended) {
@@ -449,34 +495,36 @@ function Body({ b, bell, testMode, notice, show, off, viewOff, dead, c, u, ended
           <div {...at(1)}><EndedHero b={b} off={off} /></div>
           <div {...at(2)}><YourData b={b} /></div>
         </div>
-        <div className="grid grid-cols-1 items-start gap-3 md:gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div className="grid grid-cols-1 items-start gap-x-14 gap-y-10 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
           <div {...at(3)}><InvoiceTable b={b} off={off} /></div>
           <div {...at(4)}><Activity b={b} /></div>
         </div>
       </>
     )
   } else {
+    const state = <StateNotice b={b} off={off} />
     body = (
       <>
-        {b.scheduled && <div {...at(1)}><ScheduledBanner b={b} off={off} /></div>}
-        <div {...at(1)}><Hero b={b} c={c} /></div>
-        <div {...at(2)}><LimitsStrip b={b} u={u} /></div>
+        {/* the state's notice sits tight above the hero */}
+        <div {...at(1)} className={`flex flex-col gap-4 ${at(1).className ?? ''}`}>{state}<Hero b={b} c={c} /></div>
+        <div {...at(2)}><UsageSummary b={b} u={u} /></div>
         <div {...at(3)}><HistoryChart b={b} u={u} /></div>
         <div {...at(4)}><LatestInvoice b={b} /></div>
-        {b.status !== 'cancelling' && <div {...at(5)}><CancelRow b={b} off={off} /></div>}
+        {b.status !== 'cancelling' && b.who !== 'member' && <div {...at(5)}><CancelLink off={off} /></div>}
       </>
     )
   }
   return (
     <>
-      <div {...at(0)}><BillingHeader b={b} bell={bell} testMode={testMode} off={viewOff} dead={dead} loading={show === 'loading'} /></div>
+      <div {...at(0)}><BillingHeader b={b} bell={bell} testMode={testMode} off={viewOff} dead={dead} loading={show === 'loading'} view={view} /></div>
       <div {...at(0)}>
         <div className="no-scrollbar -mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
-          <Tabs slide id="bill-view" label="Billing" value={view} onChange={(v) => setParams({ view: v === 'overview' ? null : v, msg: null })} tabs={views} />
+          <Tabs slide id="bill-view" label="Billing" value={view} onChange={(v) => setParams({ tab: v === 'overview' ? 'billing' : v, view: null, row: null, msg: null })} tabs={views} />
         </div>
       </div>
       {notice}
-      <div key={view} id="bill-view-panel" role="tabpanel" aria-labelledby={`bill-view-tab-${view}`} className={stack}>{body}</div>
+      {/* a tab's content fades in where the last one was (no slide); the height it leaves is held so the page doesn't jump */}
+      <div key={view} id="bill-view-panel" role="tabpanel" aria-labelledby={`bill-view-tab-${view}`} className={`${stack} bill-fade min-h-[60vh] pt-2`}>{body}</div>
       <InvoiceDrawer b={b} />
       {!ended && b.canAct && <ChangePlan b={b} />}
       {!ended && b.canAct && <CancelPlan b={b} />}

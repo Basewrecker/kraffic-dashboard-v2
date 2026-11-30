@@ -67,6 +67,11 @@ export const SCREENS = [
     ['Active · Usage', `${B}&sub=active&view=usage`], ['Active · Invoices', `${B}&sub=active&view=invoices`], ['Active · Payment & details', `${B}&sub=active&view=card`],
     ['Invoice receipt drawer', `${B}&sub=active&view=invoices&inv=INV-0007`], ['Upcoming invoice drawer', `${B}&sub=active&view=invoices&inv=upcoming`],
     ['Before the Nov 29 upgrade (on Growth, limits amber and red)', `${B}&sub=active&now=growth`], ['A limit near full', `${B}&sub=active&usage=near`],
+    // round 7: the six states of the demo-state menu (the Billing page's header, mock only), and the sub-tab addresses
+    ['State · payment processing (bank debit)', `${P}&sub=processing&tab=billing`], ['State · payment failed', `${P}&sub=pastdue&tab=billing`],
+    ['State · downgrade scheduled (Authority → Growth)', `${P}&sub=scheduled&to=growth&tab=billing`], ['State · near limit (282 / 300)', `${P}&sub=active&usage=282&tab=billing`],
+    ['State · card expiring within 30 days', `${P}&sub=active&card=expiring&tab=payment`], ['State · cancelled (access until Dec 27)', `${P}&sub=cancelling&tab=billing`],
+    ['Usage, a row open', `${P}&sub=active&tab=usage&row=prompts`], ['Card dialog', `${P}&sub=active&tab=payment&pay=card`], ['Backup method dialog', `${P}&sub=active&tab=payment&pay=backup`],
     ['Active, scheduled change', `${B}&sub=scheduled`],
     ['Cancelling', `${B}&sub=cancelling`],
     ['Past due (no banner here)', `${B}&sub=pastdue`],

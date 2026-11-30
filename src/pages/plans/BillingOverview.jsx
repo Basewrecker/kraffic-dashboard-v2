@@ -1,33 +1,38 @@
-import { useRef, useState } from 'react'
+import { useContext, useId, useRef, useState } from 'react'
 import { ArrowRight } from 'lucide-react'
 import Segmented from '../../components/dashboard/Segmented'
 import ChartHoverCard from '../../components/ui/ChartHoverCard'
-import { navigate } from '../../router'
 import { openDrawer, setParams } from '../../components/audit/parts'
-import { BrandMark } from '../../billing/CardArt'
+import { NetworkLogo } from '../../billing/CardArt'
 import { daysUntil, fullDate, money, monthName, shortDate } from '../../billing/format.js'
 import { priceOf } from '../../billing/state.js'
-import { invoicesByMonth, limitTone, planSince } from '../../billing/usage.js'
-import { B, SubStatus, TextLink } from '../../billing/ui.jsx'
+import { invoicesByMonth, planSince } from '../../billing/usage.js'
+import { B, TextLink } from '../../billing/ui.jsx'
 import PlanCard from './checkout/PlanCard'
-import { CARD, Count, EngineLogos, InvPill, Meter, MeterTip, PAD, T, TONE, TierMark, limitsOf, monthsOf, planName, useOn } from './BillingParts'
+import { DownloadBtn } from './BillingInvoices'
+import { Count, EngineLogos, HERO, IntroCtx, InvPill, Meter, MeterTip, PlanChip, T, TierMark, limitsOf, monthsOf, planName, tierColor, tierPast, tierSoft, useOn } from './BillingParts'
 
-// The Billing page's Overview (Billing page rebuild, owner 2026-11-29: "Overview: no repeats, each number once").
-//   Hero            the Done screen's plan card, smaller, on the left; on the right the next charge (the amount big,
-//                   its date beside it), the card on file, the period as a bar (day 3 of 30) and one line about the
-//                   last plan change, marked with the tier mark
-//   Limits          one meter per limit: prompts, competitors, logins, brands, and the plan's engines as their logos.
-//                   A meter is green under 75%, amber to 90%, red from 90% (limitTone). Each shows what is in use and
-//                   what is left; the limit itself is in the dark tip (used / limit / left), so no number is printed twice
-//   Last 6 months   one chart, Prompts or Spend: bars with the plan's step line over them; a month's dark card (hover
-//                   or keyboard focus) has its plan, prompts / limit, and each invoice's amount and number
-//   Latest invoice  one row, with the way to the Invoices tab
-// Numbers on the page, once each: the next charge and its date, day 3 of 30, the period's first day and the days left,
-// the upgrade's date, what is in use and left on each limit, the chart's three limit labels, the latest invoice's
-// number and amount. The plan card prints its own limits (it is the Done screen's card, kept as it is).
+// The Billing page's Overview. Round 7 (owner, 2026-11-30):
+//   Hero            the tab's one strong surface. Left: the Done screen's plan card, richer (brushed finish, the
+//                   waveform visible with one bar per AI engine, the tier mark in the tier's colour, the engine marks
+//                   in full colour on hover), the status beside the plan's name. Right: "Next charge", the amount big,
+//                   the date beside it on the same baseline, the card on file, the period as a bar in the tier's
+//                   colour (day 3 of 30) and the last plan change with the tier mark
+//   Usage           prompts as the main item (152 big, "/ 300" muted, a meter, "148 left"), then competitors, logins
+//                   and brands as compact items with thin meters, and the engines as a logo row. Meters follow the
+//                   limit rule (ink / amber / red). Hover: used / limit / left. Click: the Usage tab with that row open
+//   Last 6 months   one chart, Prompts or Spend: a column per month (the plan's limit as a soft track, what was used as
+//                   the bar, both in that month's tier colour: past months muted, this month full), a value on each
+//                   bar, the plan step line in tier colours, three light gridlines; hover: a crosshair and the Trends
+//                   hover card (plan, prompts / limit, invoiced, invoice numbers). Spend: the month's invoices stacked,
+//                   the proration hatched (an SVG pattern). The bars move between the two modes
+//   Latest invoice  one row, "Download PDF" on hover, the way to the Invoices tab
+//   Cancel plan     a muted text link at the end (BillingTab)
+// Printed twice by the brief's own layout: this month's prompts (the Usage item and the bar's value) and the plan's
+// prompt limit (the Usage item and the chart's top gridline). Everything else is printed once.
 
 // ---------------------------------------------------------------- the hero
-const cardWords = (cd) => `${cd.brand} ·· ${cd.last4}`
+const cardWords = (cd) => <>{cd.brand} <span aria-hidden className="text-stone-400">••••</span><span className="sr-only">ending</span> {cd.last4}</>
 function OnFile({ c }) {
   if (c.member) return <span>Card on file</span>
   if (c.paused) return <span>Card details aren’t available right now</span>
@@ -36,106 +41,152 @@ function OnFile({ c }) {
   if (c.none || !c.card) return <span>No card on file</span>
   return (
     <>
-      <span className="grid h-6 w-9 shrink-0 place-items-center rounded-md border border-line bg-surface [&>span]:!text-[11px]"><BrandMark brand={c.card.brand.toLowerCase()} light={false} /></span>
+      <span className="grid h-6 w-10 shrink-0 place-items-center rounded-md border border-line bg-surface"><NetworkLogo brand={c.card.brand} h={10} /></span>
       <span className="text-stone-900 tabular-nums">{cardWords(c.card)}</span>
       {c.expiry === 'expired' && <span className="text-negative">Expired</span>}
-      {c.expiry === 'expiring' && <span className="flex items-center gap-1.5"><span aria-hidden className="size-2 rounded-full bg-[var(--ring-warn)]" />Expires this month</span>}
+      {c.expiry === 'expiring' && <span className="flex items-center gap-1.5 text-stone-700"><span aria-hidden className="size-2 rounded-full bg-[var(--ring-warn)]" />Expires {shortDate(c.expEnd)}</span>}
     </>
   )
 }
-// the period as a bar: ink (time, not a limit), the day count above it, the first day and the days left under it
-function PeriodBar({ from, to, words, right = null, foot = null }) {
+// the status beside the plan's name, on the card's ink (owner: "Move 'Active' next to the plan name")
+function CardBadge({ b }) {
+  const base = 'inline-flex h-6 items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--done-faint)] px-2.5 text-[12px] leading-4 font-medium text-[var(--done-fg)]'
+  if (b.status === 'pastdue') return <span className={base}><span aria-hidden className="size-2 rounded-full bg-[var(--hc-down)]" />Payment failed</span>
+  if (b.status === 'cancelling') return <span className={base}>Cancelled</span>
+  if (b.status === 'active') return <span className={base}><span aria-hidden className="size-2 rounded-full bg-[var(--done-up)]" />Active</span>
+  return null
+}
+// the period as a bar in the plan's tier colour (time, not a limit): the day count over it, its first day and the days
+// left under it
+function PeriodBar({ from, to, words, color, right = null, foot = null }) {
   const total = Math.max(1, daysUntil(to, from))
   const left = Math.min(total, daysUntil(to))
   const day = Math.min(total, total - left + 1)
   return (
     <div role="img" aria-label={`${words}: day ${day} of ${total}`} className="group/m">
-      <p className={`mb-2 flex justify-between gap-3 ${T.label} tabular-nums`}><span>{words}</span>{right ?? <span>Day <B className="!font-semibold">{day}</B> of <B className="!font-semibold">{total}</B></span>}</p>
-      <Meter pct={day / total} tone={null} delay="200ms" />
-      <p className="mt-1.5 flex justify-between gap-3 text-[13px] leading-[18px] text-stone-500 tabular-nums">{foot ?? <><span>Started {shortDate(from)}</span><span>{left} {left === 1 ? 'day' : 'days'} left</span></>}</p>
+      <p className={`mb-2 flex items-baseline justify-between gap-3 ${T.label} tabular-nums`}><span>{words}</span>{right ?? <span>Day <span className="font-semibold text-stone-900">{day}</span> of {total}</span>}</p>
+      <Meter pct={day / total} color={color} delay="200ms" />
+      <p className="mt-2 flex justify-between gap-3 text-[13px] leading-[18px] text-stone-500 tabular-nums">{foot ?? <><span>Started {shortDate(from)}</span><span>{left} {left === 1 ? 'day' : 'days'} left</span></>}</p>
     </div>
   )
 }
 export function Hero({ b, c }) {
+  const intro = useContext(IntroCtx)
   const since = planSince(b.activity ?? [], b.plan.name)
+  const tier = tierColor(b.plan.id)
   let top, bar, line
   if (b.status === 'pastdue') {
-    top = { label: 'Amount due', amount: b.due.amount, word: 'pay by', date: b.graceEnd }
-    bar = <PeriodBar from={b.failedOn} to={b.graceEnd} words="Time to pay" right={<span><B className="!font-semibold">{b.daysLeft}</B> {b.daysLeft === 1 ? 'day' : 'days'} left</span>} foot={<><span>Declined {shortDate(b.failedOn)}</span><span>Your renewal date is set again once it’s paid</span></>} />
+    top = { label: 'Amount due', amount: b.due.amount, word: 'by', date: b.graceEnd }
+    bar = <PeriodBar from={b.failedOn} to={b.graceEnd} words="Time to pay" color="var(--ring-full)" right={<span><span className="font-semibold text-stone-900">{b.daysLeft}</span> {b.daysLeft === 1 ? 'day' : 'days'} left</span>} foot={<><span>Declined {shortDate(b.failedOn)}</span><span>Your renewal date is set again once it’s paid</span></>} />
     line = <><span aria-hidden className="size-2 shrink-0 rounded-full bg-negative" /><span>Payment failed on your {b.plan.name} renewal</span></>
   } else if (b.status === 'cancelling') {
-    top = { label: 'Next charge', none: true, word: 'your plan ends', date: b.paidThrough }
-    bar = <PeriodBar from={b.periodStart} to={b.paidThrough} words="Last period" />
+    top = { label: 'Next charge', none: true, word: 'access until', date: b.paidThrough }
+    bar = <PeriodBar from={b.periodStart} to={b.paidThrough} words="Last period" color={tier} />
     line = <><TierMark planId={b.plan.id} /><span>Cancelled. You keep <B className="!font-semibold">{b.plan.name}</B> until then</span></>
   } else {
-    top = { label: 'Next charge', amount: b.upcoming?.amount ?? b.price, word: 'on', date: b.renews, note: b.scheduled ? `for ${b.scheduled.plan.name}` : null }
-    bar = <PeriodBar from={b.periodStart} to={b.renews} words="Billing period" />
+    top = { label: 'Next charge', amount: b.upcoming?.amount ?? b.price, word: null, date: b.renews, note: b.scheduled ? `for ${b.scheduled.plan.name}` : null }
+    bar = <PeriodBar from={b.periodStart} to={b.renews} words="Billing period" color={tier} />
     line = b.scheduled ? <><TierMark planId={b.scheduled.plan.id} /><span>Switching to <B className="!font-semibold">{b.scheduled.plan.name}</B> at the renewal</span></>
       : b.upgradedOn ? <><TierMark planId={b.plan.id} /><span>Upgraded to <B className="!font-semibold">{b.plan.name}</B> on <B className="!font-semibold">{shortDate(b.upgradedOn)}</B></span></>
         : <><TierMark planId={b.plan.id} /><span>On <B className="!font-semibold">{b.plan.name}</B>{since ? <> since <B className="!font-semibold">{shortDate(since)}</B></> : null}</span></>
   }
   return (
-    <section aria-label="Your plan" className={`${CARD} ${PAD} grid grid-cols-1 items-center gap-6 md:grid-cols-[340px_minmax(0,1fr)] md:gap-8 xl:grid-cols-[380px_minmax(0,1fr)] xl:gap-10`}>
-      {/* the Done screen's card, smaller; its long ink-screen shadow is swapped for the card's own top edge */}
-      <div className="mx-auto w-full max-w-[380px]" style={{ '--done-card-shadow': 'inset 0 1px 0 rgb(255 255 255 / 0.14)' }}><PlanCard plan={b.plan} /></div>
+    <section aria-label="Your plan" className={`${HERO} grid grid-cols-1 items-center gap-6 p-5 md:grid-cols-[340px_minmax(0,1fr)] md:gap-10 md:p-6 xl:grid-cols-[380px_minmax(0,1fr)] xl:gap-12`}>
+      {/* the Done screen's card, richer; its long ink-screen shadow is swapped for a short one that suits the page */}
+      <div tabIndex={-1} className={`mx-auto w-full max-w-[380px] ${intro ? 'bill-settle' : ''}`} style={{ '--done-card-shadow': 'inset 0 1px 0 rgb(255 255 255 / 0.14), 0 14px 28px -18px rgb(0 0 0 / 0.55)' }}>
+        <PlanCard plan={b.plan} rich badge={<CardBadge b={b} />} />
+      </div>
       <div className="min-w-0">
-        <div className="flex items-start justify-between gap-3">
-          <p className={T.label}>{top.label}</p>
-          <SubStatus b={b} />
-        </div>
-        <p className="mt-1 flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-          {top.none ? <span className={`${T.kpi} !text-stone-400`}>None</span> : <Count value={top.amount} format={money} className={T.kpi} />}
-          <span className={T.unit}>{top.word} <span className={T.num} title={fullDate(top.date)}>{shortDate(top.date)}</span>{top.note ? ` ${top.note}` : ''}</span>
+        <p className={T.cap}>{top.label}</p>
+        <p className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1" data-next-charge>
+          {top.none ? <span className={`${T.hero} !text-stone-400`}>None</span> : <Count value={top.amount} format={money} className={T.hero} />}
+          <span className={`${T.num} !font-normal !text-stone-500`}>{top.word ? `${top.word} ` : ''}<span className="font-semibold text-stone-700" title={fullDate(top.date)}>{shortDate(top.date)}</span>{top.note ? ` ${top.note}` : ''}</span>
         </p>
-        <p className={`mt-3 flex min-h-6 flex-wrap items-center gap-x-2 gap-y-1 ${T.label}`}><OnFile c={c} /></p>
-        <div className="mt-5">{bar}</div>
-        <p className={`mt-4 flex items-center gap-2 border-t border-[var(--div)] pt-4 ${T.label}`}>{line}</p>
+        <p className={`mt-4 flex min-h-6 flex-wrap items-center gap-x-2 gap-y-1 ${T.label}`}><OnFile c={c} /></p>
+        <div className="mt-6">{bar}</div>
+        <p className={`mt-5 flex items-center gap-2 border-t border-[var(--div)] pt-4 ${T.label} tabular-nums`}>{line}</p>
       </div>
     </section>
   )
 }
 
-// ---------------------------------------------------------------- the limits strip
-function LimitCell({ m, i, last }) {
-  const cls = 'group/m relative -m-2 block rounded-xl p-2 text-left outline-none transition-colors duration-150 hover:bg-tint focus-visible:bg-tint focus-visible:ring-2 focus-visible:ring-focus'
-  const body = (
-    <>
-      <span className={`block ${T.label}`}>{m.name}</span>
-      <span className="mt-1 flex items-baseline gap-1.5 whitespace-nowrap">
-        <Count value={m.used} className={T.num} />
-        <span className={T.unit}>{m.engines ? 'on your plan' : m.left === 0 ? 'none left' : `${m.left} left`}</span>
-      </span>
-      {m.engines ? <EngineLogos engines={m.engines} className="mt-2 !gap-1" /> : <Meter pct={m.pct} tone={m.tone} delay={`${200 + i * 60}ms`} className="mt-3" />}
-      <MeterTip m={m} align={last ? 'right' : 'left'} />
-    </>
+// ---------------------------------------------------------------- the usage summary
+const openRow = (key) => setParams({ tab: 'usage', view: null, row: key, msg: null })
+function UsageItem({ m, i, main, last, canAct }) {
+  const label = m.engines ? `${m.name}: ${m.engines.map((e) => e.label).join(', ')}. Open in Usage` : `${m.name}: ${m.used} of ${m.limit} used, ${m.left} left. Open in Usage`
+  return (
+    <div data-usage={m.key} className="group/m relative -mx-3 -my-2 h-full rounded-xl px-3 py-2 transition-colors duration-150 hover:bg-tint focus-within:bg-tint">
+      <button type="button" onClick={() => openRow(m.key)} aria-label={label} className="absolute inset-0 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-focus" />
+      <span className={`block ${T.cap}`}>{m.name}</span>
+      {m.engines ? (
+        <>
+          <span className="mt-1 flex h-11 items-end pb-[5px]"><EngineLogos engines={m.engines} size={18} gap="gap-1.5" /></span>
+          <span className={`mt-3 block ${T.label} tabular-nums`}>All <span className="font-semibold text-stone-900">{m.used}</span> on your plan</span>
+        </>
+      ) : (
+        <>
+          <span className={`mt-1 flex h-11 items-end gap-1.5 whitespace-nowrap ${main ? '' : 'pb-[3px]'}`}>
+            <Count value={m.used} className={main ? T.kpi : T.num} />
+            <span className={main ? `${T.unit} pb-[5px]` : 'text-[13px] leading-[18px] text-stone-500 tabular-nums'}>/ {m.limit}</span>
+          </span>
+          <span className="mt-3 flex h-1.5 items-center"><Meter pct={m.pct} tone={m.tone} size={main ? 'md' : 'sm'} delay={`${200 + i * 60}ms`} className="w-full" /></span>
+          {main && (
+            <span className={`mt-2 flex items-center justify-between gap-3 ${T.label} tabular-nums`}>
+              <span><span className={m.tone === 'full' ? 'font-semibold text-negative' : 'font-semibold text-stone-900'}>{m.left}</span> left</span>
+              {m.tone !== 'ok' && canAct && <TextLink className="relative z-[1]" data-need-more onClick={() => setParams({ change: 'pick' })}>Need more?</TextLink>}
+            </span>
+          )}
+        </>
+      )}
+      <MeterTip m={m} align={last ? 'right' : 'left'} note="Click to open it in Usage" />
+    </div>
   )
-  const label = m.engines ? `${m.name}: ${m.engines.map((e) => e.label).join(', ')}` : `${m.name}: ${m.used} of ${m.limit} used, ${m.left} left. Open ${m.where}.`
-  return m.href
-    ? <a href={m.href} onClick={(e) => { e.preventDefault(); navigate(m.href) }} aria-label={label} className={cls}>{body}</a>
-    : <div tabIndex={0} aria-label={label} className={cls}>{body}</div>
 }
-export function LimitsStrip({ b, u }) {
+export function UsageSummary({ b, u }) {
   const rows = limitsOf(b, u)
   return (
-    <section aria-labelledby="bill-limits" className={`${CARD} ${PAD}`}>
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h2 id="bill-limits" className={T.title}>Limits</h2>
-        <p className={`flex items-center gap-3 ${T.label}`}><span className="max-sm:hidden">Prompts count across all your brands</span><TextLink onClick={() => setParams({ view: 'usage' })}>See usage</TextLink></p>
+    <section aria-labelledby="bill-usage-sum">
+      <div className="flex items-baseline justify-between gap-4">
+        <h2 id="bill-usage-sum" className={T.title}>Usage</h2>
+        <TextLink onClick={() => setParams({ tab: 'usage', view: null, row: null, msg: null })} className="group/li inline-flex items-center gap-1">See usage<ArrowRight size={13} aria-hidden className="transition-transform duration-150 group-hover/li:translate-x-0.5 motion-reduce:transition-none" /></TextLink>
       </div>
-      <ul className={`mt-4 grid grid-cols-2 gap-x-6 gap-y-5 ${rows.length === 5 ? 'md:grid-cols-[repeat(4,minmax(0,1fr))_minmax(0,1.35fr)]' : 'md:grid-cols-4'}`}>
-        {rows.map((m, i) => <li key={m.key} className={`min-w-0 ${m.engines ? 'max-md:col-span-2' : ''}`}><LimitCell m={m} i={i} last={i === rows.length - 1} /></li>)}
+      <ul className={`mt-4 grid grid-cols-2 gap-y-6 border-t border-line pt-5 ${rows.length === 5 ? 'md:grid-cols-[minmax(0,1.5fr)_repeat(3,minmax(0,1fr))_minmax(0,1.5fr)]' : 'md:grid-cols-[minmax(0,1.5fr)_repeat(3,minmax(0,1fr))]'}`}>
+        {rows.map((m, i) => (
+          <li key={m.key} className={`min-w-0 px-5 max-md:px-3 md:border-l md:border-line md:first:border-l-0 md:first:pl-3 md:last:pr-3 ${i === 0 || m.engines ? 'max-md:col-span-2' : ''}`}>
+            <UsageItem m={m} i={i} main={i === 0} last={i >= rows.length - 2} canAct={b.canAct && b.status === 'active' && !b.scheduled} />
+          </li>
+        ))}
       </ul>
     </section>
   )
 }
 
 // ---------------------------------------------------------------- the chart
-// Prompts: one bar per month (history neutral, this month ink; colour is kept for today's meters) under the plan's
-// limit, a step line with one label per plan at the start of its run ("Growth · 200"). Spend: what was paid that month
-// (the Nov 29 proration stacked on the Nov 27 renewal, in grey) under the plan's price. A label sits above its own
-// line and the bars sit under theirs, so labels never meet a bar or each other; the last run's label is set from the
-// right edge. Hover or focus a month: the Trends hover card with its plan, prompts / limit and invoices.
+// three round gridline values that cover `max` (100 / 200 / 300 for a 300 limit; $2k / $4k / $6k for $6,000)
+const NICE = [1, 1.5, 2, 2.5, 5, 7.5, 10]
+export function ticksFor(max) {
+  const raw = Math.max(1, max) / 3
+  const pow = 10 ** Math.floor(Math.log10(raw))
+  const step = (NICE.find((n) => n * pow >= raw - 1e-9) ?? 10) * pow
+  return [step, step * 2, step * 3]
+}
+const kMoney = (n) => (n >= 1000 ? `$${+(n / 1000).toFixed(1)}k` : money(n))
 const mon = (iso) => monthName(iso).slice(0, 3)
+const PLOT_H = 208
+// the proration's hatch: an SVG pattern (not a gradient), the tier's soft fill with the tier's own stripes
+function Hatch({ color, soft }) {
+  const id = useId().replace(/:/g, '')
+  return (
+    <svg aria-hidden className="absolute inset-0 size-full" preserveAspectRatio="none">
+      <defs>
+        <pattern id={`hatch-${id}`} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <rect width="6" height="6" style={{ fill: soft }} /><rect width="2.5" height="6" style={{ fill: color }} />
+        </pattern>
+      </defs>
+      <rect width="100%" height="100%" fill={`url(#hatch-${id})`} />
+    </svg>
+  )
+}
 export function HistoryChart({ b, u }) {
   const [mode, setMode] = useState('prompts')
   const [hover, setHover] = useState(null) // { i, x, y }
@@ -146,17 +197,17 @@ export function HistoryChart({ b, u }) {
   const byMonth = invoicesByMonth(b.invoices ?? [])
   const months = monthsOf(b, u).map((m) => {
     const invoices = byMonth[m.month.slice(0, 7)] ?? []
-    return { ...m, invoices, paid: invoices.filter((i) => i.status === 'Paid' || i.status === 'Failed'), price: priceOf(m.plan) ?? 0 }
+    return { ...m, invoices, billed: invoices.filter((i) => ['Paid', 'Failed', 'Processing'].includes(i.status)), price: priceOf(m.plan) ?? 0 }
   })
   const n = months.length
   if (!n) return null
   const spend = mode === 'spend'
   const step = (m) => (spend ? m.price : m.limit)
-  const total = (m) => (spend ? m.paid.reduce((s, i) => s + i.amount, 0) : m.v)
-  const top = Math.max(...months.map((m) => Math.max(step(m), total(m))), 1) * 1.22
-  const y = (v) => 100 - (v / top) * 100
-  let d = ''
-  months.forEach((m, i) => { const x0 = (i / n) * 100, x1 = ((i + 1) / n) * 100; d += `${i ? ' L' : 'M'}${x0} ${y(step(m))} L${x1} ${y(step(m))}` })
+  const total = (m) => (spend ? m.billed.reduce((s, i) => s + i.amount, 0) : m.v)
+  const ticks = ticksFor(Math.max(...months.map(step), 1))
+  const top = Math.max(ticks[2], ...months.map((m) => Math.max(step(m), total(m)))) * 1.15
+  const pct = (v) => (v / top) * 100
+  const y = (v) => 100 - pct(v)
   const runs = []
   months.forEach((m, i) => { const r = runs.at(-1); if (r && r.plan === m.plan) r.to = i + 1; else runs.push({ plan: m.plan, from: i, to: i + 1, value: step(m) }) })
   const at = (i, e) => {
@@ -167,69 +218,97 @@ export function HistoryChart({ b, u }) {
   }
   const h = hover ? months[hover.i] : null
   const rows = h ? [
-    { id: 'plan', name: 'Plan', value: 99, valueText: planName(h.plan), color: 'var(--hc-ink)' },
-    { id: 'prompts', name: 'Prompts', value: 98, valueText: `${h.v} / ${h.limit}`, color: TONE[limitTone(h.v, h.limit)].css },
-    ...(h.invoices.length ? h.invoices.map((inv, k) => ({ id: inv.number, name: `${inv.number}${inv.kind === 'proration' ? ' · Proration' : ''}`, value: 90 - k, valueText: `${money(inv.amount)}${inv.status === 'Paid' ? '' : ` · ${inv.status}`}`, color: inv.status === 'Failed' ? 'var(--hc-down)' : 'var(--hc-muted)' }))
-      : [{ id: 'none', name: 'Invoice', value: null, color: 'var(--hc-muted)' }]),
+    { id: 'plan', name: 'Plan', value: 99, valueText: planName(h.plan), color: tierColor(h.plan) },
+    { id: 'prompts', name: 'Prompts / limit', value: 98, valueText: `${h.v} / ${h.limit}`, color: tierColor(h.plan) },
+    { id: 'invoiced', name: 'Invoiced', value: 97, valueText: h.invoices.length ? money(h.invoices.reduce((s, i) => s + i.amount, 0)) : '—', color: 'var(--hc-muted)' },
+    ...h.invoices.map((inv, k) => ({ id: inv.number, name: `${inv.number}${inv.kind === 'proration' ? ', proration' : ''}`, value: 90 - k, valueText: h.invoices.length > 1 || inv.status !== 'Paid' ? `${money(inv.amount)}${inv.status === 'Paid' ? '' : `, ${inv.status.toLowerCase()}`}` : inv.status, color: inv.status === 'Failed' ? 'var(--hc-down)' : inv.status === 'Paid' ? 'var(--hc-up)' : 'var(--hc-muted)' })),
   ] : []
+  const axis = 'sm:grid-cols-[2.5rem_minmax(0,1fr)]'
   return (
-    <section aria-labelledby="bill-six" className={`${CARD} ${PAD}`}>
+    <section aria-labelledby="bill-six">
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
         <div className="min-w-0">
           <h2 id="bill-six" className={T.title}>Last 6 months</h2>
-          <p className={T.titleSub}>{spend ? 'What you paid each month, under your plan’s monthly price' : 'Prompts tracked at the end of each month, under your plan’s limit'}</p>
+          <p className={T.sub}>{spend ? 'What was invoiced each month, against your plan’s monthly price' : 'Prompts tracked at the end of each month, against your plan’s limit'}</p>
         </div>
         <Segmented size="sm" label="Show" value={mode} onChange={(v) => { setMode(v); setHover(null) }} options={[{ value: 'prompts', label: 'Prompts' }, { value: 'spend', label: 'Spend' }]} />
       </div>
-      <div ref={box} className="relative mt-6" data-chart={mode}>
-        <div className="relative h-[232px]">
+      <div ref={box} className={`relative mt-5 grid grid-cols-1 ${axis}`} data-chart={mode}>
+        {/* the axis: three values, each on its gridline */}
+        <div aria-hidden className="relative max-sm:hidden" style={{ height: PLOT_H }}>
+          {ticks.map((t) => <span key={t} data-tick className="absolute right-3 translate-y-1/2 text-[13px] leading-[18px] text-stone-500 tabular-nums" style={{ bottom: `${pct(t)}%` }}>{spend ? kMoney(t) : t}</span>)}
+        </div>
+        <div className="relative" style={{ height: PLOT_H }}>
+          {ticks.map((t) => <span key={t} aria-hidden className="absolute inset-x-0 border-t border-[var(--bill-grid)]" style={{ bottom: `${pct(t)}%` }} />)}
           <span aria-hidden className="absolute inset-x-0 bottom-0 border-t border-line" />
-          <ol className="absolute inset-0 grid" style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }} aria-label={spend ? 'Paid by month' : 'Prompts tracked by month'}>
+          {/* the crosshair's level: this month's value across the plot */}
+          {h && <span aria-hidden className="pointer-events-none absolute inset-x-0 z-[1] border-t border-dashed border-[var(--color-line-strong)]" style={{ bottom: `${pct(total(h))}%` }} />}
+          <ol className="absolute inset-0 grid" style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }} aria-label={spend ? 'Invoiced by month' : 'Prompts tracked by month'}>
             {months.map((m, i) => {
-              const hollow = spend && m.paid.some((p) => p.status !== 'Paid')
-              const parts = spend ? m.paid : [{ number: 'v', amount: m.v }]
+              const first = spend ? m.billed[0] : null
+              const rest = spend ? m.billed.slice(1) : []
+              const extra = rest.reduce((s, x) => s + x.amount, 0)
+              const failed = spend && m.billed.some((p) => p.status === 'Failed')
+              const basePlan = first?.plan ?? m.plan
+              const fill = (planId) => (m.last ? tierColor(planId) : tierPast(planId))
+              const value = total(m)
+              // the value sits over its bar; where the plan's line is too close above, it sits inside the bar's top
+              const inside = ((step(m) - value) / top) * PLOT_H < 30 && (value / top) * PLOT_H > 26
+              const hovered = hover?.i === i
               return (
                 <li key={m.month} tabIndex={0} data-bar={i} onMouseMove={(e) => at(i, e)} onMouseLeave={() => setHover(null)} onFocus={(e) => at(i, e)} onBlur={() => setHover(null)}
-                  aria-label={`${monthName(m.month)}: ${planName(m.plan)}, ${m.v} of ${m.limit} prompts${m.invoices.map((inv) => `, ${inv.number} ${money(inv.amount)} ${inv.status.toLowerCase()}`).join('')}`}
-                  className="group/bar relative flex h-full cursor-default items-end justify-center outline-none">
-                  <span aria-hidden className="absolute inset-x-1 inset-y-0 rounded-lg bg-tint opacity-0 transition-opacity duration-150 group-hover/bar:opacity-100 group-focus-visible/bar:opacity-100 group-focus-visible/bar:ring-2 group-focus-visible/bar:ring-focus" />
-                  <span aria-hidden className="bill-rise relative flex w-[52%] max-w-[72px] flex-col-reverse gap-[2px]" style={{ height: `${(total(m) / top) * 100}%`, transform: `scaleY(${on ? 1 : 0})`, '--d': `${150 + i * 40}ms` }}>
-                    {parts.map((p, k) => (
-                      <span key={p.number} style={{ flexGrow: p.amount, flexBasis: 0 }}
-                        className={`block w-full transition-colors duration-150 ${k === parts.length - 1 ? 'rounded-t-[5px]' : ''} ${hollow ? 'border border-b-0 border-dashed border-negative' : k > 0 ? 'bg-[var(--data-c1)]' : m.last ? 'bg-ink' : 'bg-[var(--bill-bar)] group-hover/bar:bg-[var(--bill-bar-hover)] group-focus-visible/bar:bg-[var(--bill-bar-hover)]'}`} />
-                    ))}
+                  aria-label={`${monthName(m.month)}${m.last ? ', so far' : ''}: ${planName(m.plan)}, ${m.v} of ${m.limit} prompts${m.invoices.map((inv) => `, ${inv.number} ${money(inv.amount)} ${inv.status.toLowerCase()}`).join('')}`}
+                  className="group/bar relative flex h-full cursor-default items-end justify-center rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-focus">
+                  {/* the crosshair's upright */}
+                  <span aria-hidden className={`pointer-events-none absolute inset-y-0 left-1/2 w-px bg-[var(--color-line-strong)] transition-opacity duration-150 ${hovered ? 'opacity-100' : 'opacity-0'}`} />
+                  {/* the plan's limit (or price) that month: a soft track in the tier's colour */}
+                  <span aria-hidden className="bill-grow absolute bottom-0 w-[56%] max-w-[88px] rounded-t-md" style={{ height: `${pct(step(m))}%`, background: tierSoft(m.plan, 10) }} />
+                  <span aria-hidden className="bill-rise relative flex h-full w-[56%] max-w-[88px] items-end" style={{ transform: `scaleY(${on ? 1 : 0})`, '--d': `${150 + i * 40}ms` }}>
+                    <span data-bar-fill className={`bill-grow flex w-full flex-col-reverse overflow-hidden rounded-t-md transition-[filter] group-hover/bar:brightness-95 group-focus-visible/bar:brightness-95 ${failed ? 'border border-b-0 border-dashed border-negative' : ''}`} style={{ height: `${pct(value)}%` }}>
+                      <span className="bill-grow block min-h-0 w-full" style={{ flexGrow: spend ? first?.amount ?? 0 : m.v, flexBasis: 0, background: failed ? 'transparent' : fill(basePlan) }} />
+                      <span data-hatch={extra > 0 ? '' : undefined} className="bill-grow relative block min-h-0 w-full" style={{ flexGrow: extra, flexBasis: 0 }}>{extra > 0 && <Hatch color={fill(rest[0].plan)} soft={tierSoft(rest[0].plan, 24)} />}</span>
+                    </span>
                   </span>
+                  <span aria-hidden data-bar-value className={`bill-grow pointer-events-none absolute left-1/2 z-[2] -translate-x-1/2 whitespace-nowrap text-[13px] leading-[18px] font-semibold tabular-nums ${spend ? 'max-sm:hidden' : ''} ${inside ? (extra ? 'rounded bg-[var(--color-page)] px-1.5 text-stone-900' : m.last && !failed ? 'text-on-ink' : 'text-stone-900') : m.last ? 'text-stone-900' : 'text-stone-600'} ${on ? 'opacity-100' : 'opacity-0'}`}
+                    style={{ bottom: inside ? `calc(${pct(value)}% - 22px)` : `calc(${pct(value)}% + 4px)`, transitionDelay: on ? '0ms' : `${500 + i * 40}ms` }}>
+                    {spend ? (value ? money(value) : '—') : value}
+                  </span>
+                  {/* the proration's own label, beside its hatched part (wide screens) */}
+                  {spend && extra > 0 && <span aria-hidden className="pointer-events-none absolute right-[calc(50%+52px)] hidden -translate-y-1/2 whitespace-nowrap text-[13px] leading-[18px] text-stone-600 xl:block" style={{ bottom: `${pct((first?.amount ?? 0) + extra / 2)}%` }}>Proration</span>}
                 </li>
               )
             })}
           </ol>
+          {/* the plan step line: one run per plan in its tier colour; the riser takes the plan it leads to */}
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden className="pointer-events-none absolute inset-0 size-full overflow-visible">
-            <path d={d} fill="none" stroke="var(--bill-limit)" strokeWidth="1.5" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+            {runs.map((r, k) => {
+              const prev = runs[k - 1]
+              const x0 = (r.from / n) * 100, x1 = (r.to / n) * 100
+              return <path key={`${r.plan}-${r.from}`} d={`M${x0} ${prev ? y(prev.value) : y(r.value)} L${x0} ${y(r.value)} L${x1} ${y(r.value)}`} fill="none" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" style={{ stroke: tierColor(r.plan), transition: 'd 520ms var(--motion-ease-out)' }} />
+            })}
           </svg>
-          {runs.map((r, k) => {
-            const end = k === runs.length - 1 && k > 0
-            return (
-              <span key={`${r.plan}-${r.from}`} aria-hidden data-step-label
-                className={`pointer-events-none absolute flex -translate-y-full items-center gap-1.5 whitespace-nowrap pb-1.5 text-[13px] leading-[18px] tabular-nums ${end ? 'text-stone-900' : 'text-stone-600'}`}
-                style={end ? { right: 0, top: `${y(r.value)}%` } : { left: `calc(${(r.from / n) * 100}% + 2px)`, top: `${y(r.value)}%`, maxWidth: `calc(${((r.to - r.from) / n) * 100}% - 6px)` }}>
-                <TierMark planId={r.plan} />
-                <span className="truncate"><span className="max-sm:hidden">{planName(r.plan)}</span>{!spend && <><span className="max-sm:hidden"> · </span><span className="font-semibold">{r.value}</span></>}</span>
-              </span>
-            )
-          })}
+          {runs.map((r) => (
+            <span key={`${r.plan}-${r.from}`} aria-hidden data-step-label
+              className="bill-grow pointer-events-none absolute flex items-center gap-1.5 whitespace-nowrap text-[13px] leading-[18px] font-medium text-stone-900"
+              style={{ left: `calc(${(r.from / n) * 100}% + 8px)`, bottom: `calc(${pct(r.value)}% + 6px)`, maxWidth: `calc(${((r.to - r.from) / n) * 100}% - 12px)` }}>
+              <TierMark planId={r.plan} />
+              <span className="truncate max-sm:hidden">{planName(r.plan)}</span>
+            </span>
+          ))}
         </div>
+        <span aria-hidden className="max-sm:hidden" />
         <p aria-hidden className="mt-2 grid text-center text-[13px] leading-[18px] text-stone-500" style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }}>
-          {months.map((m) => <span key={m.month} className={m.last ? 'font-medium text-stone-900' : ''}>{mon(m.month)}</span>)}
+          {months.map((m) => <span key={m.month} className={m.last ? 'font-semibold text-stone-900' : ''}>{mon(m.month)}{m.last && <span className="font-normal text-stone-500 max-sm:hidden"> so far</span>}</span>)}
         </p>
         <ChartHoverCard show={Boolean(h)} x={lastAt.current.x} y={lastAt.current.y} bounds={{ width: box.current?.offsetWidth ?? 0, height: box.current?.offsetHeight ?? 0 }}
-          title={h ? `${monthName(h.month)} ${h.month.slice(0, 4)}` : ''} rows={rows} activeId={spend ? h?.invoices[0]?.number : 'prompts'} />
+          title={h ? `${monthName(h.month)} ${h.month.slice(0, 4)}${h.last ? ', so far' : ''}` : ''} rows={rows} activeId={spend ? 'invoiced' : 'prompts'} />
       </div>
-      <p className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1 text-[13px] leading-[18px] text-stone-500">
-        <span className="flex items-center gap-1.5"><span aria-hidden className="size-2.5 rounded-[3px] bg-[var(--bill-bar)]" />{spend ? 'Paid' : 'Prompts tracked'}</span>
-        <span className="flex items-center gap-1.5"><span aria-hidden className="size-2.5 rounded-[3px] bg-ink" />This month</span>
-        {spend && months.some((m) => m.paid.length > 1) && <span className="flex items-center gap-1.5"><span aria-hidden className="size-2.5 rounded-[3px] bg-[var(--data-c1)]" />Proration</span>}
-        <span className="flex items-center gap-1.5"><span aria-hidden className="w-4 border-t-[1.5px] border-[var(--bill-limit)]" />{spend ? 'Plan price' : 'Plan limit'}</span>
-      </p>
+      {spend && months.some((m) => m.billed.length > 1) && (
+        <p className="mt-3 flex items-center gap-2 text-[13px] leading-[18px] text-stone-600 sm:pl-10">
+          <span aria-hidden className="relative block h-3 w-4 overflow-hidden rounded-[3px]"><Hatch color={tierColor(b.plan.id)} soft={tierSoft(b.plan.id, 24)} /></span>
+          Proration: the part of the month charged at the upgrade
+        </p>
+      )}
     </section>
   )
 }
@@ -238,17 +317,18 @@ export function HistoryChart({ b, u }) {
 export function LatestInvoice({ b }) {
   const inv = b.invoices?.[0]
   if (!inv) return null
-  const what = inv.kind === 'proration' ? `Proration for the ${planName(inv.plan)} upgrade` : `${planName(inv.plan)}, one month`
+  const what = inv.kind === 'proration' ? 'Proration for the upgrade' : 'One month'
   return (
-    <section aria-label="Latest invoice" className={`${CARD} group/li2 relative flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5 transition-colors duration-150 hover:bg-tint max-md:px-4`}>
-      <span className={T.label}>Latest invoice</span>
-      {/* the row's one button: its hit area is the whole row (the link to the Invoices tab sits above it) */}
+    <section aria-label="Latest invoice" data-latest className="group/inv relative flex flex-wrap items-center gap-x-4 gap-y-2 border-y border-line px-3 py-3.5 transition-colors duration-150 hover:bg-tint focus-within:bg-tint max-md:px-1">
+      <span className={T.col}>Latest invoice</span>
+      {/* the row's one button: its hit area is the whole row (the download button and the link sit above it) */}
       <button type="button" onClick={() => openDrawer('inv', inv.number)} aria-label={`Invoice ${inv.number}, ${money(inv.amount)}, ${inv.status.toLowerCase()}. Open`}
-        className={`rounded text-left outline-none after:absolute after:inset-0 after:rounded-2xl after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-focus ${T.name} tabular-nums`}>{inv.number}</button>
-      <span className={`min-w-0 flex-1 basis-40 truncate max-sm:basis-full max-sm:whitespace-normal ${T.label}`}>{what}</span>
-      <span className={`${T.cell} font-semibold`}>{money(inv.amount)}</span>
+        className={`rounded text-left outline-none after:absolute after:inset-0 after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-focus ${T.cell}`}>{inv.number}</button>
+      <span className="flex min-w-0 flex-1 basis-40 items-center gap-2.5 max-sm:basis-full"><PlanChip planId={inv.plan} /><span className={`truncate ${T.label}`}>{what}</span></span>
+      <span className="max-md:hidden"><DownloadBtn inv={inv} words /></span>
       <InvPill status={inv.status} />
-      <button type="button" onClick={() => setParams({ view: 'invoices' })} className="group/li relative z-[1] inline-flex items-center gap-1 rounded text-[13px] leading-[18px] font-medium text-ink outline-none hover:underline focus-visible:ring-2 focus-visible:ring-focus">
+      <span className={`${T.name} tabular-nums`}>{money(inv.amount)}</span>
+      <button type="button" onClick={() => setParams({ tab: 'invoices', view: null, msg: null })} className="group/li relative z-[1] inline-flex items-center gap-1 rounded text-[13px] leading-[18px] font-medium text-ink outline-none hover:underline focus-visible:ring-2 focus-visible:ring-focus">
         All invoices<ArrowRight size={13} aria-hidden className="transition-transform duration-150 group-hover/li:translate-x-0.5 motion-reduce:transition-none" />
       </button>
     </section>
