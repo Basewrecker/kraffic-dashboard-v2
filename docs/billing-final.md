@@ -178,13 +178,95 @@ Screenshots: `/Volumes/Files/kraffic-design/billing/final/` (`billing/`, `checko
    record what was true then). Spot-checks: `/Volumes/Files/kraffic-design/billing/final/northfield/`.
    Note: the sidebar's brand switcher truncates the longer domain ("northfield.exam…").
 
+## The owner's second round of answers (2026-11-30)
+
+"Plans follows the app's Nov 24–28 decisions (update the mock to match). Billing four tabs. Checkout + ink screens
+full-screen. "Keep my plan". Remove "200 → 300 prompts". Mock footer lines. Tier ramp approved with two fixes: darker
+Visibility (tier mark ≥3:1 on white), deeper Enterprise so it's clearly apart from Authority, light and dark. Keep the
+processing-state change. Remove our mandate sentence; Stripe shows its own."
+
+**1. Plans follows the app** (read only: the app's `feature/billing-design` worktree, `scripts/mock-unit/
+plans-request.test.mjs`, `components/dashboard-redesign/plans.tsx`, `lib/plans.js`, `lib/plans-display.js`,
+`docs/billing/parallel/design-port.md` §4). Changed in `PlansPage.jsx` and `plan/catalog.js`:
+
+| Was in the mock | Now, as the app | Pinned by |
+|---|---|---|
+| The current plan's card had an ink outline at rest | The light border at rest on every card; ink only on hover or keyboard focus (`has-[:focus-visible]`) | `plans-request.test.mjs`, "cards: the light border at rest on every card; ink only on hover or keyboard focus" (owner, 2026-11-24) |
+| "Your plan" beside the name, in place of "Most chosen" | "Your plan" in the note slot under the divider; the name's line keeps only the plan's tag | "the cards show the difference line in the note slot ("Your plan" on the current plan)"; `cardNote` (2026-11-25 / 28) |
+| Chips "+100 prompts", "+5 competitors", and "−100 prompts", "−2 competitors" on a smaller plan | The app's words: only the larger limits, with logins ("+100 prompts · +5 competitors · +2 logins"), each part a chip; a smaller plan "Fewer prompts than your plan"; equal "Same limits as your plan"; nothing comparable "Custom limits" | the four "difference:" tests (`planDiff`); the chip per part: `data-diff-seg` |
+| A line under the button: "Starts today, prorated." / "Starts Dec 27. No charge today." | Removed. A state's own line (request sent or failed, a payment started, a plan ending, a bank payment processing) sits in the note slot in place of the chips; nothing under the button | `design-port.md` §4 ("The cards have a note slot above the button (pinned rows)"); `PlanButton` `onNote` |
+| The note area always there | The note slot only when some card of the tab has a note (then every card keeps it) | `plans-note-slot.test.mjs` (2026-11-28) |
+| Not live: "Upgrade" was the ink button, "Current plan" outlined. Live: "Manage subscription" outlined | The current plan's button is the ink one ("Current plan"; live: "Manage subscription"); Upgrade / Switch / Talk to us outlined | "cards: the button label per plan from planAction; "Current plan" stays the ink button" |
+| The booked plan's card: a dead "Starts Dec 27" button and a Withdraw text link | "Switching to Growth on Dec 27" in the note slot and a Withdraw button | the app's `ScheduledOnCard` (owner, 2026-11-28) |
+| Team member: a line under each button | The reason in the disabled button's dark tip, as for an admin viewing as a client | the "viewing as a client" tests (the tip, not a line) |
+| 16px radius, 12px rhythm | 12px radius, 20px padding, the divider 20px under the number, 16px to the note and the button, 24px to "This includes:" | the card's markup in `plans.tsx` |
+
+Kept as the mock had it (the same in the app): the row order (name, number, divider, note, button, "This includes:",
+competitors, logins, refresh, engines, call), the short labels "Upgrade" / "Switch" / "Talk to us". Not taken: the
+app's Nov 29 billing labels "Upgrade now" / "Upgrade at renewal" on an active account (after the Nov 24–28 window; say
+if the mock should follow those too).
+
+**2. Four tabs; checkout and ink screens full-screen.** Already so, confirmed in code: `App.jsx` returns `<Checkout />`
+for `/plans/checkout` before the dashboard shell (no sidebar); `DoneMoment` and `CalmMoment` (downgrade, cancel, bank
+processing) are `fixed inset-0` overlays above everything. Nothing changed.
+
+**3. "Keep my plan" everywhere.** The scheduled-downgrade notice and the calm downgrade screen said "Keep Authority":
+now "Keep my plan", with the confirm "Keep my plan? Your change to Growth will be withdrawn." (Keep my plan / Not now).
+Plans' "Resume" and its confirm, and the sentences around them ("You can keep your plan any time before Dec 27"). No
+"Resume" label is left in billing (Reports' schedule list has its own "Resume" for a paused schedule: not billing).
+
+**4. "200 → 300 prompts".** Nothing rendered it any more; the unused helpers `limitsLine` and `deltaLabel`
+(`billing/change.js`) and their tests are deleted. The checkout summary keeps "300 prompts · 10 competitors · 5
+logins". `nocompare8.mjs` now fails on any "N → N" or "was N".
+
+**5. Footer.** Unchanged: "Renews monthly. Cancel anytime from Billing." and "Secured by Stripe · Terms · Privacy".
+
+**6. Tier ramp, applied.** `--tier-*` in `index.css`; the proposal tokens are gone; `/plans/checkout?step=tiers` is the
+reference page. One hue (243°), lightest → deepest in both themes. WCAG contrast ratios (computed):
+
+| Step | Value | vs white | vs light page `#FAFAF9` | vs dark page `#000000` | vs dark surface `#111111` | vs ink card `#0A0A0A` | vs the step before |
+|---|---|---|---|---|---|---|---|
+| Light · Visibility | `#8984EB` | 3.20 | 3.06 | 6.56 | 5.90 | 6.19 | — |
+| Light · Growth | `#6C65E8` | 4.50 | 4.31 | 4.66 | 4.19 | 4.40 | 1.41 |
+| Light · Authority | `#4F46E5` | 6.29 | 6.02 | 3.34 | 3.00 | 3.15 | 1.40 |
+| Light · Enterprise | `#261FB0` | 11.02 | 10.55 | 1.91 | 1.71 | 1.80 | 1.75 |
+| Dark · Visibility | `#C7C4FB` | 1.65 | 1.58 | 12.72 | 11.44 | 11.99 | — |
+| Dark · Growth | `#9F9BF6` | 2.47 | 2.37 | 8.49 | 7.64 | 8.01 | 1.50 |
+| Dark · Authority | `#7B75F1` | 3.71 | 3.55 | 5.66 | 5.09 | 5.33 | 1.50 |
+| Dark · Enterprise | `#5750E9` | 5.63 | 5.39 | 3.73 | 3.35 | 3.52 | 1.52 |
+
+- Light: Authority stays the brand indigo `#4F46E5` and Visibility has to reach 3:1 on white and on the page, which
+  leaves 2.0:1 between them; Growth sits in the middle, so those two gaps are 1.41 and 1.40, not 1.5.
+- Dark: the same direction (Visibility lightest, Enterprise deepest), so the ladder reads the same way in both themes.
+  Enterprise is a saturated indigo that still has 3.35:1 on the dark surface; Authority moved from `#716AEA` to
+  `#7B75F1` to stay 1.5:1 from it.
+- On the ink plan card the tier mark is the theme's value mixed 62% with white (as before): light theme `#B6B3F3`,
+  `#A4A0F1`, `#928CEF`, `#7874CE` (10.1, 8.4, 6.8, 4.9 against the card); dark theme 14.6, 11.6, 9.2, 7.3.
+- Not seen in a browser. One thing to look at then: the value printed inside this month's bar is white on the tier
+  colour in light (3.2:1 on a Visibility bar, 13px semibold).
+- The two static strips in `final/` (`tier-swatches-light.png`, `-dark.png`) show the first proposal, not these values.
+
+**7. The processing-state change stays** (confirmed by the owner).
+
+**8. The mandate sentence is removed** from the Bank tab, with its `?notes=1` outline; the payment provider shows its
+own. (The "Invented" list above still names it: it no longer exists.)
+
 ## Not finished: screenshots paused (owner, 2026-11-30)
 
-All headless-browser runs were paused before the final set was shot (the Mac was out of memory). `final/` holds a
-partial set from before the four answers (it still shows Dermasuri and "was 200" in places): treat it as stale. To
-run when the owner says so, one at a time: `billing8-shots.mjs` (the full set), `billing8-sheet.mjs` (contact sheet),
-`shot.mjs` on `/plans/checkout?step=tiers` light and dark, then `billing8.mjs`, `billing8-interact.mjs`,
-`nocompare8.mjs` and `vite build` again on the final code, and delete `final/_work/`.
+All headless-browser runs are on hold (the Mac ran out of memory). `final/` holds a partial, stale set (it predates
+the answers above: Dermasuri, "was 200", the old tier colours, the old Plans cards, the mandate line). Nothing after
+`dedaef8e` has been seen in a browser. To run when the owner says so, one at a time, from `_sync-tools/`:
+
+1. `billing8-shots.mjs`: the whole set again (every Billing tab and state changed colour; Plans, checkout-bank and
+   the calm screens changed).
+2. `shot.mjs` on `/plans/checkout?step=tiers`, light and dark (the tier reference page), replacing the two static strips.
+3. Plans: `plans-on-growth`, `plans-on-authority` (in the set), plus the booked plan (`&sub=scheduled&to=growth&tab=plans`),
+   cancelling (`&sub=cancelling&tab=plans`), self-serve (`&sub=none&group=self`) and not-live (`/plans?billing=off`).
+4. `billing8-sheet.mjs` (contact sheet).
+5. `billing8.mjs`, `billing8-interact.mjs`, `nocompare8.mjs`, `billing7-flows.mjs` on the final code. Expect
+   `billing7-interact.mjs` and `billing7-flows.mjs` to need their Plans selectors and "Keep Authority" / "Resume"
+   texts updated.
+6. `vite build`, then delete the output; delete `final/_work/`.
 
 ## Open for the owner
 
