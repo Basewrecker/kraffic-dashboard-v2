@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import { AlertCircle, Check, CreditCard, Info, Landmark, Search } from 'lucide-react'
-import { WORKSPACE } from '../../../billing/state.js'
 import { CardMark, LinkBtn, digits, fieldCls, labelCls } from './parts'
 
 // The checkout's payment methods (owner, 2026-11-30: "payment tabs: Card · Bank · Link; no SEPA"). Under "Pay with",
@@ -8,8 +7,8 @@ import { CardMark, LinkBtn, digits, fieldCls, labelCls } from './parts'
 // label, the selected one outlined in ink), then that method's panel. Remembered in ?method=card|bank|link.
 //   Card   the grouped card block (PayForm.jsx)
 //   Bank   a US bank account (a direct debit; never SEPA, no IBAN): "Search for your bank", a short grid of sample
-//          banks, "Enter bank details manually instead" (routing number, account number, account holder), the mandate
-//          line. A new signup reads the bank notice first (BANK_NOTICE); a subscriber changing plans a shorter line.
+//          banks, "Enter bank details manually instead" (routing number, account number, account holder). The debit
+//          mandate is the provider's own (not drawn). A new signup reads the bank notice first (BANK_NOTICE); a subscriber changing plans a shorter line.
 //   Link   the provider's saved-payment wallet: the receipt email, "Continue with Link", a one-time code (6 boxes), then
 //          the saved card, selected. "What is Link?" in a dark tip.
 // MOCK: every field is drawn here to look like the provider's; the app mounts the provider's own element in its place.
@@ -23,8 +22,8 @@ export const methodOf = (asked) => (METHODS.some(([id]) => id === asked) ? asked
 export const BANK_WAIT = 'Bank payments take 3–5 business days. Your plan starts once it clears.' // the notice without its last sentence (the "Payment on its way" screen)
 export const BANK_NOTICE = `${BANK_WAIT} Pay by card to start now.`
 export const BANK_NOTICE_CHANGE = 'Bank payments take 3–5 business days. Your plan changes once it clears.'
-// INVENTED COPY, FOR LEGAL REVIEW (the debit mandate; the provider supplies its own text in the app)
-export const mandate = () => `By continuing, you authorise ${WORKSPACE.legalName} to debit your account for this and future payments under your plan’s terms.`
+// No mandate sentence of ours (owner, 2026-11-30: "Remove our mandate sentence; Stripe shows its own"): the payment
+// provider shows its own debit mandate inside its bank form, so nothing is written here.
 // INVENTED COPY
 const LINK_TIP = 'Link saves your payment details with our payment provider, so next time you pay with a one-time code instead of typing your card.'
 
@@ -165,8 +164,7 @@ export function BankPanel({ value, set, errors = {}, isNew, onCard, readOnly = f
           ? <LinkBtn quiet disabled={readOnly} onClick={() => set({ manual: false })}>Search for your bank instead</LinkBtn>
           : !picked && <LinkBtn quiet disabled={readOnly} data-bank-manual-open onClick={() => set({ manual: true, picked: null, connecting: false })}>Enter bank details manually instead</LinkBtn>}
       </p>
-      {/* the debit mandate: INVENTED COPY, for legal review (?notes=1 outlines it) */}
-      <p data-pending="legal review" data-bank-mandate className="mt-4 text-[13px] leading-[18px] text-stone-500 text-pretty">{mandate()}</p>
+      {/* no mandate line of ours: the payment provider shows its own in its bank form */}
     </div>
   )
 }
