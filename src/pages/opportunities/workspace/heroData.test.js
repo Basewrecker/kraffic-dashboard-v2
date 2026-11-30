@@ -6,7 +6,7 @@ import { missedPrompts } from '../../../data/mock.js'
 import { namedSummary, rankGrid } from './heroData.js'
 
 const ENGINES = ['google', 'chatgpt', 'gemini', 'claude']
-const opts = { engines: ENGINES, own: 'dermasuri.com', ownName: 'Dermasuri', getAnswer }
+const opts = { engines: ENGINES, own: 'northfield.example', ownName: 'Northfield', getAnswer }
 
 test('rankGrid: each engine\'s brands in the stored answer\'s order, position = index + 1', () => {
   for (const row of missedPrompts) {

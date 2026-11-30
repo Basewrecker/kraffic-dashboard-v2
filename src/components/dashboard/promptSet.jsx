@@ -15,7 +15,7 @@ export function showPromptSet(table, ids, label) {
 }
 
 // Tracked prompt ids ("v12" / "m3") → narrow both the Visible and Missed tables, then go to Visible.
-// Dermasuri's tables use numeric ids; competitor tables use tracked ids (pass own=false).
+// Northfield's tables use numeric ids; competitor tables use tracked ids (pass own=false).
 export function showPromptSets(trackedIds, label, own = true) {
   const toId = (k) => (own ? Number(k.slice(1)) : k)
   window.dispatchEvent(new CustomEvent(EVENT, { detail: { table: 'visible-prompts', ids: new Set(trackedIds.filter((k) => k[0] === 'v').map(toId)), label } }))

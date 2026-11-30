@@ -20,8 +20,8 @@ const prevSync = recentSyncs.length > 1 ? String(recentSyncs[recentSyncs.length 
 // Default order: Missing first, then New wins, then the longest streak.
 const urgency = (r) => (r.you === 'missing' ? 1000 : 0) + (r.isNew ? 100 : 0) + (r.streak ?? 0)
 
-// "Prompt mix": who shows up for each prompt — the competitors' wins plus Dermasuri's own appearances, in one table.
-// Dermasuri rows = prompts where Dermasuri appears, with its own cited page (or "Mentioned, not linked");
+// "Prompt mix": who shows up for each prompt — the competitors' wins plus Northfield's own appearances, in one table.
+// Northfield rows = prompts where Northfield appears, with its own cited page (or "Mentioned, not linked");
 // "New" / ▲ = first appeared on the latest sync, the same rule as a competitor's new win.
 const OWN = account.domain
 const lastSync = recentSyncs.at(-1)
@@ -72,7 +72,7 @@ const today = () => new Date().toISOString().slice(0, 10)
 // Dev preview of the loading state: add ?loading to the URL.
 const loading = import.meta.env.DEV && new URLSearchParams(window.location.search).has('loading')
 
-// the "Dermasuri" column: on competitor rows, whether Dermasuri is there too; on Dermasuri rows, nothing to repeat
+// the "Northfield" column: on competitor rows, whether Northfield is there too; on Northfield rows, nothing to repeat
 function YouPill({ you }) {
   if (you === 'visible') return <span className="whitespace-nowrap text-[13px] text-stone-600">Visible</span>
   if (you === 'new') return <span className="whitespace-nowrap text-[13px] font-medium text-ink">New</span>
@@ -234,7 +234,7 @@ export default function CompetitorPrompts() {
         <button className={tabClass(!tab)} aria-pressed={!tab} onClick={() => selectTab(null)}>
           All <span className={countClass(!tab)}>{allRows.length}</span>
         </button>
-        {/* Dermasuri right after All: ink dot, its count, its ▲ */}
+        {/* Northfield right after All: ink dot, its count, its ▲ */}
         <button className={tabClass(tab === OWN)} aria-pressed={tab === OWN} onClick={() => selectTab(OWN)}>
           <span className={`h-2 w-2 shrink-0 rounded-full ${tab === OWN ? 'bg-on-ink' : 'bg-ink'}`} aria-hidden />
           <span className="font-semibold">{account.name}</span>
@@ -260,7 +260,7 @@ export default function CompetitorPrompts() {
   )
 
   const openRow = competitorPrompts.find((r) => r.id === openId)
-  // Dermasuri rows open the answer itself; ↑/↓ in the drawer walk the visible Dermasuri rows
+  // Northfield rows open the answer itself; ↑/↓ in the drawer walk the visible Northfield rows
   const openOwn = (r, opener) => openAnswer({ key: r.answerKey, list: rows.filter((x) => x.own).map((x) => x.answerKey), opener })
 
   return (

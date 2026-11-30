@@ -108,14 +108,14 @@ const factsFull = [
   fact('f1', 'Vitamin C serum price', '$38 for 30 ml', 'wrong', [
     said('chatgpt', about(/vitamin c/i, 1)[0], `The ${account.name} 15% Vitamin C Serum costs around $52 for 30 ml, which puts it at the premium end.`, 'around $52 for 30 ml'),
     said('gemini', about(/vitamin c/i, 2)[1], `Expect to pay about $52 for ${account.name}’s vitamin C serum.`, 'about $52'),
-  ], { domain: 'beautyprices.co', url: 'https://beautyprices.co/dermasuri-vitamin-c' }, [
+  ], { domain: 'beautyprices.co', url: 'https://beautyprices.co/northfield-vitamin-c' }, [
     'Check the price on the product page is in the first screen and in the Product schema (offers.price).',
     'Ask beautyprices.co to update the listing; it still shows the 2025 price.',
     'Add “$38” to Website Facts so the next scan checks it.',
   ]),
   fact('f2', 'Founded', '2018', 'wrong', [
     said('aio', about(/serum/i, 1)[0], `${account.name}, founded in 2015, is a dermatologist-led skincare brand.`, 'founded in 2015'),
-  ], { domain: 'crunchbase.com', url: 'https://www.crunchbase.com/organization/dermasuri' }, [
+  ], { domain: 'crunchbase.com', url: 'https://www.crunchbase.com/organization/northfield' }, [
     'Add the founding year to the About page and to Organization schema (foundingDate).',
     'Correct the Crunchbase profile, which lists 2015.',
   ]),
@@ -137,8 +137,8 @@ const factFull = {
   byEngine: [{ engine: 'aio', correct: 21, checked: 22 }, { engine: 'aimode', correct: 13, checked: 15 }, { engine: 'chatgpt', correct: 12, checked: 15 }, { engine: 'gemini', correct: 8, checked: 9 }, { engine: 'claude', correct: 0, checked: 0 }],
   // GAP: no source-domain attribution for wrong answers exists in production
   sources: [
-    { domain: 'beautyprices.co', facts: 1, answers: 2, url: 'https://beautyprices.co/dermasuri-vitamin-c' },
-    { domain: 'crunchbase.com', facts: 1, answers: 1, url: 'https://www.crunchbase.com/organization/dermasuri' },
+    { domain: 'beautyprices.co', facts: 1, answers: 2, url: 'https://beautyprices.co/northfield-vitamin-c' },
+    { domain: 'crunchbase.com', facts: 1, answers: 1, url: 'https://www.crunchbase.com/organization/northfield' },
     { domain: 'crueltyfreekitty.com', facts: 1, answers: 1, url: 'https://www.crueltyfreekitty.com/brands/' },
   ],
 }

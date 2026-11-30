@@ -21,7 +21,7 @@ export const CONTENT_HIDDEN = { ...MOCK_HIDDEN, statusCard: false, googleSearche
 // A site's display name (the app's one rule for the Content pages): a tracked brand's name, the brand on screen by its
 // name, any other site by its tidied domain; never the raw domain
 export const siteName = (host) => CO_BRANDS[host]?.name ?? (competitorName(host) !== host ? competitorName(host) : brandName(host))
-// the brand's own name as sentences say it ("ChatGPT names Dermasuri"), never a domain
+// the brand's own name as sentences say it ("ChatGPT names Northfield"), never a domain
 export function ownBrandShown() {
   const names = [CO_BRAND.name, account?.name].map((n) => String(n || '').trim())
   return names.find((n) => n && !looksLikeDomain(n)) || 'Your brand'

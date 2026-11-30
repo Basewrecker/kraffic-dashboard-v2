@@ -4,7 +4,7 @@
 //   folderWeeks(domain, engine)             → 10 weeks, newest first: { week, date, label, month, groups | null }
 // How many citations each engine has each week comes from data/citationHistory.js (the Citations and Mentions card
 // and its drawer), so the numbers agree everywhere; this file only says WHICH URLs those citations link. The brand's
-// own sample (Dermasuri) is shaped like a real site's citations: ten folders (/blog/ biggest), the homepage, a PDF,
+// own sample (Northfield) is shaped like a real site's citations: ten folders (/blog/ biggest), the homepage, a PDF,
 // and the same page cited with ?submission_source=…, ?utm_source=chatgpt.com, #anchors and a trailing slash (they merge
 // into one page). Another brand: its cited pages from the prompts table (brandViews engineDetail).
 import { citationWeeks } from './citationHistory.js'
@@ -24,7 +24,7 @@ const hash = (s) => {
 }
 const rnd = (s) => hash(s) / 4294967296
 
-// Dermasuri's cited pages: [path, weight]. Weights are relative; /blog/ carries about half the citations.
+// Northfield's cited pages: [path, weight]. Weights are relative; /blog/ carries about half the citations.
 const OWN_PAGES = [
   ['/blog/retinol-for-beginners', 9], ['/blog/sunscreen-without-white-cast', 8], ['/blog/niacinamide-and-vitamin-c', 7],
   ['/blog/ceramides-explained', 5], ['/blog/how-to-layer-serums', 5], ['/blog/azelaic-acid-for-rosacea', 4],
@@ -36,7 +36,7 @@ const OWN_PAGES = [
   ['/guides/morning-routine-order', 3], ['/guides/skin-type-quiz', 2], ['/guides/patch-testing', 1],
   ['/', 4],
   ['/ingredients/niacinamide', 2], ['/ingredients/azelaic-acid', 1], ['/ingredients/ceramides', 1],
-  ['/files/dermasuri-clinical-study-2026.pdf', 2], ['/files/ingredient-glossary.pdf', 1],
+  ['/files/northfield-clinical-study-2026.pdf', 2], ['/files/ingredient-glossary.pdf', 1],
   ['/reviews/vitamin-c-serum', 1], ['/faq', 1], ['/about/dermatologists', 1], ['/press/allure-best-of-beauty', 1],
 ]
 // how the scan stored a cited URL (the same page, written differently): the merge the card must do
@@ -54,7 +54,7 @@ function rawUrl(path, engine, seed, domain) {
 // the prompts a page can be cited for: visible prompts (the brand shows up in the answer), picked by the slot
 const VISIBLE = trackedPrompts.filter((p) => p.status === 'visible')
 
-// a page list to draw from: Dermasuri's sample, or another brand's cited pages (prompts table) by how often they're cited
+// a page list to draw from: Northfield's sample, or another brand's cited pages (prompts table) by how often they're cited
 function pagesFor(domain) {
   if (domain === OWN.domain) return OWN_PAGES
   const pages = engineDetail(domain, 'all').pages

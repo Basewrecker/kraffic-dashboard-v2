@@ -1,9 +1,9 @@
-// Prompt research for /prompts: suggested prompts for dermasuri.com, found from the site's own pages
+// Prompt research for /prompts: suggested prompts for northfield.example, found from the site's own pages
 // and from competitors. Deterministic per "round" so re-running gives a fresh but stable set.
 import { guessCategory, trackedPrompts } from './mock.js'
 
 export const researchMeta = {
-  domain: 'dermasuri.com',
+  domain: 'northfield.example',
   pagesFound: 178,
   pagesAnalyzed: 12,
   competitors: ['CeraVe', 'The Ordinary', 'Paula’s Choice'],

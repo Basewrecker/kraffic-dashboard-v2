@@ -23,7 +23,7 @@ const iconId = (p) => (p === 'google' ? 'aio' : p)
 // Dev preview of the loading state: add ?loading to the URL.
 const loading = import.meta.env.DEV && new URLSearchParams(window.location.search).has('loading')
 
-// tracked brands that aren't in this prompt's answer either (Dermasuri first: it's missing by definition here)
+// tracked brands that aren't in this prompt's answer either (Northfield first: it's missing by definition here)
 export function alsoMissing(key, winners, focalDomain = OWN.domain) {
   const a = appearances[key] ?? {}
   const others = TRACKED_BRANDS.filter((b) => b.domain !== focalDomain && !winners.includes(b.domain) && !a[b.domain]?.visible).map((b) => b.domain)

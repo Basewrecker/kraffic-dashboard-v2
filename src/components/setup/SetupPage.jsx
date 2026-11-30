@@ -405,7 +405,7 @@ function NamesCard({ brand, update, toast }) {
               </span>
               )
             })}
-            {editable && <ChipAdder label="Add" placeholder="e.g. Derma Suri" shape={shape} add={(v) => problem(v) ?? add(v) ?? null} />}
+            {editable && <ChipAdder label="Add" placeholder="e.g. North Field" shape={shape} add={(v) => problem(v) ?? add(v) ?? null} />}
           </div>
           <SaveFailed failed={failed} />
         </>

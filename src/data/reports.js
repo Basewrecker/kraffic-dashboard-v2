@@ -1,4 +1,4 @@
-// Reports: fake but consistent data for two brands (Finance of America, Dermasuri), the saved and scheduled reports,
+// Reports: fake but consistent data for two brands (Finance of America, Northfield), the saved and scheduled reports,
 // and the rules that turn a question + options into a report. Plain JS (unit-tested in reports.test.js).
 // Every report has the same rhythm: header (meta, verdict, headline) · scoreline (4 metrics with sparklines) · a hero
 // visual for its kind · numbered sections (one takeaway + one visual each) · 3 action cards · sources.
@@ -156,7 +156,7 @@ const FOA = {
 }
 
 const DS = {
-  id: 'dermasuri', name: 'Dermasuri', domain: 'dermasuri.com', prompts: 152, lead: 'body exfoliation',
+  id: 'northfield', name: 'Northfield', domain: 'northfield.example', prompts: 152, lead: 'body exfoliation',
   ran: ['aio', 'chatgpt'],
   missing: { aimode: 'AI Mode only runs with a full sync; none ran in this period.', gemini: 'Gemini only runs with a full sync; none ran in this period.', claude: 'Claude only runs with a full sync; none ran in this period.' },
   notConnected: [],
@@ -165,7 +165,7 @@ const DS = {
     named: [92, 94, 93, 97, 99, 101, 104, 111],
     cited: [19, 20, 21, 22, 24, 26, 27, 30],
   },
-  share: { dermasuri: [63, 64, 65, 66, 68, 67, 70, 73], cerave: [23, 22, 22, 21, 20, 20, 19, 18], theordinary: [7, 7, 6, 6, 5, 6, 4, 4], paulaschoice: [6, 6, 5, 5, 4, 4, 4, 3] },
+  share: { northfield: [63, 64, 65, 66, 68, 67, 70, 73], cerave: [23, 22, 22, 21, 20, 20, 19, 18], theordinary: [7, 7, 6, 6, 5, 6, 4, 4], paulaschoice: [6, 6, 5, 5, 4, 4, 4, 3] },
   rivals: [{ key: 'cerave', domain: 'cerave.com' }, { key: 'theordinary', domain: 'theordinary.com' }, { key: 'paulaschoice', domain: 'paulaschoice.com' }],
   flow: { week: { held: 102, won: 9, lost: 2, missing: 39 }, '30d': { held: 93, won: 18, lost: 4, missing: 37 }, quarter: { held: 88, won: 23, lost: 4, missing: 37 } },
   wonSeries: [null, 4, 2, 6, 4, 5, 6, 9], lostSeries: [null, 2, 3, 2, 2, 3, 3, 2],
@@ -185,19 +185,19 @@ const DS = {
     ],
   },
   topicLead: [
-    { theme: 'Keratosis pilaris', d: 34, prompts: 31, answers: 58, trend: [26, 27, 28, 29, 30, 31, 32, 34], shares: { dermasuri: 64, cerave: 30, theordinary: 4, paulaschoice: 2 }, byEngine: { aio: 38, chatgpt: 29 } },
-    { theme: 'Exfoliation tools', d: 28, prompts: 27, answers: 50, trend: [22, 23, 24, 24, 25, 26, 27, 28], shares: { dermasuri: 60, cerave: 32, theordinary: 5, paulaschoice: 3 }, byEngine: { aio: 31, chatgpt: 24 } },
-    { theme: 'Strawberry legs', d: 19, prompts: 22, answers: 40, trend: [14, 15, 15, 16, 17, 18, 18, 19], shares: { dermasuri: 52, cerave: 33, theordinary: 9, paulaschoice: 6 }, byEngine: { aio: 22, chatgpt: 15 } },
-    { theme: 'Ingrown hairs', d: 8, prompts: 14, answers: 24, trend: [9, 9, 8, 8, 9, 8, 8, 8], shares: { dermasuri: 40, cerave: 32, theordinary: 20, paulaschoice: 8 }, byEngine: { aio: 11, chatgpt: 4 } },
-    { theme: 'Body wash', d: -6, who: 'CeraVe', prompts: 18, answers: 32, trend: [-2, -3, -3, -4, -4, -5, -5, -6], shares: { dermasuri: 30, cerave: 36, theordinary: 22, paulaschoice: 12 }, byEngine: { aio: -4, chatgpt: -9 } },
-    { theme: 'Sensitive skin', d: -15, who: 'Paula’s Choice', prompts: 20, answers: 36, trend: [-10, -11, -11, -12, -13, -13, -14, -15], shares: { dermasuri: 22, cerave: 25, theordinary: 16, paulaschoice: 37 }, byEngine: { aio: -12, chatgpt: -19 } },
+    { theme: 'Keratosis pilaris', d: 34, prompts: 31, answers: 58, trend: [26, 27, 28, 29, 30, 31, 32, 34], shares: { northfield: 64, cerave: 30, theordinary: 4, paulaschoice: 2 }, byEngine: { aio: 38, chatgpt: 29 } },
+    { theme: 'Exfoliation tools', d: 28, prompts: 27, answers: 50, trend: [22, 23, 24, 24, 25, 26, 27, 28], shares: { northfield: 60, cerave: 32, theordinary: 5, paulaschoice: 3 }, byEngine: { aio: 31, chatgpt: 24 } },
+    { theme: 'Strawberry legs', d: 19, prompts: 22, answers: 40, trend: [14, 15, 15, 16, 17, 18, 18, 19], shares: { northfield: 52, cerave: 33, theordinary: 9, paulaschoice: 6 }, byEngine: { aio: 22, chatgpt: 15 } },
+    { theme: 'Ingrown hairs', d: 8, prompts: 14, answers: 24, trend: [9, 9, 8, 8, 9, 8, 8, 8], shares: { northfield: 40, cerave: 32, theordinary: 20, paulaschoice: 8 }, byEngine: { aio: 11, chatgpt: 4 } },
+    { theme: 'Body wash', d: -6, who: 'CeraVe', prompts: 18, answers: 32, trend: [-2, -3, -3, -4, -4, -5, -5, -6], shares: { northfield: 30, cerave: 36, theordinary: 22, paulaschoice: 12 }, byEngine: { aio: -4, chatgpt: -9 } },
+    { theme: 'Sensitive skin', d: -15, who: 'Paula’s Choice', prompts: 20, answers: 36, trend: [-10, -11, -11, -12, -13, -13, -14, -15], shares: { northfield: 22, cerave: 25, theordinary: 16, paulaschoice: 37 }, byEngine: { aio: -12, chatgpt: -19 } },
   ],
   engines: {
     aio: { now: 73, named: 111, series: [64, 65, 66, 67, 68, 69, 70, 73], week: [6, 0], '30d': [11, 1] },
     chatgpt: { now: 58, named: 88, series: [50, 51, 52, 53, 54, 55, 60, 58], week: [3, 2], '30d': [7, 3] },
   },
   cited: [
-    { path: '/products/dermasuri-deep-exfoliating-mitt', n: 21, type: 'Product page' }, { path: '/pages/how-to-use', n: 13, type: 'Guide' },
+    { path: '/products/northfield-deep-exfoliating-mitt', n: 21, type: 'Product page' }, { path: '/pages/how-to-use', n: 13, type: 'Guide' },
     { path: '/blogs/skin/keratosis-pilaris-routine', n: 9, type: 'Blog post' }, { path: '/products/exfoliating-back-scrubber', n: 6, isNew: true, type: 'Product page' },
   ],
   h2h: {
@@ -247,14 +247,14 @@ const DS = {
 
 // brands without enough data: total syncs (a report compares at least 2)
 const THIN = {
-  'dermasuri-men': { name: 'Dermasuri Men', domain: 'dermasurimen.com', syncs: 0 },
+  'northfield-men': { name: 'Northfield Men', domain: 'northfieldmen.example', syncs: 0 },
   brightside: { name: 'Brightside Botanics', domain: 'brightsidebotanics.com', syncs: 0 },
   'northwind-derm': { name: 'Northwind Derm', domain: 'northwindderm.com', syncs: 1, nextSync: 'Nov 2' },
 }
-const DATA = { foa: FOA, dermasuri: DS, lumen: { ...DS, id: 'lumen', name: 'Lumen Skin', domain: 'lumenskin.com' } }
+const DATA = { foa: FOA, northfield: DS, lumen: { ...DS, id: 'lumen', name: 'Lumen Skin', domain: 'lumenskin.com' } }
 export const REPORT_BRANDS = [
   { id: 'foa', name: FOA.name, domain: FOA.domain },
-  { id: 'dermasuri', name: DS.name, domain: DS.domain },
+  { id: 'northfield', name: DS.name, domain: DS.domain },
   { id: 'lumen', name: 'Lumen Skin', domain: 'lumenskin.com' },
   ...Object.entries(THIN).map(([id, b]) => ({ id, name: b.name, domain: b.domain })),
 ]
@@ -1004,18 +1004,18 @@ export const savedReports = [
   { id: 'r-foa-ceo', brand: 'foa', prompt: 'CEO summary: are we winning in AI search?', opts: { brand: 'foa', kind: 'ceo', period: '30d', audience: 'ceo', length: 'detailed' }, created: 'Oct 22', scheduled: true, saved: true },
   { id: 'r-foa-longbridge', brand: 'foa', prompt: 'Where is Longbridge beating us?', opts: { brand: 'foa', kind: 'rival', period: '30d', audience: 'team', length: 'detailed', compare: ['longbridge'] }, created: 'Oct 20', saved: false },
   { id: 'r-foa-content', brand: 'foa', prompt: 'Which prompts should we write content for next?', opts: { brand: 'foa', kind: 'content', period: '30d', audience: 'team', length: 'detailed' }, created: 'Oct 9', saved: false },
-  { id: 'r-ds-week', brand: 'dermasuri', prompt: '', title: 'Weekly summary', opts: { brand: 'dermasuri', kind: 'weekly', period: 'week', audience: 'team', length: 'detailed' }, created: 'Oct 26', scheduled: true, saved: true },
-  { id: 'r-ds-client', brand: 'dermasuri', prompt: 'Client update: October', opts: { brand: 'dermasuri', kind: 'weekly', period: '30d', audience: 'client', length: 'detailed' }, created: 'Oct 15', scheduled: true, saved: false },
-  { id: 'r-ds-cerave', brand: 'dermasuri', prompt: 'Where is CeraVe beating us?', opts: { brand: 'dermasuri', kind: 'rival', period: '30d', audience: 'team', length: 'detailed', compare: ['cerave'] }, created: 'Oct 12', saved: false },
+  { id: 'r-ds-week', brand: 'northfield', prompt: '', title: 'Weekly summary', opts: { brand: 'northfield', kind: 'weekly', period: 'week', audience: 'team', length: 'detailed' }, created: 'Oct 26', scheduled: true, saved: true },
+  { id: 'r-ds-client', brand: 'northfield', prompt: 'Client update: October', opts: { brand: 'northfield', kind: 'weekly', period: '30d', audience: 'client', length: 'detailed' }, created: 'Oct 15', scheduled: true, saved: false },
+  { id: 'r-ds-cerave', brand: 'northfield', prompt: 'Where is CeraVe beating us?', opts: { brand: 'northfield', kind: 'rival', period: '30d', audience: 'team', length: 'detailed', compare: ['cerave'] }, created: 'Oct 12', saved: false },
 ].map((r) => ({ ...r, opts: { ...DEFAULT_OPTS, compare: [], engines: [], ...r.opts }, title: r.title || titleFor(r.prompt, r.opts) }))
 export const reportById = (id) => savedReports.find((r) => r.id === id) ?? null
 
 export const schedules = [
   { id: 's-foa-week', reportId: 'r-foa-week', title: 'Weekly summary', brand: 'foa', cadence: 'Mondays 9am', runs: 'Every Monday, 9:00', recipients: ['Dana Wells', 'Priya Shah'], next: 'Nov 2', nextAt: 'Mon · Nov 2 · 9:00', when: 'next Monday 9am', delivery: 'Email · PDF', last: { date: 'Oct 26', status: 'delivered' }, on: true },
   { id: 's-foa-ceo', reportId: 'r-foa-ceo', title: 'CEO summary', brand: 'foa', cadence: '1st of the month 8am', runs: 'Monthly on the 1st, 8:00', recipients: ['Graham Fox'], next: 'Nov 1', nextAt: 'Sun · Nov 1 · 8:00', when: 'Sunday, Nov 1, 8am', delivery: 'Email · PDF', last: { date: 'Oct 1', status: 'delivered' }, on: true },
-  { id: 's-ds-week', reportId: 'r-ds-week', title: 'Weekly summary', brand: 'dermasuri', cadence: 'Mondays 9am', runs: 'Every Monday, 9:00', recipients: ['Mia Chen'], next: 'Nov 2', nextAt: 'Mon · Nov 2 · 9:00', when: 'next Monday 9am', delivery: 'Email · PDF', last: { date: 'Oct 26', status: 'delivered' }, on: true },
-  { id: 's-ds-client', reportId: 'r-ds-client', title: 'Client update', brand: 'dermasuri', cadence: 'Every other Friday 10am', runs: 'Every other Friday, 10:00', recipients: ['Mia Chen', 'Leo Park', 'Ana Ruiz'], next: 'Nov 6', nextAt: 'Fri · Nov 6 · 10:00', when: 'Friday, Nov 6, 10am', delivery: 'Link', last: { date: 'Oct 23', status: 'failed' }, on: true },
-  { id: 's-ds-gap', reportId: 'r-ds-cerave', title: 'Competitor gap', brand: 'dermasuri', cadence: 'After each sync', runs: 'After each sync', recipients: ['Mia Chen', 'Leo Park'], next: 'Nov 2', nextAt: 'Mon · Nov 2 · after the sync', when: 'after the Nov 2 sync', delivery: 'Email · PDF', last: { date: 'Oct 26', status: 'delivered' }, on: false },
+  { id: 's-ds-week', reportId: 'r-ds-week', title: 'Weekly summary', brand: 'northfield', cadence: 'Mondays 9am', runs: 'Every Monday, 9:00', recipients: ['Mia Chen'], next: 'Nov 2', nextAt: 'Mon · Nov 2 · 9:00', when: 'next Monday 9am', delivery: 'Email · PDF', last: { date: 'Oct 26', status: 'delivered' }, on: true },
+  { id: 's-ds-client', reportId: 'r-ds-client', title: 'Client update', brand: 'northfield', cadence: 'Every other Friday 10am', runs: 'Every other Friday, 10:00', recipients: ['Mia Chen', 'Leo Park', 'Ana Ruiz'], next: 'Nov 6', nextAt: 'Fri · Nov 6 · 10:00', when: 'Friday, Nov 6, 10am', delivery: 'Link', last: { date: 'Oct 23', status: 'failed' }, on: true },
+  { id: 's-ds-gap', reportId: 'r-ds-cerave', title: 'Competitor gap', brand: 'northfield', cadence: 'After each sync', runs: 'After each sync', recipients: ['Mia Chen', 'Leo Park'], next: 'Nov 2', nextAt: 'Mon · Nov 2 · after the sync', when: 'after the Nov 2 sync', delivery: 'Email · PDF', last: { date: 'Oct 26', status: 'delivered' }, on: false },
 ]
 
 // generating: the steps the page ticks off (counts from the data)

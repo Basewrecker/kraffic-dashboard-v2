@@ -7,12 +7,12 @@ const inside = (pts, w, h) => pts.every((p) => p.x >= 0 && p.x <= w && p.y >= 0 
 
 test('the field has one dot per tracked prompt, named ones first', () => {
   assert.deepEqual(dotCounts('foa'), { total: 113, named: 71 })
-  assert.deepEqual(dotCounts('dermasuri'), { total: 152, named: 111 })
+  assert.deepEqual(dotCounts('northfield'), { total: 152, named: 111 })
   assert.deepEqual(dotCounts('brightside'), { total: 0, named: 0 })
 })
 
 test('every hero shape places exactly one dot per prompt, inside its box', () => {
-  for (const brand of ['foa', 'dermasuri']) {
+  for (const brand of ['foa', 'northfield']) {
     for (const kind of SHAPE_KINDS) {
       for (const [w, h] of [[1100, 300], [358, 220]]) {
         const pts = shapeFor(kind, brand, w, h)

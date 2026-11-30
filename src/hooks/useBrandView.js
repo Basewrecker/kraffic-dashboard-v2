@@ -3,7 +3,7 @@ import { ENGINES, OWN, TRACKED_BRANDS, getBrandView } from '../data/brandViews'
 import { withSyncChanges } from '../utils/syncChange'
 import { isScore } from '../utils/score'
 
-// "Viewing as": which brand the dashboard is seen from (?view=<key>, absent = Dermasuri), and the
+// "Viewing as": which brand the dashboard is seen from (?view=<key>, absent = Northfield), and the
 // engine filter every card follows (?engine=gemini, absent = all engines). replaceState, so switching
 // doesn't flood the back button.
 const DashboardViewContext = createContext(null)

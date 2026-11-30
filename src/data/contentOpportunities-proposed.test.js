@@ -39,7 +39,7 @@ test('query rows have the gsc_keywords shape, are unique, and add up to their pa
     for (const k of rows) {
       assert.deepEqual(Object.keys(k), ['keyword', 'clicks', 'impressions', 'ctr', 'position', 'url'])
       assert.ok(k.impressions > 0 && k.clicks >= 0 && k.clicks <= k.impressions && k.position >= 1)
-      assert.match(k.url, /^https:\/\/dermasuri\.com\//)
+      assert.match(k.url, /^https:\/\/northfield\.example\//)
     }
     for (const c of candidatesFor(row)) {
       assert.equal(c.impressions, [...c.queries, ...c.others].reduce((a, k) => a + k.impressions, 0))
@@ -171,11 +171,11 @@ import { draftFor, setDraftState } from './contentOpportunities-proposed.js'
 test('setDraftState: a copied or published draft is what the list and a reopened prompt read back', () => {
   const row = missedPrompts[30]
   assert.equal(draftFor(30, row), null)
-  setDraftState(30, { stage: 'waiting', action: 'update', target_url: 'https://dermasuri.com/blog/x' })
+  setDraftState(30, { stage: 'waiting', action: 'update', target_url: 'https://northfield.example/blog/x' })
   assert.equal(draftFor(30, row).stage, 'waiting')
   setDraftState(30, { stage: 'monitoring', week: 0 })
   assert.equal(draftFor(30, row).stage, 'monitoring')
-  assert.equal(draftFor(30, row).target_url, 'https://dermasuri.com/blog/x')
+  assert.equal(draftFor(30, row).target_url, 'https://northfield.example/blog/x')
 })
 
 import { FACTS, FLAGS, QUESTIONS, UPLOADS, factsFound } from './contentOpportunities-proposed.js'

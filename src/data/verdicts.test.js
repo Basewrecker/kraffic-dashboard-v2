@@ -38,7 +38,7 @@ test('no verdict producer writes an old word', () => {
   }
   const seen = new Set()
   const look = (v, at) => { if (v == null) return; const w = typeof v === 'string' ? v : v.word; seen.add(w); assert.doesNotMatch(w, OLD, at) }
-  for (const brand of ['foa', 'dermasuri']) {
+  for (const brand of ['foa', 'northfield']) {
     for (const kind of ['weekly', 'ceo', 'rival', 'content', 'custom']) for (const period of ['week', '30d', 'quarter']) {
       const r = buildReport({ brand, kind, period })
       if (r.ok) look(r.verdict, `${brand} ${kind} ${period}`)

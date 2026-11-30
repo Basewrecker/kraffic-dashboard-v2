@@ -185,13 +185,13 @@ test('sort: negative first by default, then by title; descending flips it', () =
 })
 
 test('insight line', () => {
-  assert.equal(sentimentInsight({ positive: 0, neutral: 21, negative: 0 }, 'Dermasuri'), '0 positive, 21 neutral, 0 mixed, 0 negative, out of 21 scored pages about Dermasuri.')
-  assert.equal(sentimentInsight({ positive: 1, neutral: 2, negative: 5 }, 'Dermasuri'), '1 positive, 2 neutral, 0 mixed, 5 negative, out of 8 scored pages about Dermasuri.')
-  assert.equal(sentimentInsight({ positive: 5, neutral: 14, negative: 2 }, 'Dermasuri'), '5 positive, 14 neutral, 0 mixed, 2 negative, out of 21 scored pages about Dermasuri.')
-  assert.equal(sentimentInsight({ positive: 6, neutral: 2, negative: 1 }, 'Dermasuri'), '6 positive, 2 neutral, 0 mixed, 1 negative, out of 9 scored pages about Dermasuri.')
+  assert.equal(sentimentInsight({ positive: 0, neutral: 21, negative: 0 }, 'Northfield'), '0 positive, 21 neutral, 0 mixed, 0 negative, out of 21 scored pages about Northfield.')
+  assert.equal(sentimentInsight({ positive: 1, neutral: 2, negative: 5 }, 'Northfield'), '1 positive, 2 neutral, 0 mixed, 5 negative, out of 8 scored pages about Northfield.')
+  assert.equal(sentimentInsight({ positive: 5, neutral: 14, negative: 2 }, 'Northfield'), '5 positive, 14 neutral, 0 mixed, 2 negative, out of 21 scored pages about Northfield.')
+  assert.equal(sentimentInsight({ positive: 6, neutral: 2, negative: 1 }, 'Northfield'), '6 positive, 2 neutral, 0 mixed, 1 negative, out of 9 scored pages about Northfield.')
   // no informal phrasing left
   for (const c of [{ positive: 0, neutral: 21, negative: 0 }, { positive: 1, neutral: 2, negative: 5 }, { positive: 6, neutral: 2, negative: 1 }]) assert.doesNotMatch(sentimentInsight(c, 'X'), /speak|badly|well of/)
-  assert.equal(sentimentInsight({ positive: 0, neutral: 0, negative: 0 }, 'Dermasuri'), null)
+  assert.equal(sentimentInsight({ positive: 0, neutral: 0, negative: 0 }, 'Northfield'), null)
 })
 
 // ---- the mock data: the app adapter's shape, and every state the page draws ----------------------------------------

@@ -1,7 +1,7 @@
 // Brand views: the dashboard seen from any tracked brand's point of view ("Viewing as").
 // Source of truth = a prompt-level appearances table over the 152 tracked prompts:
 //   appearances[promptId][domain] = { visible, cited, platforms, citedPlatforms, citedPage }
-// Dermasuri's rows reproduce the existing dashboard (111 visible / 41 missed, 30 cited, AI Overview 111 /
+// Northfield's rows reproduce the existing dashboard (111 visible / 41 missed, 30 cited, AI Overview 111 /
 // Gemini 90 / ChatGPT 54). Competitors are generated to their tracked share (CeraVe ≈18%, The Ordinary ≈4%,
 // Paula’s Choice ≈3%), preferring prompts the mock already says they win.
 import {
@@ -12,7 +12,7 @@ import { brandListName } from '../utils/brand.js'
 import { pointsBetween } from '../utils/syncChange.js'
 
 export const TRACKED_BRANDS = [
-  { domain: account.domain, key: 'dermasuri', name: account.name, you: true },
+  { domain: account.domain, key: 'northfield', name: account.name, you: true },
   { domain: 'cerave.com', key: 'cerave', name: 'CeraVe' },
   { domain: 'theordinary.com', key: 'ordinary', name: 'The Ordinary' },
   { domain: 'paulaschoice.com', key: 'paulas', name: 'Paula’s Choice' },
@@ -44,7 +44,7 @@ export const appearances = (() => {
   const r = rng(2026)
   const table = Object.fromEntries(trackedPrompts.map((p) => [p.id, {}]))
 
-  // Dermasuri: exactly the dashboard's numbers
+  // Northfield: exactly the dashboard's numbers
   const vis = trackedPrompts.filter((p) => p.status === 'visible')
   const citedIds = shuffle(vis.map((p) => p.id), r).slice(0, kpis.citedSources) // 30 cited prompts
   const withChat = citedIds.filter((id) => visibleById[id].platforms.includes('chatgpt'))
@@ -62,7 +62,7 @@ export const appearances = (() => {
     }
   })
 
-  // competitors: missed prompts they already win first (≈45% of their target), the rest where Dermasuri also shows up
+  // competitors: missed prompts they already win first (≈45% of their target), the rest where Northfield also shows up
   for (const [domain, target] of Object.entries(TARGET)) {
     const wins = shuffle(missedPrompts.filter((m) => m.competitors.includes(domain)).map((m) => `m${m.id}`), r)
     const fromMissed = wins.slice(0, Math.round(target * 0.45))
@@ -177,7 +177,7 @@ function buildBrandView(domain) {
     .map((p) => ({ id: p.id, prompt: p.prompt, topic: p.category, winners: winnersOf(p), focalVisible: appearances[p.id][focal.domain].visible }))
     .filter((x) => x.winners.length)
 
-  // sync history: Dermasuri keeps its real rows; competitors are rebuilt from their weekly share
+  // sync history: Northfield keeps its real rows; competitors are rebuilt from their weekly share
   const syncView = own ? syncHistory : (() => {
     const pts = weekly.slice(-11) // 10 rows + the one before the oldest (for its delta)
     const visSet = visibleRows.map((p) => ({ id: p.id, prompt: p.prompt }))
@@ -223,7 +223,7 @@ function buildBrandView(domain) {
     return top
   })()
 
-  // "you lead on N of 152 prompts": Dermasuri visible where the focal brand isn't
+  // "you lead on N of 152 prompts": Northfield visible where the focal brand isn't
   const youLead = own ? null : trackedPrompts.filter((p) => appearances[p.id][OWN.domain].visible && !appearances[p.id][focal.domain].visible).length
 
   return {
@@ -329,7 +329,7 @@ function applyEngine(base, engine) {
     : base.visiblePrompts.filter((r) => onEngine.has(r.id))
   const winnersOn = (p) => base.rivals.filter((b) => appearances[p.id][b.domain].platforms.includes(pid)).map((b) => b.domain)
   const missedList = base.own
-    ? base.missedPrompts // Dermasuri's working table filters itself (PlatformFilter)
+    ? base.missedPrompts // Northfield's working table filters itself (PlatformFilter)
     : trackedPrompts.filter((p) => !onEngine.has(p.id)).map((p) => ({ id: p.id, prompt: p.prompt, topic: p.category, platforms: [pid], winners: winnersOn(p) }))
   const citedOn = trackedPrompts.filter((p) => appearances[p.id][d].citedPlatforms.includes(pid))
 
@@ -387,7 +387,7 @@ function applyEngine(base, engine) {
 }
 
 // Prompt ids (in the view's table id space) where the focal brand's appearance matches pred(a, prompt).
-// Dermasuri's tables use the original numeric ids (tracked "v12" → 12); competitor tables use tracked ids.
+// Northfield's tables use the original numeric ids (tracked "v12" → 12); competitor tables use tracked ids.
 export function focalPromptIds(view, pred) {
   const d = view.focal.domain
   return trackedPrompts.filter((p) => pred(appearances[p.id][d], p)).map((p) => (view.own ? Number(p.id.slice(1)) : p.id))

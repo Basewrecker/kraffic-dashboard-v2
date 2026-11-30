@@ -14,7 +14,7 @@ const ISO = { 'Sep 7': '2026-09-07', 'Sep 14': '2026-09-14', 'Sep 21': '2026-09-
 export const LIVE_FACTS_FIELDS = ['brandId', 'name', 'domain', 'prompts', 'scans', 'score', 'visible', 'missed', 'youShare', 'compared', 'since', 'gained', 'lost', 'ran', 'engines', 'competitors', 'missedRows', 'cited', 'points']
 
 // two more data situations on the same datasets: Brightside Botanics is named on every prompt; Northwind Derm is missing 45% of its prompts
-const VARIANT = { brightside: { base: 'dermasuri', name: 'Brightside Botanics', domain: 'brightsidebotanics.com', missedShare: 0 }, 'northwind-derm': { base: 'foa', name: 'Northwind Derm', domain: 'northwindderm.com', missedShare: 0.45 } }
+const VARIANT = { brightside: { base: 'northfield', name: 'Brightside Botanics', domain: 'brightsidebotanics.com', missedShare: 0 }, 'northwind-derm': { base: 'foa', name: 'Northwind Derm', domain: 'northwindderm.com', missedShare: 0.45 } }
 // the facts for a brand, from its last `scans` weekly syncs (null for a brand the mock has no dataset for)
 export function sampleFacts(brandId, scans = brandId === 'lumen' ? 1 : DATES.length) {
   const v = VARIANT[brandId]

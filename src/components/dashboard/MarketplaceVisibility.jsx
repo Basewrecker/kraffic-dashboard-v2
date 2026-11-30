@@ -258,7 +258,7 @@ function MarketplaceCard() {
                     <ArrowRight size={12} aria-hidden className="pointer-events-none absolute left-full top-1/2 -translate-x-1 -translate-y-1/2 text-ink opacity-0 transition duration-150 ease-out group-hover/vs:translate-x-0 group-hover/vs:opacity-100 group-focus-visible/vs:translate-x-0 group-focus-visible/vs:opacity-100 motion-reduce:transition-none" />
                   </button>
                 )}
-                {/* plain rows: logo · name ……… count. Dermasuri is marked only by its weight */}
+                {/* plain rows: logo · name ……… count. Northfield is marked only by its weight */}
                 <ul className="mt-3 w-full">
                   {sortRows(s.rows).map((r) => {
                     const domain = isDomain(r.label)

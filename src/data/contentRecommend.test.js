@@ -136,10 +136,10 @@ test('every generated sample reads right: a capital after ". " and after "Confir
 test('the request carries targetUrl + targetAction only when a page was picked (Search Console "Update this page")', () => {
   const row = missedPrompts[0]
   assert.equal('targetUrl' in requestFor(row), false)
-  const up = requestFor(row, null, { action: 'update', path: '/blog/x', url: 'https://dermasuri.com/blog/x' })
-  assert.equal(up.targetUrl, 'https://dermasuri.com/blog/x')
+  const up = requestFor(row, null, { action: 'update', path: '/blog/x', url: 'https://northfield.example/blog/x' })
+  assert.equal(up.targetUrl, 'https://northfield.example/blog/x')
   assert.equal(up.targetAction, 'update')
-  assert.equal(requestFor(row, null, { action: 'create', url: 'https://dermasuri.com/new-page' }).targetAction, 'create')
+  assert.equal(requestFor(row, null, { action: 'create', url: 'https://northfield.example/new-page' }).targetAction, 'create')
 })
 
 test('Google page 1 is full: every rank 1..n holds one page (n = 10, or the 8–9 Google returned); fillers never move the formats', () => {

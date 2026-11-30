@@ -10,7 +10,7 @@ test('weekly and monthly return different points and labels', () => {
   assert.equal(monthly.points.length, 6)
   assert.deepEqual(weekly.points.map((p) => p.date), ['Sep 7', 'Sep 16', 'Sep 21', 'Sep 28', 'Oct 5'])
   assert.deepEqual(monthly.points.map((p) => p.date), ['May 2026', 'Jun 2026', 'Jul 2026', 'Aug 2026', 'Sep 2026', 'Oct 2026'])
-  assert.notDeepEqual(weekly.points.map((p) => p.dermasuri), monthly.points.map((p) => p.dermasuri).slice(-5))
+  assert.notDeepEqual(weekly.points.map((p) => p.northfield), monthly.points.map((p) => p.northfield).slice(-5))
 })
 
 test('range slices the window', () => {
@@ -21,9 +21,9 @@ test('range slices the window', () => {
   assert.equal(getHistory({ granularity: 'monthly', range: 'last-30d' }).points.length, 6)
 })
 
-test('compare false returns only dermasuri, with an auto-fit axis', () => {
+test('compare false returns only northfield, with an auto-fit axis', () => {
   const h = getHistory({ compare: false, granularity: 'monthly', range: 'last-6m' })
-  assert.deepEqual(h.series.map((s) => s.key), ['dermasuri'])
+  assert.deepEqual(h.series.map((s) => s.key), ['northfield'])
   assert.deepEqual(h.domain, [55, 85])
   assert.equal(h.ticks.length, 4)
 })
@@ -33,7 +33,7 @@ test('compare true uses 0–100 and hidden removes a series', () => {
   assert.deepEqual(all.domain, [0, 100])
   assert.equal(all.series.length, 4)
   const h = getHistory({ compare: true, hidden: ['ordinary'] })
-  assert.deepEqual(h.series.map((s) => s.key), ['dermasuri', 'cerave', 'paulas'])
+  assert.deepEqual(h.series.map((s) => s.key), ['northfield', 'cerave', 'paulas'])
 })
 
 test('best reflects the selected range; equal to current reads "this <unit>"', () => {
@@ -46,7 +46,7 @@ test('best reflects the selected range; equal to current reads "this <unit>"', (
 test('growth: change vs previous period, symmetric axis, average', () => {
   const g = getHistory({ compare: false, granularity: 'monthly', range: 'last-6m' }).growth
   // May uses April (the period before the window)
-  assert.deepEqual(g.points.map((p) => p.dermasuri), [2, -1, 2, 2, 3, 2])
+  assert.deepEqual(g.points.map((p) => p.northfield), [2, -1, 2, 2, 3, 2])
   assert.deepEqual(g.domain, [-4, 4])
   assert.deepEqual(g.ticks, [-4, -2, 0, 2, 4])
   assert.equal(g.average, 1.7)
@@ -57,17 +57,17 @@ test('growth: change vs previous period, symmetric axis, average', () => {
   assert.equal(getHistory({ compare: false, granularity: 'monthly', range: 'last-12m' }).growth.points.length, 12)
 })
 
-test('dermasuri can be hidden while comparing: competitors only, axis fits them', () => {
-  const h = getHistory({ compare: true, hidden: ['dermasuri'], granularity: 'monthly', range: 'last-6m' })
+test('northfield can be hidden while comparing: competitors only, axis fits them', () => {
+  const h = getHistory({ compare: true, hidden: ['northfield'], granularity: 'monthly', range: 'last-6m' })
   assert.equal(h.youHidden, true)
   assert.deepEqual(h.series.map((s) => s.key), ['cerave', 'ordinary', 'paulas'])
   assert.ok(h.domain[1] < 100) // fitted, not 0–100
   const max = Math.max(...h.points.flatMap((p) => h.series.map((s) => p[s.key])))
   assert.ok(h.domain[1] >= max)
-  // growth average is still dermasuri's
+  // growth average is still northfield's
   assert.equal(h.growth.average, getHistory({ compare: false, granularity: 'monthly', range: 'last-6m' }).growth.average)
-  // Compare off always shows dermasuri, whatever is hidden
-  assert.deepEqual(getHistory({ compare: false, hidden: ['dermasuri'] }).series.map((s) => s.key), ['dermasuri'])
+  // Compare off always shows northfield, whatever is hidden
+  assert.deepEqual(getHistory({ compare: false, hidden: ['northfield'] }).series.map((s) => s.key), ['northfield'])
 })
 
 test('a competitor can be the focal brand', () => {

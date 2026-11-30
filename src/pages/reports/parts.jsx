@@ -30,7 +30,7 @@ export function fromQuery(search = window.location.search) {
   }
 }
 // the brand chip starts on the brand you're viewing
-export const defaultBrand = () => (REPORT_BRANDS.some((b) => b.id === workspaceBrand.id) ? workspaceBrand.id : 'dermasuri')
+export const defaultBrand = () => (REPORT_BRANDS.some((b) => b.id === workspaceBrand.id) ? workspaceBrand.id : 'northfield')
 
 // ---- page head (the other pages' type scale)
 export function ReportsHead({ title, subtitle, actions }) {

@@ -29,7 +29,7 @@ import { PLANS } from '../../../plan/catalog.js'
 // Reduced motion: DoneMoment shows it still (no rise, no highlight).
 
 // SAMPLE brand for the card (owner's polish): a neutral made-up name and monogram, not a client and not a real
-// company's logo. The rest of the mock still shows Dermasuri. The app puts the workspace's brand here.
+// company's logo. The whole mock uses it since 2026-11-30 (data/mock.js). The app puts the workspace's brand here.
 export const SAMPLE_BRAND = { name: 'Northfield' }
 const Monogram = () => (
   <svg aria-hidden viewBox="0 0 20 20" className="size-5 shrink-0">

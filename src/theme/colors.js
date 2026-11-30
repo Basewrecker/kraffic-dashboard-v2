@@ -1,6 +1,6 @@
 // Competitor color assignment. Every component that colors a competitor goes through getCompetitorColor.
-// Focal-aware ("Viewing as"): the focal brand is ink; every other brand — Dermasuri included — gets a grey by
-// share rank among the non-focal brands, so Dermasuri as a rival is always the darkest grey (c1).
+// Focal-aware ("Viewing as"): the focal brand is ink; every other brand — Northfield included — gets a grey by
+// share rank among the non-focal brands, so Northfield as a rival is always the darkest grey (c1).
 import { chart } from './chart'
 import { competitors } from '../data/mock'
 
@@ -25,7 +25,7 @@ export function getBarColor(domain, focal = youDomain) {
 }
 
 // Line-chart colors (Visibility history, line mode only): every brand keeps one fixed hue whoever is focal
-// (cerave indigo, ordinary red, paulas mint, Dermasuri fuchsia); the focal brand is drawn in ink.
+// (cerave indigo, ordinary red, paulas mint, Northfield fuchsia); the focal brand is drawn in ink.
 const LINE = { 'cerave.com': 'line1', 'theordinary.com': 'line2', 'paulaschoice.com': 'line3', [youDomain]: 'line4' }
 export function getLineColor(domain, focal = youDomain) {
   return domain === focal ? chart.lineYou : chart[LINE[domain] ?? 'line3']

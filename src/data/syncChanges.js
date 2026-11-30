@@ -12,7 +12,7 @@ export function isoOf(date) {
 export const slugOf = (date) => date.replace(/, \d{4}$/, '').toLowerCase().replace(' ', '-')
 export const shortDate = (date) => date.replace(/, \d{4}$/, '')
 
-// sync change lists use table ids: Dermasuri's own view numbers its prompts (gained → visible "v12", lost → missed
+// sync change lists use table ids: Northfield's own view numbers its prompts (gained → visible "v12", lost → missed
 // "m3"); competitor views already use tracked ids
 export const trackedKey = (id, kind) => (typeof id === 'number' ? `${kind === 'gained' ? 'v' : 'm'}${id}` : id)
 

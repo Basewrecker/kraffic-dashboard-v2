@@ -6,7 +6,7 @@ import ChipField from './ChipField'
 import ConfirmPopover from '../prompts/ConfirmPopover'
 import { brandName, isDomain } from '../../utils/brand'
 import { isValidDomain, normalizeDomain } from '../../utils/domain'
-import { MAX_COMPETITORS } from '../../data/mock'
+import { MAX_COMPETITORS, brandLogos } from '../../data/mock'
 
 const fieldCls = 'h-9 w-full appearance-none rounded-md border bg-raised px-3 text-[14px] text-stone-900 outline-none placeholder:text-stone-500 transition-[border-color,box-shadow] duration-150 ease-out'
 const focusRing = 'focus-within:ring-[3px] focus-within:ring-[color-mix(in_srgb,var(--ink)_8%,transparent)]'
@@ -32,7 +32,7 @@ function SiteIcon({ domain }) {
   const [failed, setFailed] = useState(false)
   useEffect(() => setFailed(false), [domain])
   if (failed) return <span aria-hidden className="grid h-4 w-4 place-items-center rounded-sm bg-tint text-[10px] font-semibold text-stone-600">{brandName(domain)[0]}</span>
-  return <img src={`https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=32`} alt="" width={16} height={16} className="h-4 w-4 rounded-sm" onError={() => setFailed(true)} />
+  return <img src={brandLogos[domain] ?? `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=32`} alt="" width={16} height={16} className="h-4 w-4 rounded-sm" onError={() => setFailed(true)} />
 }
 
 // every brand has a website (the app tracks a brand by its site)
@@ -181,7 +181,7 @@ export default function BrandModal({ open, mode = 'add', brand, takenDomains, on
                 </div>
               ) : <p id="brand-aliases" className="text-[13px] leading-[18px] text-stone-500">No other names</p>
             ) : (
-              <ChipField id="brand-aliases" ariaLabel="Aliases" value={form.aliases} onChange={(aliases) => set({ aliases })} placeholder="Derma Suri" max={5} />
+              <ChipField id="brand-aliases" ariaLabel="Aliases" value={form.aliases} onChange={(aliases) => set({ aliases })} placeholder="North Field" max={5} />
             )}
           </div>
         </div>

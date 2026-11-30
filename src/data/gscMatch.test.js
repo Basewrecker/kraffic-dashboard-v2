@@ -22,7 +22,7 @@ test('the route response has the app\'s fields and units', () => {
 })
 
 test('intent: account and local queries are tagged and scored at half', () => {
-  assert.equal(intentOf('my dermasuri serum order'), 'account')
+  assert.equal(intentOf('my northfield serum order'), 'account')
   assert.equal(intentOf('reverse mortgage statement login'), 'account')
   assert.equal(intentOf('serum near me'), 'local')
   assert.equal(intentOf('dermatologist houston'), 'local')
@@ -90,9 +90,9 @@ test('site queries (a forum, a store, a competitor by name or domain): tagged "s
   const site = siteRe([{ name: 'CeraVe', domain: 'cerave.com' }, { name: 'Paula’s Choice', domain: 'paulaschoice.com' }])
   for (const q of ['face mist reddit', 'face mist amazon', 'cerave face mist', 'paula’s choice face mist', 'quora face mist']) assert.equal(intentOf(q, site), 'site', q)
   assert.equal(intentOf('face mist for dry skin', site), null)
-  const url = 'https://dermasuri.com/products/face-mist/'
+  const url = 'https://northfield.example/products/face-mist/'
   const a = analyzeRows('best face mist for dry skin', [
-    { keyword: 'face mist dry skin reddit', impressions: 5000, clicks: 50, position: 6, url: 'https://dermasuri.com/blog/reddit-roundup/' },
+    { keyword: 'face mist dry skin reddit', impressions: 5000, clicks: 50, position: 6, url: 'https://northfield.example/blog/reddit-roundup/' },
     { keyword: 'face mist for dry skin', impressions: 400, clicks: 9, position: 12, url },
   ], { suggestedPath: '/x', competitors: [{ name: 'CeraVe', domain: 'cerave.com' }] })
   const r = a.queries.find((q) => q.intent === 'site')

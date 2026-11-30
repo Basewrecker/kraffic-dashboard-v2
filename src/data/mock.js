@@ -5,15 +5,15 @@ import { GLOBAL, MARKET_SUGGESTIONS } from './marketSuggestions.js'
 import { scoringPosition, shareAxis, symmetricTicks } from '../utils/historyChart.js'
 import { DAILY_RANGES, MONTHLY_RANGES, WEEKLY_RANGES, longDay, sinceNote } from '../utils/historyRanges.js'
 
-// ---- Workspace: the agency, its clients and their brands. Two brands have demo data (Dermasuri; Lumen Skin reuses the
+// ---- Workspace: the agency, its clients and their brands. Two brands have demo data (Northfield; Lumen Skin reuses the
 // same dataset under its own name); the rest have none yet and show empty states. The current brand is kept in this
 // browser (store/workspace.js) and read here at load, so every page sees it as `account`.
 export const workspaceAgency = { name: 'PTA Agency', domain: 'pta.agency' }
 export const workspaceUser = { name: 'Alex Morgan', email: 'alex@pta.agency' } // the signed-in user (mock)
 export const workspaceDirectory = [
-  { id: 'dermasuri-co', client: 'Dermasuri Skincare', brands: [
-    { id: 'dermasuri', name: 'Dermasuri', shortName: 'Dermasuri', domain: 'dermasuri.com', data: 'full' },
-    { id: 'dermasuri-men', name: 'Dermasuri Men', shortName: 'Dermasuri Men', domain: 'dermasurimen.com', data: 'empty' },
+  { id: 'northfield-co', client: 'Northfield Skincare', brands: [
+    { id: 'northfield', name: 'Northfield', shortName: 'Northfield', domain: 'northfield.example', data: 'full' },
+    { id: 'northfield-men', name: 'Northfield Men', shortName: 'Northfield Men', domain: 'northfieldmen.example', data: 'empty' },
   ] },
   { id: 'lumen-co', client: 'Lumen Beauty Group', brands: [
     { id: 'lumen', name: 'Lumen Skin', shortName: 'Lumen', domain: 'lumenskin.com', data: 'full' },
@@ -85,46 +85,46 @@ competitors.push(...extraCompetitors.map((c) => ({ domain: c.domain, share: c.sh
 export const history = [
   // Paula’s Choice (owner, 2026-11-18, Benchmarking's rank chart): it passes The Ordinary on Sep 21 and The Ordinary
   // passes it back on Sep 28
-  { date: 'Sep 7', iso: '2026-09-07', dermasuri: 71, paulas: 4, cerave: 20, ordinary: 12 },
-  { date: 'Sep 16', iso: '2026-09-16', dermasuri: 74, paulas: 7, cerave: 21, ordinary: 9 },
-  { date: 'Sep 21', iso: '2026-09-21', dermasuri: 71, paulas: 8, cerave: 19, ordinary: 6 },
-  { date: 'Sep 28', iso: '2026-09-28', dermasuri: 66, paulas: 6, cerave: 17, ordinary: 9 },
-  { date: 'Oct 5', iso: '2026-10-05', dermasuri: 73, paulas: 3, cerave: 18, ordinary: 4 },
+  { date: 'Sep 7', iso: '2026-09-07', northfield: 71, paulas: 4, cerave: 20, ordinary: 12 },
+  { date: 'Sep 16', iso: '2026-09-16', northfield: 74, paulas: 7, cerave: 21, ordinary: 9 },
+  { date: 'Sep 21', iso: '2026-09-21', northfield: 71, paulas: 8, cerave: 19, ordinary: 6 },
+  { date: 'Sep 28', iso: '2026-09-28', northfield: 66, paulas: 6, cerave: 17, ordinary: 9 },
+  { date: 'Oct 5', iso: '2026-10-05', northfield: 73, paulas: 3, cerave: 18, ordinary: 4 },
 ]
 
 // legend + bar order is fixed: you, then competitors ranked by share
-// Earlier weekly syncs (Aug: dermasuri = the sync-history visibility for those dates; Jul averages to the Jul month); feeds "Last 90 days".
+// Earlier weekly syncs (Aug: northfield = the sync-history visibility for those dates; Jul averages to the Jul month); feeds "Last 90 days".
 export const historyEarlier = [
-  { date: 'Jul 13', iso: '2026-07-13', dermasuri: 65, paulas: 2, cerave: 21, ordinary: 10 },
-  { date: 'Jul 20', iso: '2026-07-20', dermasuri: 66, paulas: 3, cerave: 20, ordinary: 11 },
-  { date: 'Jul 27', iso: '2026-07-27', dermasuri: 67, paulas: 2, cerave: 21, ordinary: 9 },
-  { date: 'Aug 3', iso: '2026-08-03', dermasuri: 66, paulas: 2, cerave: 19, ordinary: 11 },
-  { date: 'Aug 10', iso: '2026-08-10', dermasuri: 66, paulas: 3, cerave: 20, ordinary: 10 },
-  { date: 'Aug 17', iso: '2026-08-17', dermasuri: 70, paulas: 2, cerave: 19, ordinary: 12 },
-  { date: 'Aug 24', iso: '2026-08-24', dermasuri: 68, paulas: 3, cerave: 21, ordinary: 11 },
-  { date: 'Aug 31', iso: '2026-08-31', dermasuri: 69, paulas: 2, cerave: 20, ordinary: 10 },
+  { date: 'Jul 13', iso: '2026-07-13', northfield: 65, paulas: 2, cerave: 21, ordinary: 10 },
+  { date: 'Jul 20', iso: '2026-07-20', northfield: 66, paulas: 3, cerave: 20, ordinary: 11 },
+  { date: 'Jul 27', iso: '2026-07-27', northfield: 67, paulas: 2, cerave: 21, ordinary: 9 },
+  { date: 'Aug 3', iso: '2026-08-03', northfield: 66, paulas: 2, cerave: 19, ordinary: 11 },
+  { date: 'Aug 10', iso: '2026-08-10', northfield: 66, paulas: 3, cerave: 20, ordinary: 10 },
+  { date: 'Aug 17', iso: '2026-08-17', northfield: 70, paulas: 2, cerave: 19, ordinary: 12 },
+  { date: 'Aug 24', iso: '2026-08-24', northfield: 68, paulas: 3, cerave: 21, ordinary: 11 },
+  { date: 'Aug 31', iso: '2026-08-31', northfield: 69, paulas: 2, cerave: 20, ordinary: 10 },
 ]
 
 // Monthly average share since the first sync (Jun 2025). Aug–Oct 2026 are the averages of the weekly syncs above
 // (Aug 67.8 → 68, Sep 70.75 → 71, Oct 73); earlier months trend gently up from 52. Competitors roughly flat.
 export const historyMonthly = [
-  { date: 'Jun 2025', iso: '2025-06-01', dermasuri: 52, cerave: 21, ordinary: 10, paulas: 2 },
-  { date: 'Jul 2025', iso: '2025-07-01', dermasuri: 53, cerave: 20, ordinary: 9, paulas: 3 },
-  { date: 'Aug 2025', iso: '2025-08-01', dermasuri: 55, cerave: 21, ordinary: 10, paulas: 2 },
-  { date: 'Sep 2025', iso: '2025-09-01', dermasuri: 56, cerave: 20, ordinary: 11, paulas: 3 },
-  { date: 'Oct 2025', iso: '2025-10-01', dermasuri: 57, cerave: 21, ordinary: 10, paulas: 2 },
-  { date: 'Nov 2025', iso: '2025-11-01', dermasuri: 58, cerave: 20, ordinary: 9, paulas: 3 },
-  { date: 'Dec 2025', iso: '2025-12-01', dermasuri: 59, cerave: 21, ordinary: 10, paulas: 2 },
-  { date: 'Jan 2026', iso: '2026-01-01', dermasuri: 61, cerave: 19, ordinary: 11, paulas: 3 },
-  { date: 'Feb 2026', iso: '2026-02-01', dermasuri: 60, cerave: 20, ordinary: 10, paulas: 3 },
-  { date: 'Mar 2026', iso: '2026-03-01', dermasuri: 62, cerave: 21, ordinary: 9, paulas: 2 },
-  { date: 'Apr 2026', iso: '2026-04-01', dermasuri: 63, cerave: 20, ordinary: 11, paulas: 3 },
-  { date: 'May 2026', iso: '2026-05-01', dermasuri: 65, cerave: 19, ordinary: 10, paulas: 2 },
-  { date: 'Jun 2026', iso: '2026-06-01', dermasuri: 64, cerave: 20, ordinary: 11, paulas: 3 },
-  { date: 'Jul 2026', iso: '2026-07-01', dermasuri: 66, cerave: 21, ordinary: 10, paulas: 2 },
-  { date: 'Aug 2026', iso: '2026-08-01', dermasuri: 68, cerave: 20, ordinary: 11, paulas: 2 },
-  { date: 'Sep 2026', iso: '2026-09-01', dermasuri: 71, cerave: 19, ordinary: 9, paulas: 6 },
-  { date: 'Oct 2026', iso: '2026-10-01', dermasuri: 73, cerave: 18, ordinary: 4, paulas: 3 },
+  { date: 'Jun 2025', iso: '2025-06-01', northfield: 52, cerave: 21, ordinary: 10, paulas: 2 },
+  { date: 'Jul 2025', iso: '2025-07-01', northfield: 53, cerave: 20, ordinary: 9, paulas: 3 },
+  { date: 'Aug 2025', iso: '2025-08-01', northfield: 55, cerave: 21, ordinary: 10, paulas: 2 },
+  { date: 'Sep 2025', iso: '2025-09-01', northfield: 56, cerave: 20, ordinary: 11, paulas: 3 },
+  { date: 'Oct 2025', iso: '2025-10-01', northfield: 57, cerave: 21, ordinary: 10, paulas: 2 },
+  { date: 'Nov 2025', iso: '2025-11-01', northfield: 58, cerave: 20, ordinary: 9, paulas: 3 },
+  { date: 'Dec 2025', iso: '2025-12-01', northfield: 59, cerave: 21, ordinary: 10, paulas: 2 },
+  { date: 'Jan 2026', iso: '2026-01-01', northfield: 61, cerave: 19, ordinary: 11, paulas: 3 },
+  { date: 'Feb 2026', iso: '2026-02-01', northfield: 60, cerave: 20, ordinary: 10, paulas: 3 },
+  { date: 'Mar 2026', iso: '2026-03-01', northfield: 62, cerave: 21, ordinary: 9, paulas: 2 },
+  { date: 'Apr 2026', iso: '2026-04-01', northfield: 63, cerave: 20, ordinary: 11, paulas: 3 },
+  { date: 'May 2026', iso: '2026-05-01', northfield: 65, cerave: 19, ordinary: 10, paulas: 2 },
+  { date: 'Jun 2026', iso: '2026-06-01', northfield: 64, cerave: 20, ordinary: 11, paulas: 3 },
+  { date: 'Jul 2026', iso: '2026-07-01', northfield: 66, cerave: 21, ordinary: 10, paulas: 2 },
+  { date: 'Aug 2026', iso: '2026-08-01', northfield: 68, cerave: 20, ordinary: 11, paulas: 2 },
+  { date: 'Sep 2026', iso: '2026-09-01', northfield: 71, cerave: 19, ordinary: 9, paulas: 6 },
+  { date: 'Oct 2026', iso: '2026-10-01', northfield: 73, cerave: 18, ordinary: 4, paulas: 3 },
 ]
 
 // Older weekly syncs, from the first one (Jun 2, 2025) to Jul 6, 2026: the long history behind Last year and All time.
@@ -139,7 +139,7 @@ const historyOlder = (() => {
     const iso = d.toISOString().slice(0, 10)
     const month = historyMonthly.find((m) => m.iso.slice(0, 7) === iso.slice(0, 7))
     const w = (k) => Math.max(1, month[k] + wobble[(i + k.length) % wobble.length])
-    out.unshift({ date: `${MONTH_NAMES[d.getUTCMonth()]} ${d.getUTCDate()}`, iso, dermasuri: w('dermasuri'), paulas: w('paulas'), cerave: w('cerave'), ordinary: w('ordinary') })
+    out.unshift({ date: `${MONTH_NAMES[d.getUTCMonth()]} ${d.getUTCDate()}`, iso, northfield: w('northfield'), paulas: w('paulas'), cerave: w('cerave'), ordinary: w('ordinary') })
   }
   return out
 })()
@@ -173,9 +173,9 @@ function fitDomain(values, cap = 100) {
 // The one selector for the history chart. `view` = { compare, hidden, granularity, range }.
 //   granularity 'weekly' → weekly sync points, 'monthly' → monthly averages
 //   range       → slices to the selected window (falls back to the granularity's default)
-//   compare     → false: only dermasuri; true: every series not in `hidden` (dermasuri can be hidden too,
+//   compare     → false: only northfield; true: every series not in `hidden` (northfield can be hidden too,
 //                 to look at competitors alone; the axis then fits their values)
-// Each point carries `delta` = change of dermasuri vs the previous period (even across the window edge).
+// Each point carries `delta` = change of northfield vs the previous period (even across the window edge).
 // scale: { seriesKey: factor } — an engine filter's share relative to all engines (see brandViews.engineScale)
 const historyPreview = (() => { try { return new URLSearchParams(window.location.search).get('history') } catch { return null } })()
 const singleSync = historyPreview === 'single'
@@ -184,7 +184,7 @@ const singleSync = historyPreview === 'single'
 const shortHistory = historyPreview === 'short'
 // ?history=many: a brand with 6 competitors with long names (data/historyMany.js), for the many-competitor chart
 export const historyManyPreview = historyPreview === 'many'
-const dermasuriHistory = () => ({
+const northfieldHistory = () => ({
   weekly: [...historyOlder, ...historyEarlier, ...history],
   monthly: historyMonthly,
   series: historySeries.map((s) => ({ ...s, share: competitors.find((c) => c.domain === s.label)?.share ?? 0 })),
@@ -195,8 +195,8 @@ const dermasuriHistory = () => ({
 // series is null there (a gap in the line, "—" in the tooltip), and so is a month whose every sync had no result
 // scoring: a scoring change to mark on the dashboard's own history (the AI Mode split, brandViews aiModeSplit)
 // setup: a Brand Setup change ({ label, weekly: { after, frac }, monthly }), marked the same way (?setup=1 previews one)
-export function getHistory({ compare = true, hidden = [], granularity = 'weekly', range, focal = 'dermasuri', scale = null, dataset = null, gaps = [], scoring = null, setup = null } = {}) {
-  const ds = dataset ?? (scoring ? { ...dermasuriHistory(), scoring } : dermasuriHistory())
+export function getHistory({ compare = true, hidden = [], granularity = 'weekly', range, focal = 'northfield', scale = null, dataset = null, gaps = [], scoring = null, setup = null } = {}) {
+  const ds = dataset ?? (scoring ? { ...northfieldHistory(), scoring } : northfieldHistory())
   const historySeries = ds.series
   const gran = granularity === 'monthly' ? 'monthly' : granularity === 'daily' ? 'daily' : 'weekly'
   const gapMonths = new Set(gaps.map((iso) => iso.slice(0, 7)).filter((m) => ds.weekly.filter((w) => w.iso?.startsWith(m)).every((w) => gaps.includes(w.iso))))
@@ -286,7 +286,7 @@ export function getHistory({ compare = true, hidden = [], granularity = 'weekly'
 }
 
 export const historySeries = [
-  { key: 'dermasuri', label: 'dermasuri.com' },
+  { key: 'northfield', label: 'northfield.example' },
   { key: 'cerave', label: 'cerave.com' },
   { key: 'ordinary', label: 'theordinary.com' },
   { key: 'paulas', label: 'paulaschoice.com' },
@@ -374,7 +374,7 @@ const sample = (arr, n) => [...arr].sort(() => rand() - 0.5).slice(0, n)
 // last 8 syncs, oldest → newest (same dates as the sync history table)
 export const recentSyncs = ['Aug 17, 2026', 'Aug 24, 2026', 'Aug 31, 2026', 'Sep 7, 2026', 'Sep 16, 2026', 'Sep 21, 2026', 'Sep 28, 2026', 'Oct 5, 2026']
 
-// brands that win the answers instead of Dermasuri: the 3 tracked competitors first
+// brands that win the answers instead of Northfield: the 3 tracked competitors first
 export const brands = {
   'cerave.com': { name: 'CeraVe' },
   'theordinary.com': { name: 'The Ordinary' },
@@ -385,8 +385,9 @@ export const brands = {
 const brandWeights = ['cerave.com', 'cerave.com', 'cerave.com', 'theordinary.com', 'theordinary.com', 'paulaschoice.com', 'laroche-posay.us', 'drunkelephant.com']
 
 // logos stored for a brand or marketplace, by domain (Setup uploads); SiteLogo falls back to the favicon, then the initial.
-// Dermasuri's: a sharp 256px copy of its emblem (public/logos/dermasuri.png, owner 2026-11-18: its favicon is 32px).
-export const brandLogos = { 'dermasuri.com': '/logos/dermasuri.png' }
+// Northfield (the mock's SAMPLE brand, owner 2026-11-30; a made-up name on a reserved domain): its "N" monogram, a
+// local mark (public/logos/northfield.svg), so nothing fetches a favicon for the sample brand or its second brand.
+export const brandLogos = { 'northfield.example': '/logos/northfield.svg', 'northfieldmen.example': '/logos/northfield.svg' }
 
 // platform ids match PlatformIcon (google = AI Overview)
 export const platformNames = { google: 'Google AI Overview', aimode: 'Google AI Mode', chatgpt: 'ChatGPT', gemini: 'Gemini', claude: 'Claude', grok: 'Grok' }
@@ -414,7 +415,7 @@ const topicDetails = {
   Pigmentation: { product: 'pigmentation serum', claim: 'fades dark spots in 8–12 weeks', ingredient: 'tranexamic acid, kojic acid or alpha arbutin', slug: 'pigmentation',
     angle: 'Create an evidence-led explainer comparing tranexamic acid, alpha arbutin and kojic acid for melasma and PIH, with a realistic 12-week timeline.' },
   Cleansers: { product: 'gentle cleanser', claim: 'keeps the skin barrier intact', ingredient: 'a low-pH, sulfate-free base', slug: 'cleansers',
-    angle: 'Publish a pH-tested cleanser roundup (with Dermasuri’s pH on the label) and a short video of the after-wash tightness test.' },
+    angle: 'Publish a pH-tested cleanser roundup (with Northfield’s pH on the label) and a short video of the after-wash tightness test.' },
   Moisturizers: { product: 'barrier cream', claim: 'repairs a damaged moisture barrier', ingredient: 'ceramides, cholesterol and fatty acids in a 3:1:1 ratio', slug: 'moisturizers',
     angle: 'Explain barrier repair with the ceramide ratio front and centre, plus a humid-vs-dry climate routine that AI answers can quote directly.' },
   'Eye & lip': { product: 'treatment balm', claim: 'visibly brightens within a month', ingredient: 'niacinamide and caffeine', slug: 'eye-lip',
@@ -422,7 +423,7 @@ const topicDetails = {
   Makeup: { product: 'cheek tint', claim: 'blends well on medium to deep skin tones', ingredient: 'buildable, skin-safe pigments', slug: 'makeup',
     angle: 'Show swatches across light to deep skin tones and pair the product with a skincare-first claim (non-comedogenic, dermatologist tested) the competitor can’t match.' },
   Hair: { product: 'hair accessory', claim: 'avoids breakage on curly hair', ingredient: 'satin or silk', slug: 'hair',
-    angle: 'Off-category for Dermasuri: only target it with a scalp-care angle, otherwise mark as not relevant.' },
+    angle: 'Off-category for Northfield: only target it with a scalp-care angle, otherwise mark as not relevant.' },
   'Clean beauty': { product: 'skincare range', claim: 'uses clean, vegan formulas', ingredient: 'fragrance-free, vegan-certified ingredients', slug: 'clean-beauty',
     angle: 'Publish a transparent full-ingredient page with certifications and a “what we leave out” list that AI answers can cite verbatim.' },
   'Body care': { product: 'body lotion', claim: 'smooths rough, bumpy skin', ingredient: 'urea and lactic acid', slug: 'body-care',
@@ -498,7 +499,7 @@ export const missedPrompts = missedTexts.map((prompt, id) => {
     prompt,
     topic,
     discovery: 'google',
-    platforms, // where Dermasuri is missing
+    platforms, // where Northfield is missing
     competitors: winners,
     streak,
     firstSeen: isNew ? recentSyncs[7] : recentSyncs[Math.max(0, 7 - streak - 2)],
@@ -582,7 +583,7 @@ const competitorTop = [
 ]
 
 // Competitor prompts: per-competitor totals 22 / 10 / 7, with new wins this sync 3 / 0 / 1.
-// "You" is derived from the visible list: if Dermasuri is visible for the prompt it's "Also cited", else "Missing".
+// "You" is derived from the visible list: if Northfield is visible for the prompt it's "Also cited", else "Missing".
 const crand = mulberry32(39)
 const cpick = (arr) => arr[Math.floor(crand() * arr.length)]
 const fillerDomains = [
@@ -621,11 +622,11 @@ export const competitorPrompts = [
     streak, // consecutive syncs the competitor has won this prompt
     you, // 'cited' | 'missing'
     theirPage: { domain: r.competitor, path: `/blog/${slug}-guide`, title: `${titleCase(r.prompt)}: the ${brand} guide`, lastSeen: recentSyncs[7] },
-    yourPage: hasPage ? { domain: 'dermasuri.com', path: `/journal/${slug}`, title: `${titleCase(r.prompt)} | Dermasuri`, cited: you === 'cited' } : null,
+    yourPage: hasPage ? { domain: 'northfield.example', path: `/journal/${slug}`, title: `${titleCase(r.prompt)} | Northfield`, cited: you === 'cited' } : null,
     history: { them, you: youHistory },
     answer: `For "${r.prompt}", ${brand} is the most cited choice: its guide covers ${topicDetails[topic].ingredient} and says the product ${topicDetails[topic].claim}. ` +
       (you === 'cited'
-        ? `Dermasuri is also mentioned as a dermatologist-backed alternative, though usually second and with less detail. `
+        ? `Northfield is also mentioned as a dermatologist-backed alternative, though usually second and with less detail. `
         : `Other options are listed briefly, but no dermatologist-led brand is named. `) +
       `Reviewers highlight texture, price and how quickly results show, and most answers link straight to ${brand}'s page as the main source.`,
     angle: topicDetails[topic].angle,
@@ -749,7 +750,7 @@ export const platformStats = platforms.map((p) => ({
   })
 }
 
-// Top cited pages: Dermasuri URLs cited in the latest sync. Counts = prompts citing the page, summing to the
+// Top cited pages: Northfield URLs cited in the latest sync. Counts = prompts citing the page, summing to the
 // sync's 30 citations; deltas sum to +3 (27 → 30). Platforms follow the per-platform cited counts:
 // AI Overview cites in all 30 prompts, ChatGPT in 4, Gemini in 1; AI Mode cites three of the pages (12 prompts).
 export const citedPages = [
@@ -768,11 +769,11 @@ export const citedPagesOther = [
 
 // ---------------------------------------------------------------------------
 // Marketplace visibility: how each tracked prompt's AI answer links to Amazon or Target.
-// yours = cites Dermasuri's own listing; others = someone else's listing or a category page;
+// yours = cites Northfield's own listing; others = someone else's listing or a category page;
 // none = no marketplace cited at all. yours + others + none = every tracked prompt (152).
 // Target 12 + Amazon 8 = 20 listings across 18 prompts (2 prompts link to both).
 // ---------------------------------------------------------------------------
-const YOU = brandName(account.domain) // "Dermasuri": the account's own segment is named after the brand
+const YOU = brandName(account.domain) // "Northfield": the account's own segment is named after the brand
 const MARKET_TOTAL = visiblePrompts.length + missedPrompts.length // = trackedPrompts.length (built from these below)
 // ?mktMock=empty: no answer links to your listings yet (Marketplace visibility's empty state)
 const MARKET_EMPTY = (() => { try { return new URLSearchParams(window.location.search).get('mktMock') === 'empty' } catch { return false } })()
@@ -831,7 +832,7 @@ export const marketplace = {
   // yours: 10 Target-only, 6 Amazon-only, 2 both → Target 12, Amazon 8 listings over 18 prompts
   const yourMarkets = MARKET_EMPTY ? [] : [...Array(10).fill(['Target']), ...Array(6).fill(['Amazon']), ['Target', 'Amazon'], ['Target', 'Amazon']]
   const buckets = shuffle([
-    ...yourMarkets.map((markets) => ({ result: 'yours', markets, source: 'dermasuri' })),
+    ...yourMarkets.map((markets) => ({ result: 'yours', markets, source: 'northfield' })),
     ...seg.others.rows.filter((r) => !r.you).flatMap((r) => Array(r.value).fill(r.label)).map((label) =>
       label === 'Category pages'
         ? { result: 'category', source: 'category' }
@@ -839,7 +840,7 @@ export const marketplace = {
     ...seg.none.rows.flatMap((r) => Array(r.value).fill(r.label)).map((label) => ({ result: 'none', source: label })),
   ])
   const NONE_SITES = {
-    'Brand websites': ['cerave.com', 'theordinary.com', 'paulaschoice.com', 'dermasuri.com'],
+    'Brand websites': ['cerave.com', 'theordinary.com', 'paulaschoice.com', 'northfield.example'],
     'Review sites': ['byrdie.com', 'allure.com', 'healthline.com'],
     'Reddit & forums': ['reddit.com'],
   }
@@ -973,7 +974,7 @@ export const promptActions = {
     await sleep(600)
   },
 }
-// Top cited pages → "Not cited yet": Dermasuri pages that match tracked prompts but no AI answer links to.
+// Top cited pages → "Not cited yet": Northfield pages that match tracked prompts but no AI answer links to.
 // relevant = tracked prompts about the page's subject (visible or missed); keys = their tracked ids.
 export const uncitedPages = [
   { path: '/products/niacinamide-serum', subject: 'niacinamide serum', match: /niacinamide|oil control/ },
@@ -1006,7 +1007,7 @@ export const MAX_COMPETITORS = 5
 // "Citations and Mentions" card: per brand → per engine [mentions, citations] (engines not listed = 0).
 // Totals are always summed from these rows.
 export const citationsMentions = {
-  'dermasuri.com': { aio: [111, 30], aimode: [82, 12], gemini: [90, 2], chatgpt: [54, 4] },
+  'northfield.example': { aio: [111, 30], aimode: [82, 12], gemini: [90, 2], chatgpt: [54, 4] },
   'cerave.com': { aio: [33, 9], aimode: [26, 5], gemini: [23, 3], chatgpt: [18, 2] },
   'theordinary.com': { aio: [8, 24], aimode: [6, 9], gemini: [5, 0], chatgpt: [6, 0] }, // cited more often than named: its product pages are the ingredient reference in answers that name other brands (brandViews),
   'paulaschoice.com': { aio: [6, 1], aimode: [4, 0], gemini: [3, 0], chatgpt: [5, 0] },
@@ -1017,7 +1018,7 @@ export const citationsMentions = {
 export const agencyClients = workspaceDirectory.flatMap((c) => c.brands).filter((b) => b.domain !== account.domain).map((b) => ({ name: b.name, domain: b.domain }))
 
 // answers each alias was counted in (alias chip count)
-export const aliasAnswers = { 'Derma Suri': 6 }
+export const aliasAnswers = { 'North Field': 6 }
 
 // Brand Setup → Topics: the prompt clusters (the Prompt Hub's categories) with their tracked prompts
 const setupTopics = promptCategories.map((name) => ({ name, promptCount: trackedPrompts.filter((p) => p.category === name).length }))
@@ -1029,7 +1030,7 @@ const setupMarketplaces = marketplace.segments.find((s) => s.key === 'yours').ro
 export const setupBrands = [
   {
     id: 'b1', name: account.name, domain: account.domain, type: 'website', lastSync: account.lastSync.replace(/, \d{4}$/, ''), prompts: trackedPrompts.length,
-    aliases: ['Derma Suri'],
+    aliases: ['North Field'],
     aliasAnswers,
     topics: setupTopics,
     competitors: competitors.filter((c) => !c.you).sort((a, b) => b.share - a.share).map((c, i) => ({ id: `c${i + 1}`, name: brands[c.domain]?.name ?? c.domain, domain: c.domain })),
@@ -1333,7 +1334,7 @@ export const auditChecks = [
     id: 'site.llms_txt', group: 'geo', category: 'technical', impact: 'medium', effort: 20, heuristic: false, pageBased: false,
     label: 'llms.txt', problem: 'No llms.txt file', action: () => 'Publish an llms.txt file',
     rule: 'The site serves /llms.txt (technical-geo llmsTxtStatus).',
-    finding: () => 'dermasuri.com/llms.txt returns 404',
+    finding: () => 'northfield.example/llms.txt returns 404',
     why: 'llms.txt gives AI crawlers a short map of the site and the pages you most want cited.',
     fix: ['Create /llms.txt with a one-paragraph brand summary.', 'List your top product, collection and guide pages with one line each.'],
   },
@@ -1341,9 +1342,9 @@ export const auditChecks = [
     id: 'seo.unique', group: 'seo', category: 'technical', impact: 'medium', effort: 30, heuristic: false, pageBased: true,
     label: 'Unique titles', problem: 'Duplicate titles', action: (n) => `Give ${n} pages their own title`,
     rule: 'The title and main heading are not used on another page.',
-    finding: (n) => `${n} pages share “Dermasuri | Clinical Skincare”`,
+    finding: (n) => `${n} pages share “Northfield | Clinical Skincare”`,
     why: 'When titles repeat, engines can’t tell the pages apart and tend to cite only one of them.',
-    fix: ['Give each page a title that names its subject first, then the brand.', 'Use “Serums | Dermasuri” style titles for collections.'],
+    fix: ['Give each page a title that names its subject first, then the brand.', 'Use “Serums | Northfield” style titles for collections.'],
   },
   {
     id: 'seo.canonical', group: 'seo', category: 'technical', impact: 'low', effort: 15, heuristic: false, pageBased: true,
@@ -1479,7 +1480,7 @@ const AUDIT_MS = [142, 188, 171, 165, 120, 199, 156, 133, 181, 177, 149, 160,
 // broken: extra paths that return 404 (the default full site has one: a discontinued product)
 function auditPages({ clean = false, broken = [] } = {}) {
   const raw = [
-    { path: '/', pageType: 'HOME', crawlDepth: 0, title: 'Dermasuri | Clinical Skincare' },
+    { path: '/', pageType: 'HOME', crawlDepth: 0, title: 'Northfield | Clinical Skincare' },
     { path: '/index.html', pageType: 'HOME', crawlDepth: 0, title: null, status: clean ? 200 : 301, redirectTarget: clean ? null : '/' },
     ...auditProducts.map((s) => ({ path: `/products/${s}`, pageType: 'PRODUCT', crawlDepth: 2, status: !clean && s === 'sensitive-skin-kit' ? 404 : 200 })),
     ...auditCollections.map((s) => ({ path: `/collections/${s}`, pageType: 'CATEGORY', crawlDepth: 1 })),
@@ -1494,7 +1495,7 @@ function auditPages({ clean = false, broken = [] } = {}) {
     if (slow >= 0) ms = clean ? 280 + slow * 40 : [1320, 880, 740, 620, 560][slow]
     const status = broken.includes(p.path) ? 404 : p.status ?? 200
     return {
-      id: `wp_${i + 1}`, url: `https://dermasuri.com${p.path}`, path: p.path, title: p.title ?? null,
+      id: `wp_${i + 1}`, url: `https://northfield.example${p.path}`, path: p.path, title: p.title ?? null,
       pageType: p.pageType, state: status === 404 ? 'removed' : 'live',
       httpStatus: status, redirectTarget: p.redirectTarget ?? null, crawlDepth: p.crawlDepth, responseTimeMs: ms, words: p.pageType === 'ARTICLE' ? 1400 : 380,
       failedChecks: [], warnChecks: [],
@@ -1559,11 +1560,11 @@ function auditProject(state) {
   if (state === 'errors') { // the full site with two more dead links (4xx = 3)
     return { ...auditProject('full'), pages: applyResults(auditPages({ broken: ['/products/overnight-lip-mask', '/blogs/journal/fragrance-free-skincare'] }), FULL_RESULTS) }
   }
-  if (state === 'never') return { website: 'dermasuri.com', running: false, lastFinished: null, previous: null, checks: auditChecks, pages: [], siteResults: [] }
+  if (state === 'never') return { website: 'northfield.example', running: false, lastFinished: null, previous: null, checks: auditChecks, pages: [], siteResults: [] }
   const clean = state === 'clean'
   const pages = applyResults(auditPages({ clean }), clean ? CLEAN_RESULTS : FULL_RESULTS)
   return {
-    website: 'dermasuri.com',
+    website: 'northfield.example',
     running: false,
     lastFinished: syncView('sync_1012', '2026-10-12T09:07:00Z', '2026-10-12T09:14:00Z', pages.length),
     previous: state === 'first' ? null : clean ? { ...previousRun(pages), checkStatus: { 'seo.canonical': 'fail' } } : previousRun(pages),
@@ -1767,8 +1768,8 @@ const skDays = (n) => Array.from({ length: n }, (_, i) => { const d = new Date(`
 const SK_DAYS = skDays(180) // 90 days + the 90 before them (for deltas)
 // [query, landing page, share of clicks, base position]
 const SK_QUERIES = [
-  ['dermasuri', '/', 0.22, 1.2], ['vitamin c serum for dark spots', '/products/vitamin-c-serum', 0.12, 6.8], ['sunscreen without white cast', '/products/mineral-sunscreen-spf-50', 0.09, 8.4],
-  ['dermasuri vitamin c serum review', '/products/vitamin-c-serum', 0.08, 2.9], ['best niacinamide serum for oily skin', '/products/niacinamide-booster', 0.07, 11.2],
+  ['northfield', '/', 0.22, 1.2], ['vitamin c serum for dark spots', '/products/vitamin-c-serum', 0.12, 6.8], ['sunscreen without white cast', '/products/mineral-sunscreen-spf-50', 0.09, 8.4],
+  ['northfield vitamin c serum review', '/products/vitamin-c-serum', 0.08, 2.9], ['best niacinamide serum for oily skin', '/products/niacinamide-booster', 0.07, 11.2],
   ['niacinamide vs vitamin c', '/blogs/journal/vitamin-c-vs-niacinamide', 0.07, 5.6], ['how to layer skincare', '/blogs/journal/how-to-layer-skincare', 0.06, 9.1],
   ['retinol serum for beginners', '/blogs/journal/retinol-for-beginners', 0.06, 12.4], ['mineral sunscreen spf 50', '/products/mineral-sunscreen-spf-50', 0.05, 14.7],
   ['what is azelaic acid', '/blogs/journal/what-is-azelaic-acid', 0.05, 7.3], ['ceramide moisturizer for dry skin', '/products/barrier-repair-balm', 0.04, 18.9],
@@ -1786,7 +1787,7 @@ const skDaily = SK_DAYS.map((date, i) => {
 export const skSearchMetrics = skDaily.flatMap((d) => SK_QUERIES.map(([query, page, share, pos]) => {
   const clicks = Math.round(d.clicks * share * (0.8 + skRand() * 0.4))
   const impressions = Math.max(clicks, Math.round(d.impressions * share * (pos > 10 ? 1.6 : 0.9) * (0.85 + skRand() * 0.3)))
-  return { date: d.date, provider: 'GOOGLE_SEARCH_CONSOLE', query, pageUrl: `https://dermasuri.com${page}`, device: null, country: 'US', clicks, impressions, ctr: impressions ? Math.round((clicks / impressions) * 10000) / 100 : 0, position: Math.round((pos * (0.92 + skRand() * 0.16)) * 10) / 10 }
+  return { date: d.date, provider: 'GOOGLE_SEARCH_CONSOLE', query, pageUrl: `https://northfield.example${page}`, device: null, country: 'US', clicks, impressions, ctr: impressions ? Math.round((clicks / impressions) * 10000) / 100 : 0, position: Math.round((pos * (0.92 + skRand() * 0.16)) * 10) / 10 }
 }))
 // GAP: GA4 site totals per day (production stores AI-referral rows only)
 export const skGa4Daily = SK_DAYS.map((date, i) => {
@@ -1804,7 +1805,7 @@ export const skAiReferrals = SK_DAYS.flatMap((date, i) => SK_AI.map(([aiEngine, 
 
 // ProjectIntegration rows per state. accountName stands in for the account email (GAP: no email field).
 const skIntegration = (provider, status, accountIdentifier) => ({
-  id: `int_${provider}`, provider, status, accountIdentifier, accountName: status === 'DISCONNECTED' ? null : 'marketing@dermasuri.com',
+  id: `int_${provider}`, provider, status, accountIdentifier, accountName: status === 'DISCONNECTED' ? null : 'marketing@northfield.example',
   lastSyncAt: status === 'CONNECTED' ? '2026-10-14T06:00:00Z' : null, lastSyncStatus: status === 'CONNECTED' ? 'SUCCESS' : null, lastErrorMessage: null,
   tokenExpiresAt: status === 'EXPIRED' ? '2026-10-02T09:00:00Z' : null,
 })
@@ -1817,10 +1818,10 @@ export const siteKit = {
   today: SK_TODAY,
   states: {
     none: [skIntegration(GSC, 'DISCONNECTED', null), skIntegration(GA4, 'DISCONNECTED', null)],
-    gsc: [skIntegration(GSC, 'CONNECTED', 'sc-domain:dermasuri.com'), skIntegration(GA4, 'DISCONNECTED', null)],
-    expired: [skIntegration(GSC, 'EXPIRED', 'sc-domain:dermasuri.com'), skIntegration(GA4, 'DISCONNECTED', null)],
-    connected: [skIntegration(GSC, 'CONNECTED', 'sc-domain:dermasuri.com'), skIntegration(GA4, 'CONNECTED', 'properties/318204771')],
-    empty: [skIntegration(GSC, 'CONNECTED', 'sc-domain:dermasuri.com'), skIntegration(GA4, 'CONNECTED', 'properties/318204771')],
+    gsc: [skIntegration(GSC, 'CONNECTED', 'sc-domain:northfield.example'), skIntegration(GA4, 'DISCONNECTED', null)],
+    expired: [skIntegration(GSC, 'EXPIRED', 'sc-domain:northfield.example'), skIntegration(GA4, 'DISCONNECTED', null)],
+    connected: [skIntegration(GSC, 'CONNECTED', 'sc-domain:northfield.example'), skIntegration(GA4, 'CONNECTED', 'properties/318204771')],
+    empty: [skIntegration(GSC, 'CONNECTED', 'sc-domain:northfield.example'), skIntegration(GA4, 'CONNECTED', 'properties/318204771')],
   },
 }
 
@@ -1849,7 +1850,7 @@ export const crmConversions = SK_DAYS.slice(-60).flatMap((date, i) => {
     const [engine, domain] = CRM_ENGINES.find(([, , w]) => (acc += w) >= x) ?? CRM_ENGINES[0]
     return {
       id: `cv_${date}_${k}`, occurredAt: `${date}T${String(9 + k * 3).padStart(2, '0')}:20:00Z`, referralEngine: engine, sourceDomain: domain,
-      landingPageUrl: `https://dermasuri.com${SK_AI_PAGES[Math.floor(crmRand() * SK_AI_PAGES.length)]}`,
+      landingPageUrl: `https://northfield.example${SK_AI_PAGES[Math.floor(crmRand() * SK_AI_PAGES.length)]}`,
       conversionType: 'PURCHASE', conversionValue: Math.round(32 + crmRand() * 64), currency: 'USD', crmSyncStatus: 'SYNCED',
       promptKey: CRM_PROMPTS[Math.floor(crmRand() * CRM_PROMPTS.length)],
     }
@@ -1951,13 +1952,13 @@ export const contentGaps = [
 ]
 // ContentDecayAuditDto { pageUrl, pageTitle, decayRisk, daysSinceLastUpdate, recommendation } + GAP: targetPromptId, suggestions[]
 export const contentPages = [
-  { id: 'cp_1', pageUrl: 'https://dermasuri.com/products/vitamin-c-serum', decayRisk: 'HIGH', daysSinceLastUpdate: 214, targetPromptId: promptsAbout(/vitamin c serum for dark/i, 1)[0], recommendation: 'No answer to the question in the first paragraph',
+  { id: 'cp_1', pageUrl: 'https://northfield.example/products/vitamin-c-serum', decayRisk: 'HIGH', daysSinceLastUpdate: 214, targetPromptId: promptsAbout(/vitamin c serum for dark/i, 1)[0], recommendation: 'No answer to the question in the first paragraph',
     suggestions: ['Open with a 40–60 word answer: what it does, for whom, how to use it.', 'Add the 15% concentration and pH in a short spec list.', 'Link the vitamin C vs niacinamide guide.'] },
-  { id: 'cp_2', pageUrl: 'https://dermasuri.com/collections/sunscreen', decayRisk: 'MEDIUM', daysSinceLastUpdate: 160, targetPromptId: promptsAbout(/sunscreen without white cast/i, 1)[0], recommendation: 'Doesn’t say which sunscreen leaves no white cast',
+  { id: 'cp_2', pageUrl: 'https://northfield.example/collections/sunscreen', decayRisk: 'MEDIUM', daysSinceLastUpdate: 160, targetPromptId: promptsAbout(/sunscreen without white cast/i, 1)[0], recommendation: 'Doesn’t say which sunscreen leaves no white cast',
     suggestions: ['Add a one-line “no white cast” note to each product card.', 'Add an FAQ: “Which sunscreen doesn’t leave a white cast?”'] },
-  { id: 'cp_3', pageUrl: 'https://dermasuri.com/blogs/journal/retinol-for-beginners', decayRisk: 'MEDIUM', daysSinceLastUpdate: 402, targetPromptId: promptsAbout(/retinol serum for beginners/i, 1)[0], recommendation: 'Out of date: last updated over a year ago',
+  { id: 'cp_3', pageUrl: 'https://northfield.example/blogs/journal/retinol-for-beginners', decayRisk: 'MEDIUM', daysSinceLastUpdate: 402, targetPromptId: promptsAbout(/retinol serum for beginners/i, 1)[0], recommendation: 'Out of date: last updated over a year ago',
     suggestions: ['Show an “Updated” date and a reviewer.', 'Replace the 2024 product list with current ones.', 'Answer “how often should beginners use retinol” in one sentence.'] },
-  { id: 'cp_4', pageUrl: 'https://dermasuri.com/products/niacinamide-booster', decayRisk: 'LOW', daysSinceLastUpdate: 96, targetPromptId: promptsAbout(/niacinamide serum for oily/i, 1)[0], recommendation: 'Never mentions oily skin, the main use people ask about',
+  { id: 'cp_4', pageUrl: 'https://northfield.example/products/niacinamide-booster', decayRisk: 'LOW', daysSinceLastUpdate: 96, targetPromptId: promptsAbout(/niacinamide serum for oily/i, 1)[0], recommendation: 'Never mentions oily skin, the main use people ask about',
     suggestions: ['Say who it’s for in the first line: oily, acne-prone skin.', 'Add the 10% concentration.'] },
 ]
 export const contentStates = {
@@ -1970,7 +1971,7 @@ export const contentStates = {
 // ---- Evidence Vault: CentralEvidenceItem { claim, evidenceType, source, url, extract, confidenceTier, isUserVerified }
 // GAP: backed / weak / unbacked (mapped from confidenceTier HIGH / MEDIUM+LOW / UNVERIFIED), several sources per claim,
 // source titles, the page a claim is on.
-const ev = (id, claim, page, tier, sources) => ({ id, claim, pageUrl: `https://dermasuri.com${page}`, confidenceTier: tier, isUserVerified: tier === 'HIGH', sources })
+const ev = (id, claim, page, tier, sources) => ({ id, claim, pageUrl: `https://northfield.example${page}`, confidenceTier: tier, isUserVerified: tier === 'HIGH', sources })
 const src = (domain, title, path = '') => ({ domain, title, url: `https://${domain}${path}` })
 export const evidenceItems = [
   ev('ev_1', '15% L-ascorbic acid brightens skin in 8 weeks', '/products/vitamin-c-serum', 'HIGH', [src('pubmed.ncbi.nlm.nih.gov', 'Topical vitamin C in skin pigmentation: a review', '/28155427'), src('aad.org', 'How to treat dark spots', '/public/everyday-care/dark-spots')]),
@@ -1996,8 +1997,8 @@ export const evidenceStates = {
 // ---- Executive Reports: ReportExportLog + ExecutiveReportSchedule (+ GAP: period, draft/scheduled/sent, sections used)
 export const execReports = [
   { id: 'rep_3', title: 'October performance', period: { from: '2026-10-01', to: '2026-10-31' }, createdAt: '2026-10-12T10:00:00Z', recipients: [], status: 'DRAFT', sections: ['visibility', 'prompts', 'citations', 'audit'] },
-  { id: 'rep_2', title: 'Q3 review for the board', period: { from: '2026-07-01', to: '2026-09-30' }, createdAt: '2026-10-02T09:00:00Z', recipients: ['ceo@dermasuri.com', 'cmo@dermasuri.com', 'growth@dermasuri.com'], status: 'SENT', sections: ['visibility', 'prompts', 'citations', 'audit', 'structured', 'trends'] },
-  { id: 'rep_1', title: 'Monthly visibility', period: { from: '2026-09-01', to: '2026-09-30' }, createdAt: '2026-09-28T08:00:00Z', recipients: ['marketing@dermasuri.com', 'cmo@dermasuri.com'], status: 'SCHEDULED', cadence: 'MONTHLY', sections: ['visibility', 'prompts', 'citations'] },
+  { id: 'rep_2', title: 'Q3 review for the board', period: { from: '2026-07-01', to: '2026-09-30' }, createdAt: '2026-10-02T09:00:00Z', recipients: ['ceo@northfield.example', 'cmo@northfield.example', 'growth@northfield.example'], status: 'SENT', sections: ['visibility', 'prompts', 'citations', 'audit', 'structured', 'trends'] },
+  { id: 'rep_1', title: 'Monthly visibility', period: { from: '2026-09-01', to: '2026-09-30' }, createdAt: '2026-09-28T08:00:00Z', recipients: ['marketing@northfield.example', 'cmo@northfield.example'], status: 'SCHEDULED', cadence: 'MONTHLY', sections: ['visibility', 'prompts', 'citations'] },
 ]
 export const execReportStates = {
   none: { reports: [] },
@@ -2037,7 +2038,7 @@ if (PREVIEW === 'first-sync') {
   const keepLast = (arr) => arr.splice(0, Math.max(0, arr.length - 1))
   keepLast(recentSyncs); keepLast(history); keepLast(historyMonthly); syncHistory.splice(1)
   syncHistory.forEach((r) => { r.visibility = 0; r.mentions = 0; r.cited = 0; r.missed += r.visible; r.visible = 0; r.delta = null; r.changes = null })
-  history.forEach((p) => { p.dermasuri = 0 }); historyMonthly.forEach((p) => { p.dermasuri = 0 })
+  history.forEach((p) => { p.northfield = 0 }); historyMonthly.forEach((p) => { p.northfield = 0 })
   visiblePrompts.splice(0)
   for (let i = trackedPrompts.length - 1; i >= 0; i--) if (trackedPrompts[i].status === 'visible') trackedPrompts.splice(i, 1)
   Object.assign(kpis, { score: 0, scoreDelta: null, visible: 0, missed: trackedPrompts.length, total: trackedPrompts.length, citedSources: 0 })

@@ -9,7 +9,7 @@ const P = { none: false, oneSync: false, never: [], missed: [] }
 test('the leaderboard is the Overview\'s numbers, by place', () => {
   setNoResult([])
   const rows = leaderboard('all', P)
-  assert.deepEqual(rows.map((r) => r.name), ['Dermasuri', 'CeraVe', 'The Ordinary', 'Paula’s Choice'])
+  assert.deepEqual(rows.map((r) => r.name), ['Northfield', 'CeraVe', 'The Ordinary', 'Paula’s Choice'])
   assert.deepEqual(rows.map((r) => r.rank), [1, 2, 3, 4])
   const you = rows[0]
   assert.equal(you.you, true)
@@ -34,14 +34,14 @@ test('places: an exact tie shares one, no result has none; sorting keeps "—" l
 
 test('where you rank, in one line', () => {
   const row = (name, visibility, you = false) => ({ domain: name, name, visibility, you })
-  const lead = rankLine(rankRows([row('Dermasuri', 73, true), row('CeraVe', 18), row('Other', 4)]))
-  assert.equal(lead.text, 'Dermasuri is #1 of 3. It leads CeraVe by 55 points.')
-  const behind = rankLine(rankRows([row('Leader', 41), row('Dermasuri', 40, true), row('C', 9), row('D', 8), row('E', 7), row('F', 6)]))
-  assert.equal(behind.text, 'Dermasuri is #2 of 6. Leader leads by 1 point.')
+  const lead = rankLine(rankRows([row('Northfield', 73, true), row('CeraVe', 18), row('Other', 4)]))
+  assert.equal(lead.text, 'Northfield is #1 of 3. It leads CeraVe by 55 points.')
+  const behind = rankLine(rankRows([row('Leader', 41), row('Northfield', 40, true), row('C', 9), row('D', 8), row('E', 7), row('F', 6)]))
+  assert.equal(behind.text, 'Northfield is #2 of 6. Leader leads by 1 point.')
   assert.equal(behind.other.name, 'Leader')
-  const tie = rankLine(rankRows([row('Dermasuri', 20, true), row('CeraVe', 20)]))
-  assert.equal(tie.text, 'Dermasuri shares #1 of 2 with CeraVe.')
-  assert.equal(rankLine(rankRows([row('Dermasuri', null, true), row('CeraVe', null)])), null) // no result: no line
+  const tie = rankLine(rankRows([row('Northfield', 20, true), row('CeraVe', 20)]))
+  assert.equal(tie.text, 'Northfield shares #1 of 2 with CeraVe.')
+  assert.equal(rankLine(rankRows([row('Northfield', null, true), row('CeraVe', null)])), null) // no result: no line
 })
 
 test('by engine: the best brand on each engine is marked; an engine with no result is null, never 0', () => {
@@ -114,7 +114,7 @@ test('the download is the leaderboard, then visibility by engine', () => {
   const csv = benchCsv('all', P, (e) => e.toUpperCase())
   const lines = csv.trim().split('\n')
   assert.equal(lines[0], 'Rank,Brand,Domain,Visibility %,Share of voice %,Mentions,Citations,Change since last sync (points)')
-  assert.match(lines[1], /^1,Dermasuri,dermasuri\.com,73,/)
+  assert.match(lines[1], /^1,Northfield,northfield\.example,73,/)
   assert.ok(lines.includes('Brand,CHATGPT visibility %,AIO visibility %,AIMODE visibility %,CLAUDE visibility %,GEMINI visibility %'))
   // no result: an empty cell, never 0
   assert.match(lines.at(-1), /,$/)

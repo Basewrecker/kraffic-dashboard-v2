@@ -47,7 +47,7 @@ export const Tile = ({ name, size = 'h-5 w-5 text-[11px] rounded-[5px]' }) => <s
 // an account: its site's logo and name. The sample domains are made up, and a made-up domain can belong to a real
 // business (or a parked page) with an unrelated favicon, so only the logos the mock already uses are fetched; the
 // rest show their initial, as SiteLogo does for any site without a logo
-const LOGOS = new Set(['dermasuri.com', 'skyluxtravel.com', 'asaptickets.com'])
+const LOGOS = new Set(['northfield.example', 'skyluxtravel.com', 'asaptickets.com'])
 export const Account = ({ s, sub = false, tiny = false }) => (
   <span className={`flex min-w-0 items-center ${tiny ? 'gap-1.5' : 'gap-2.5'}`}>
     <SiteLogo domain={LOGOS.has(s.domain) ? s.domain : null} name={s.client} className={tiny ? 'h-6 w-6 rounded-full' : 'h-6 w-6 rounded-md'} initialClass="text-[11px]" />

@@ -4,7 +4,7 @@ import { LIVE_FACTS_FIELDS, sampleFacts } from './live-facts-sample.js'
 import { DATES, dataFor } from './reports.js'
 
 test('the live-facts sample has exactly the app’s accountFacts fields, in order, for every sample brand', () => {
-  for (const b of ['foa', 'dermasuri', 'lumen']) assert.deepEqual(Object.keys(sampleFacts(b)), LIVE_FACTS_FIELDS, b)
+  for (const b of ['foa', 'northfield', 'lumen']) assert.deepEqual(Object.keys(sampleFacts(b)), LIVE_FACTS_FIELDS, b)
   assert.equal(sampleFacts('nobody'), null, 'a brand without a dataset has no facts')
   for (const b of ['brightside', 'northwind-derm']) { const f = sampleFacts(b); assert.deepEqual(Object.keys(f), LIVE_FACTS_FIELDS, b); assert.equal(f.missedRows.length, f.missed, `${b}: missed = its rows`); assert.equal(f.visible + f.missed, f.prompts); assert.equal(f.points.at(-1).visible, f.visible, `${b}: the latest point agrees with the count`) }
   assert.equal(sampleFacts('brightside').missed, 0, 'every prompt named')
@@ -12,7 +12,7 @@ test('the live-facts sample has exactly the app’s accountFacts fields, in orde
 })
 
 test('every number agrees with the sample datasets: prompts, visible, missed, shares, the week’s gained and lost, the engines that ran', () => {
-  for (const b of ['foa', 'dermasuri']) {
+  for (const b of ['foa', 'northfield']) {
     const d = dataFor(b)
     const f = sampleFacts(b)
     assert.equal(f.prompts, d.prompts)

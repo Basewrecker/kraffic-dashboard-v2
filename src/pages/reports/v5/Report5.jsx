@@ -6,6 +6,7 @@ import { createPortal } from 'react-dom'
 import { ChevronRight } from 'lucide-react'
 import './report5.css'
 import { ENGINE_NAMES, PERIODS } from '../../../data/reports'
+import { brandLogos } from '../../../data/mock'
 import { ENGINE_DOMAIN, NO_HISTORY } from './model'
 import { PlatformIcon } from '../../../components/dashboard/icons'
 import VisibilityHistory from '../../../components/dashboard/VisibilityHistory'
@@ -104,7 +105,7 @@ function Fav({ icon }) {
   // an engine: its own mark (AI Overview and AI Mode share google.com, so a favicon can't tell them apart)
   if (icon.engine) return <span className="fav eng" title={icon.name}><PlatformIcon id={icon.engine} size={16} /></span>
   if (bad || !icon.domain) return <span className="fav" style={{ background: 'var(--ink3)' }}>{(icon.name || '?')[0].toUpperCase()}</span>
-  return <span className="fav"><img src={favicon(icon.domain)} alt="" onError={() => setBad(true)} onLoad={(e) => e.currentTarget.naturalWidth <= 16 && setBad(true)} /></span>
+  return <span className="fav"><img src={brandLogos[icon.domain] ?? favicon(icon.domain)} alt="" onError={() => setBad(true)} onLoad={(e) => !brandLogos[icon.domain] && e.currentTarget.naturalWidth <= 16 && setBad(true)} /></span>
 }
 function Spark({ spark, w: cw }) {
   if (!spark) return <span className="spark" style={cw ? { width: cw } : undefined} />
@@ -113,7 +114,7 @@ function Spark({ spark, w: cw }) {
   const d = v.map((x, i) => `${i ? 'L' : 'M'}${((i / (v.length - 1)) * (W - 2) + 1).toFixed(1)},${(H - 1 - ((x - lo) / span) * (H - 2)).toFixed(1)}`).join('')
   return <span className="spark" style={cw ? { width: cw } : undefined}><svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} aria-hidden><path d={d} fill="none" stroke={spark.color} strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" /></svg></span>
 }
-// "/products/dermasuri-deep-exfoliating-mitt" → "/products/…deep-exfoliating-mitt"
+// "/products/northfield-deep-exfoliating-mitt" → "/products/…deep-exfoliating-mitt"
 function midCut(path, max = 26) {
   if (path.length <= max) return path
   const parts = path.split('/').filter(Boolean)

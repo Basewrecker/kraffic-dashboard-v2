@@ -1,5 +1,5 @@
 // Read-only prompt tables for a competitor view ("Viewing as X"): no statuses, briefs, tracking or bulk
-// actions — only search, sort, filters and Export. Dermasuri is marked only by font-600 ink.
+// actions — only search, sort, filters and Export. Northfield is marked only by font-600 ink.
 import { useEffect, useMemo, useState } from 'react'
 import PromptTable, { TopicTag } from './PromptTable'
 import LogoStack from './LogoStack'
@@ -11,7 +11,7 @@ import { OWN, hasResult } from '../../data/brandViews'
 import { useBrandView } from '../../hooks/useBrandView'
 import { brandName } from '../../utils/brand'
 
-// favicon stack (+ the name when there's only one; Dermasuri's in font-600 ink)
+// favicon stack (+ the name when there's only one; Northfield's in font-600 ink)
 function Winners({ domains, focal }) {
   if (!domains.length) return <span className="text-small text-stone-400">No brand cited</span>
   return (
@@ -96,7 +96,7 @@ export function FocalMissedTable() {
           mobile: 'extra',
           width: 240,
           skeleton: '96px',
-          // most contested first; Dermasuri wins break ties
+          // most contested first; Northfield wins break ties
           sort: { value: (r) => r.winners.length * 10 + (r.winners.includes(OWN.domain) ? 1 : 0), first: 'desc' },
           csv: (r) => r.winners.map(brandName).join(', '),
           cell: (r) => <Winners domains={r.winners} focal={focal.domain} />,

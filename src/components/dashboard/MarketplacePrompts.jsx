@@ -23,7 +23,7 @@ const WIDE = '@min-[440px]:order-none' // a narrow card reorders the cells (prom
 // Dev preview of the loading state: add ?loading to the URL.
 const loading = import.meta.env.DEV && new URLSearchParams(window.location.search).has('loading')
 
-// marketplace links are only tracked for Dermasuri: no table in a competitor view
+// marketplace links are only tracked for Northfield: no table in a competitor view
 export default function MarketplacePrompts() {
   return useBrandView().isOwnBrand ? <MarketplacePromptsCard /> : null
 }

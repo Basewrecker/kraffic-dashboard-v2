@@ -12,7 +12,7 @@ import { useBrandView } from '../../hooks/useBrandView'
 import { fmtDay, useTracking } from '../../store/trackingSettings'
 import { openAnswer } from './AnswerDrawer'
 
-// "Where ChatGPT mentions Dermasuri": the prompts an engine mentions the focal brand in, and the brand's pages it cites.
+// "Where ChatGPT mentions Northfield": the prompts an engine mentions the focal brand in, and the brand's pages it cites.
 // openEngineDrawer({ engine, tab, opener, brand }): engine = 'all' | 'aio' | …; tab = 'mentions' | 'pages';
 // brand = a tracked domain to see it for (default: the page's "Viewing as").
 // URL: ?drawer=engine&tab=mentions|cited&drawerEngine=<engine>[&drawerBrand=<key>] (?engine= is the dashboard's filter).

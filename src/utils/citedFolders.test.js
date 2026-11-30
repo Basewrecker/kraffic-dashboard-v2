@@ -3,19 +3,19 @@ import assert from 'node:assert/strict'
 import { HOMEPAGE, OTHER, PDFS, folderChange, folderInsight, folderLabel, folderOf, groupFolders, otherChange, pageOf, topFolders, wholePercents } from './citedFolders.js'
 
 test('a page: no scheme / host, no query string, no #anchor, no trailing slash', () => {
-  assert.equal(pageOf('https://www.dermasuri.com/blog/retinol-guide/?submission_source=footer#faq'), '/blog/retinol-guide')
+  assert.equal(pageOf('https://www.northfield.example/blog/retinol-guide/?submission_source=footer#faq'), '/blog/retinol-guide')
   assert.equal(pageOf('/blog/retinol-guide?utm_source=chatgpt.com'), '/blog/retinol-guide')
   assert.equal(pageOf('/blog/retinol-guide#how-often'), '/blog/retinol-guide')
-  assert.equal(pageOf('https://dermasuri.com'), '/')
-  assert.equal(pageOf('https://dermasuri.com/?ref=nav'), '/')
+  assert.equal(pageOf('https://northfield.example'), '/')
+  assert.equal(pageOf('https://northfield.example/?ref=nav'), '/')
   assert.equal(pageOf('blog//x/'), '/blog/x')
 })
 
 test('a folder: the first path segment; "/" = Homepage; any .pdf = Documents (PDF)', () => {
   assert.equal(folderOf('/blog/retinol-guide'), '/blog/')
-  assert.equal(folderOf('https://dermasuri.com/products/serum?variant=2'), '/products/')
+  assert.equal(folderOf('https://northfield.example/products/serum?variant=2'), '/products/')
   assert.equal(folderOf('/about'), '/about/')
-  assert.equal(folderOf('https://dermasuri.com/'), HOMEPAGE)
+  assert.equal(folderOf('https://northfield.example/'), HOMEPAGE)
   assert.equal(folderOf('/files/clinical-study-2026.pdf?dl=1'), PDFS)
   assert.equal(folderOf('/blog/whitepaper.PDF'), PDFS)
 })

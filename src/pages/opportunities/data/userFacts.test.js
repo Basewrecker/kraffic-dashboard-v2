@@ -78,8 +78,8 @@ test('questions: the response\'s answerable flags (not Expert review, not Draft 
 })
 
 test('kept in this browser per brand + prompt, next to the draft\'s key; text, not files; capped at CAP + 1 per file', () => {
-  assert.equal(dataKey('dermasuri.com', 'best azelaic acid cream for rosacea'), 'auden:content-data:v1:dermasuri.com:best azelaic acid cream for rosacea')
-  assert.equal(storageKey('dermasuri.com', 'x').replace('content-brief', 'content-data'), dataKey('dermasuri.com', 'x'))
+  assert.equal(dataKey('northfield.example', 'best azelaic acid cream for rosacea'), 'auden:content-data:v1:northfield.example:best azelaic acid cream for rosacea')
+  assert.equal(storageKey('northfield.example', 'x').replace('content-brief', 'content-data'), dataKey('northfield.example', 'x'))
   const data = { uploads: [{ ...doc('a.txt', 'y'.repeat(CAP + 500)), type: 'txt', bytes: 20500 }, { ...doc('b.pdf', ''), status: 'error' }], facts: [{ label: 'A', value: 'b' }, { label: '', value: '' }], questions: [q('fees', 'From $24'), q('reviews', '')], pasted: 'note' }
   const s = toStored(data)
   assert.deepEqual(Object.keys(s), ['facts', 'answers', 'pasted', 'documents'])

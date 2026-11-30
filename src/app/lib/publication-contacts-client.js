@@ -16,7 +16,7 @@ const SAMPLE = {
   },
   authors: {
     'https://www.glamour.com/story/best-moisturizers-for-dry-skin?fbclid=IwAR0x': { authorUrl: 'https://www.glamour.com/contributor/sample-author', authorName: 'Sample Author', status: 'found' },
-    'https://www.newbeauty.com/dermasuri-barrier-cream-review/': { authorUrl: 'https://www.newbeauty.com/author/sample-author/', authorName: 'Sample Author', status: 'found' },
+    'https://www.newbeauty.com/northfield-barrier-cream-review/': { authorUrl: 'https://www.newbeauty.com/author/sample-author/', authorName: 'Sample Author', status: 'found' },
   },
 }
 export const foundFor = (found, row) => ({ contact: found?.contacts?.[bare(row?.domain)] ?? null, author: row?.url ? found?.authors?.[row.url] ?? null : null })

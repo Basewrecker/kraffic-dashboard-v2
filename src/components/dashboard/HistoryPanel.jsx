@@ -22,7 +22,7 @@ export function HistoryButton({ kind, tipAlign = 'right', className = '' }) {
 
 function build(kind) {
   const h = getHistory({ granularity: 'weekly' })
-  const points = (h.data ?? h.points ?? []).filter((p) => p.dermasuri != null || p[h.series?.[0]?.key] != null)
+  const points = (h.data ?? h.points ?? []).filter((p) => p.northfield != null || p[h.series?.[0]?.key] != null)
   const you = h.series.find((s) => s.label === account.domain) ?? h.series[0]
   if (kind === 'share') {
     const cols = h.series.map((s) => ({ key: s.key, label: displayName(s.label), you: s.key === you.key }))

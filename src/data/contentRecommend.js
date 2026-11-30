@@ -189,7 +189,7 @@ function citedPagesFor(row, family) {
     // AI Overview's citing pages: AI Mode cites most of them too (PROPOSED 'aimode' tag, recommend.js R20); its own draw
     const google = rnd(key, `aio${i}`) < 0.5 ? ['aio', ...(rnd(key, `aimode${i}`) < 0.6 ? ['aimode'] : [])] : ['ai']
     const engines = [...(rank != null && rank <= 10 ? ['google'] : []), ...(aiCited ? google : [])]
-    const title = isOurs ? `${cap(productOf(row.prompt))}: the Dermasuri guide` : titleFor(row.prompt, p.host, i)
+    const title = isOurs ? `${cap(productOf(row.prompt))}: the Northfield guide` : titleFor(row.prompt, p.host, i)
     return { url: p.url, host: p.host, rank, engines, aiCited, formats, isOurs, title }
   })
   // the site's second page sits right after its first in the list (as the route lists a site's pages together)

@@ -39,7 +39,7 @@ export const SUBS = [
   S('Eco Pet Kind', 'jo@ecopetkind.com', 'Meridian Growth', 'Growth', 3200, 'Ended', '2026-11-21', [], '2026-04-21'),
   S('ASAP Tickets', 'billing@asaptickets.com', 'Auden AI', 'Authority', null, 'Set by hand', '2027-01-31', [], '2026-08-01'),
   // SAMPLES added for the Walbox round (24 in all): more accounts so the plan mix, the table and the charts have weight
-  S('Dermasuri', 'hello@dermasuri.com', 'Auden AI', 'Growth', 3500, 'Active', '2026-12-04', [], '2025-12-04'),
+  S('Northfield', 'hello@northfield.example', 'Auden AI', 'Growth', 3500, 'Active', '2026-12-04', [], '2025-12-04'),
   S('Halcyon Dental', 'front@halcyondental.com', 'Meridian Growth', 'Growth', 3200, 'Active', '2026-12-11', [], '2026-07-11'),
   S('Copper Lane Coffee', 'beans@copperlane.coffee', 'Acme Agency', 'Visibility', 2000, 'Active', '2026-12-27', [], '2026-11-27'),
   S('Tidewater Realty', 'ops@tidewaterrealty.com', 'Brightside Digital', 'Authority', 5800, 'Active', '2026-12-15', [], '2026-06-15'),

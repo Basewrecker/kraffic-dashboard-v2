@@ -14,7 +14,7 @@ import MissedPrompts from './MissedPrompts'
 import CompetitorPrompts from './CompetitorPrompts'
 import { FocalMissedTable, FocalRivalsTable } from './FocalTables'
 
-// Dermasuri gets the working tables (statuses, briefs, alerts); a competitor view gets read-only ones
+// Northfield gets the working tables (statuses, briefs, alerts); a competitor view gets read-only ones
 export function MissedPromptsTable() {
   return useBrandView().isOwnBrand ? <MissedPrompts /> : <FocalMissedTable />
 }
@@ -78,7 +78,7 @@ const firstVisibleCol = {
   cell: (r) => fmtDate(r.firstVisible),
 }
 
-// Answer drawer keys: Dermasuri's rows use numeric ids (tracked "v12"), competitor views tracked ids
+// Answer drawer keys: Northfield's rows use numeric ids (tracked "v12"), competitor views tracked ids
 const answerKey = (r) => (typeof r.id === 'number' ? `v${r.id}` : r.id)
 const actionCol = (label, icon) => ({
   key: 'action',

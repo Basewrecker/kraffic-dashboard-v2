@@ -64,7 +64,7 @@ test('every brand and engine in the mock: the card and Sync history agree and ad
   }
 })
 
-test("Dermasuri's latest sync: 73 vs 66 → ▲ 7 pts, +14 gained −4 lost → +10 prompts, and the visible counts agree", () => {
+test("Northfield's latest sync: 73 vs 66 → ▲ 7 pts, +14 gained −4 lost → +10 prompts, and the visible counts agree", () => {
   const v = withSyncChanges(getBrandView(TRACKED_BRANDS.find((b) => b.you).domain, 'all'))
   const [now, before] = v.syncHistory
   assert.deepEqual(changeParts(v.kpis.scoreDelta, v.kpis.netPrompts), { arrow: '▲', text: '7 pts vs last sync · +10 prompts' })

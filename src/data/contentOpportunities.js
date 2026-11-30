@@ -1,5 +1,5 @@
 // Opportunities → Content: the data that EXISTS in the app today, in its real shapes (app docs/content-opportunities-data.md).
-// The brands are the Overview's own sample set (Dermasuri and its competitors, the same logos); values are made up. What the page shows beyond these shapes is in
+// The brands are the Overview's own sample set (Northfield and its competitors, the same logos); values are made up. What the page shows beyond these shapes is in
 // ./contentOpportunities-proposed.js, which the app can't supply yet.
 
 // Prompt-data engine ids (the app's row.platforms). Google is two engines: 'google' = Google AI Overview, 'aimode' =
@@ -9,7 +9,7 @@ export const ENGINE_NAME = { google: 'Google AI Overview', aimode: 'Google AI Mo
 export const ENGINE_SHORT = { google: 'AI Overview', aimode: 'AI Mode', chatgpt: 'ChatGPT', gemini: 'Gemini', claude: 'Claude' }
 export const engineIcon = (e) => (e === 'google' ? 'aio' : e) // PlatformIcon ids ('aimode' is the same id)
 
-export const CO_BRAND = { name: 'Dermasuri', domain: 'dermasuri.com' } // the mock's own brand (data/mock.js account)
+export const CO_BRAND = { name: 'Northfield', domain: 'northfield.example' } // the mock's own brand (data/mock.js account)
 // tracked competitors (brief.competitors are domains of these)
 export const CO_BRANDS = {
   'cerave.com': { name: 'CeraVe' },

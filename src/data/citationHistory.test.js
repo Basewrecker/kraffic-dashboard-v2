@@ -9,7 +9,7 @@ import { pagePath } from './brandViews.js'
 import { citationsMentions } from './mock.js'
 
 const ALL = ['aio', 'aimode', 'gemini', 'chatgpt', 'claude', 'grok'] // ENGINE_ORDER: Google is two engines (AI Overview, AI Mode)
-const D = 'dermasuri.com'
+const D = 'northfield.example'
 const rowsOf = () => weekRows(D, 'all', ALL)
 const changesOf = (rows, metric = 'mentions') => rows.map((r) => weekChanges({ domain: D, metric, row: r, engine: 'all' }))
 afterEach(() => { setHistoryMock(undefined); setToday(null); setLoadTimeout(15000); setLoadDelay(null); resetWeeks() })

@@ -5,7 +5,7 @@ import { orderInsights, stamp } from './cardInsights.js'
 
 const map = {
   sync: { key: 'sync', text: 'Best sync: Sep 16 (74%).' },
-  history: { key: 'history', text: 'Dermasuri rose 7 points.' },
+  history: { key: 'history', text: 'Northfield rose 7 points.' },
   share: { key: 'share', text: 'You appear in 4× more answers than CeraVe.' },
 }
 
@@ -17,7 +17,7 @@ test('new insights first, then the page order; one already seen is not new', () 
 })
 
 test('a card whose sentence changed is new again', () => {
-  const seen = new Set([stamp({ key: 'history', text: 'Dermasuri held steady.' })])
+  const seen = new Set([stamp({ key: 'history', text: 'Northfield held steady.' })])
   assert.equal(orderInsights(map, seen).find((i) => i.key === 'history').isNew, true)
 })
 

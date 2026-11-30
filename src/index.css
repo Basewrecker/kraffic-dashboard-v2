@@ -144,7 +144,7 @@ body {
   --line-1: #6366DB;       /* indigo → cerave.com */
   --line-2: #E5484D;       /* red    → theordinary.com (shares only, never a drop: no clash with --negative) */
   --line-3: #3FCF9C;       /* mint   → paulaschoice.com */
-  --line-4: #C026D3;       /* fuchsia → dermasuri.com, only when viewing as a competitor */
+  --line-4: #C026D3;       /* fuchsia → northfield.example, only when viewing as a competitor */
   --line-check: #FFFFFF;   /* check mark on a filled legend box */
 }
 

@@ -3,7 +3,7 @@ import { X } from 'lucide-react'
 import { brandName, isDomain } from '../../utils/brand'
 import { isValidDomain, normalizeDomain } from '../../utils/domain'
 
-// A domain is stored normalised ("cerave.com"); anything else is kept as typed ("Derma Suri").
+// A domain is stored normalised ("cerave.com"); anything else is kept as typed ("North Field").
 export const toEntry = (raw) => {
   const t = String(raw).trim().replace(/\s+/g, ' ')
   const d = normalizeDomain(t)

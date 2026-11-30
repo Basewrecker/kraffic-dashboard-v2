@@ -97,7 +97,7 @@ export const FOOT_NOTE = 'No guaranteed placements or AI rankings. We commit to 
 // 1px hairline in dark mode so it doesn't vanish
 export const TRUSTED = [
   { name: 'Eco Pet Kind', domain: 'ecopetkind.com' }, { name: 'ASAP Tickets', domain: 'asaptickets.com' },
-  { name: 'Skylux Travel', domain: 'skyluxtravel.com' }, { name: 'Dermasuri', domain: 'dermasuri.com', darkTile: true },
+  { name: 'Skylux Travel', domain: 'skyluxtravel.com' }, { name: 'Northfield', domain: 'northfield.example', darkTile: true },
 ]
 
 const rank = (p) => [p.promptsPlus ? Infinity : p.prompts, p.competitors ?? Infinity, p.logins ?? Infinity]

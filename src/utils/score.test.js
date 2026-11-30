@@ -70,7 +70,7 @@ test('the history chart leaves a gap for the latest scan with no result, never a
   try {
     const gaps = engineGaps('gemini')
     assert.deepEqual(gaps, ['2026-09-07', '2026-10-05']) // the failed Sep 7 scan, and the latest under ?noresult=
-    const scale = { dermasuri: 0.8, cerave: 0.5, ordinary: 0.5, paulas: 0.5 }
+    const scale = { northfield: 0.8, cerave: 0.5, ordinary: 0.5, paulas: 0.5 }
     for (const granularity of ['weekly', 'monthly']) {
       const h = getHistory({ granularity, scale, gaps })
       const plain = getHistory({ granularity, scale })
@@ -80,13 +80,13 @@ test('the history chart leaves a gap for the latest scan with no result, never a
       assert.equal(h.stats.change, null)
       assert.equal(last.delta, null)
       // the points before it are untouched, but for the failed Sep 7 scan (a gap too)
-      assert.deepEqual(h.points.slice(0, -1).map((p) => (p.iso === '2026-09-07' ? null : p.dermasuri)), h.points.slice(0, -1).map((p) => p.dermasuri))
-      assert.deepEqual(h.points.slice(0, -1).filter((p) => p.iso !== '2026-09-07').map((p) => p.dermasuri), plain.points.slice(0, -1).filter((p) => p.iso !== '2026-09-07').map((p) => p.dermasuri))
+      assert.deepEqual(h.points.slice(0, -1).map((p) => (p.iso === '2026-09-07' ? null : p.northfield)), h.points.slice(0, -1).map((p) => p.northfield))
+      assert.deepEqual(h.points.slice(0, -1).filter((p) => p.iso !== '2026-09-07').map((p) => p.northfield), plain.points.slice(0, -1).filter((p) => p.iso !== '2026-09-07').map((p) => p.northfield))
       // Growth: the period with no result (and the one after a gap) stays in, as null, never a 0 bar
       const g = h.growth.points
       assert.equal(g.at(-1).date, last.date)
-      assert.equal(g.at(-1).dermasuri, null)
-      assert.ok(g.every((p) => p.dermasuri !== 0 || (p.values.dermasuri != null && p.prevs.dermasuri != null)))
+      assert.equal(g.at(-1).northfield, null)
+      assert.ok(g.every((p) => p.northfield !== 0 || (p.values.northfield != null && p.prevs.northfield != null)))
     }
     assert.deepEqual(engineGaps('chatgpt'), [])
     assert.deepEqual(engineGaps('all'), [])
@@ -112,11 +112,11 @@ test("Gemini's failed Sep 7 scan (sample data): its Sync history row and history
     assert.notEqual(fmtScore(own.visibility, '%'), '58%')
     assert.equal(fmtScore(own.visibility, '%'), '—')
     // the history chart on Gemini: a gap on Sep 7, not on any other engine
-    const scale = { dermasuri: 0.8, cerave: 0.5, ordinary: 0.5, paulas: 0.5 }
+    const scale = { northfield: 0.8, cerave: 0.5, ordinary: 0.5, paulas: 0.5 }
     const h = getHistory({ scale, gaps: engineGaps('gemini') })
-    assert.equal(h.points.find((p) => p.iso === '2026-09-07').dermasuri, null)
+    assert.equal(h.points.find((p) => p.iso === '2026-09-07').northfield, null)
     assert.equal(h.points.find((p) => p.iso === '2026-09-16').delta, null)
-    assert.ok(h.points.filter((p) => p.iso !== '2026-09-07').every((p) => isScore(p.dermasuri)))
+    assert.ok(h.points.filter((p) => p.iso !== '2026-09-07').every((p) => isScore(p.northfield)))
     assert.equal(noResultText('gemini', 'Sep 7, 2026'), 'No result from Gemini in the Sep 7 scan')
   } finally {
     setNoResult(undefined)

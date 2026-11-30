@@ -9,8 +9,8 @@ import { DATES, dataFor } from './reports.js'
 import { sampleFacts } from './live-facts-sample.js'
 
 export const PROPOSED_FIELDS = ['engines[].points', 'missedRows[].topic', 'missedRows[].engines', 'headToHead[]', 'topics[]', 'topicShare[]', 'competitors[].points', 'competitors[].cited', 'points[].share', 'points[].gained', 'points[].lost', 'lostRows[]']
-const BASE = { foa: 'foa', dermasuri: 'dermasuri', lumen: 'dermasuri', brightside: 'dermasuri', 'northwind-derm': 'foa' }
-const DS_KEY = { foa: 'foa', dermasuri: 'dermasuri', lumen: 'dermasuri', brightside: 'dermasuri', 'northwind-derm': 'foa' }
+const BASE = { foa: 'foa', northfield: 'northfield', lumen: 'northfield', brightside: 'northfield', 'northwind-derm': 'foa' }
+const DS_KEY = { foa: 'foa', northfield: 'northfield', lumen: 'northfield', brightside: 'northfield', 'northwind-derm': 'foa' }
 
 // prompt → topic, from every place a dataset names a prompt with its topic
 function topicMap(d) {

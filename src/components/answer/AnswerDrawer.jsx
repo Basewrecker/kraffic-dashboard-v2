@@ -187,7 +187,7 @@ function writeChanges(v) {
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`
 const siteName = (domain) => brandName(domain)
 
-// "Dermasuri is newly mentioned. 1 brand and 4 sources were added, 2 brands and 1 source dropped, and about half the answer was rewritten."
+// "Northfield is newly mentioned. 1 brand and 4 sources were added, 2 brands and 1 source dropped, and about half the answer was rewritten."
 function changeSentence(c, cur, name) {
   const first = {
     still: `${name} is still mentioned.`,

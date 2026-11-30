@@ -39,7 +39,7 @@ const q = () => {
 // the workspace (the seller on the invoice): product name, legal name and support address are data, never fixed copy
 export const WORKSPACE = { product: 'Auden AI', legalName: 'Auden Labs, Inc.', support: 'support@auden.ai', owner: 'billing@northfield.example' }
 // ^ owner: the address receipts go to. SAMPLE (Billing page rebuild, owner 2026-11-29: "Receipt email uses the demo
-// brand, not dermasuri.com"): the Done card's sample brand, Northfield, on a reserved domain. The app must supply it.
+// brand, not northfield.example"): the Done card's sample brand, Northfield, on a reserved domain. The app must supply it.
 // SAMPLE billing details (the Billing tab's "Payment & details"): a made-up company, address and tax ID for the same
 // sample brand. The app must supply the customer's own (the payment provider's customer record).
 export const BILLING_DETAILS = { company: 'Northfield Ltd.', address: '48 Harbour Street, Suite 300\nPortland, OR 97204\nUnited States', taxId: 'US EIN 12-3456789', email: WORKSPACE.owner }

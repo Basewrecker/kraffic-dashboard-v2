@@ -1,5 +1,5 @@
 // Search Console match for a prompt: the app's lib/gsc-match.js shapes (analyzePrompt / bestPageFor, and the route's
-// states), sample data only. MADE-UP numbers: the skincare list (Dermasuri) is derived from the mock's own sample
+// states), sample data only. MADE-UP numbers: the skincare list (Northfield) is derived from the mock's own sample
 // queries (contentOpportunities-proposed.js gscKeywordsFor); the reverse-mortgage account (rm-1) uses the app's sample
 // for an invented lender, renamed to that account's made-up domain. Never client Search Console data.
 //
@@ -168,7 +168,7 @@ export function analyzeRows(prompt, rows, { suggestedPath, cited = () => false, 
 
 // the skincare list: the mock's sample queries for the prompt (gscKeywordsFor), plus, for some prompts, one account or
 // local query, and for a few, nothing about the topic at all (the brand has no page for it: a "create")
-function dermasuriRows(row) {
+function northfieldRows(row) {
   const prompt = row.prompt
   const r = rnd(prompt, 'gsc-kind')
   // people rarely type the whole prompt: its word-for-word query is left out, so the heads are the shorter searches
@@ -282,7 +282,7 @@ export function gscMatchFor(row, { state = gscMatchState(), cited = () => false 
   if (state === 'no-data') {
     return { ...routeBase(domain), totals: { queries: 0, pages: 0, clicks: 0, impressions: 0 }, matchingQueries: 0, queries: [], bestQuery: null, publishOn: { action: 'create', suggestedPath }, topQueryPages: [], pages: [] }
   }
-  const a = rm ? RM_ANALYSIS : analyzeRows(row.prompt, state === 'low-volume' ? dermasuriRows(row).map((k, i) => ({ ...k, impressions: 3 + (i % 6), clicks: 0 })) : dermasuriRows(row), {
+  const a = rm ? RM_ANALYSIS : analyzeRows(row.prompt, state === 'low-volume' ? northfieldRows(row).map((k, i) => ({ ...k, impressions: 3 + (i % 6), clicks: 0 })) : northfieldRows(row), {
     suggestedPath, cited, competitors: Object.entries(CO_BRANDS).map(([domain, b]) => ({ domain, name: b.name })),
     // the best-ranked page rarely gets all of a query's impressions: 70–95% on the busiest queries
     shareOf: (r) => (r.impressions >= 1000 ? +(0.7 + rnd(`${row.prompt}|${r.keyword}`, 'share') * 0.25).toFixed(2) : 1),

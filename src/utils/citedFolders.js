@@ -10,7 +10,7 @@ export const HOMEPAGE = 'Homepage'
 export const PDFS = 'Documents (PDF)'
 export const OTHER = 'other'
 
-// "https://www.dermasuri.com/blog/x/?submission_source=footer#faq" | "/blog/x?utm=1" → "/blog/x"; "" | "/" → "/"
+// "https://www.northfield.example/blog/x/?submission_source=footer#faq" | "/blog/x?utm=1" → "/blog/x"; "" | "/" → "/"
 export function pageOf(url) {
   let s = String(url ?? '').trim()
   s = s.replace(/^[a-z][a-z0-9+.-]*:\/\/[^/?#]*/i, '') // scheme + host

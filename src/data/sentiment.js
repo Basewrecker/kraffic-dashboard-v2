@@ -305,62 +305,62 @@ const RUN_TIMES = [
 const S = (text, tone) => ({ text, tone, mark: null })
 const CATALOGUE = [
   { id: 'p1', tones: 'NNPPPPPP', url: 'https://www.byrdie.com/best-niacinamide-serums-5089123?utm_source=chatgpt.com', domain: 'byrdie.com', path: '/best-niacinamide-serums-5089123', title: 'The 14 Best Niacinamide Serums, Tested by Editors', engines: ['google', 'chatgpt'], sentences: [
-    S('Dermasuri’s 10% serum was the gentlest formula we tested, with no stinging even on reactive skin.', 'positive'),
+    S('Northfield’s 10% serum was the gentlest formula we tested, with no stinging even on reactive skin.', 'positive'),
     S('At $24 it sits in the middle of the pack on price.', 'neutral')] },
-  { id: 'p2', tones: 'PPPPPPPP', url: 'https://www.reddit.com/r/SkincareAddiction/comments/1f3k9xq/dermasuri_barrier_cream_3_months_in_review/', domain: 'reddit.com', path: '/r/SkincareAddiction/comments/1f3k9xq/dermasuri_barrier_cream_3_months_in_review/', title: 'Dermasuri barrier cream: 3 months in (review)', engines: ['google', 'chatgpt', 'claude'], sentences: [
-    S('Three months in and my redness is visibly calmer; Dermasuri is my holy grail now.', 'positive'),
+  { id: 'p2', tones: 'PPPPPPPP', url: 'https://www.reddit.com/r/SkincareAddiction/comments/1f3k9xq/northfield_barrier_cream_3_months_in_review/', domain: 'reddit.com', path: '/r/SkincareAddiction/comments/1f3k9xq/northfield_barrier_cream_3_months_in_review/', title: 'Northfield barrier cream: 3 months in (review)', engines: ['google', 'chatgpt', 'claude'], sentences: [
+    S('Three months in and my redness is visibly calmer; Northfield is my holy grail now.', 'positive'),
     S('Shipping to Canada took almost two weeks though.', 'negative')] },
-  { id: 'p3', tones: 'NNNGGGGG', url: 'https://www.trustpilot.com/review/dermasuri.com?page=2', domain: 'trustpilot.com', path: '/review/dermasuri.com', title: 'Dermasuri reviews | Read customer service reviews', engines: ['google', 'chatgpt'], sentences: [
+  { id: 'p3', tones: 'NNNGGGGG', url: 'https://www.trustpilot.com/review/northfield.example?page=2', domain: 'trustpilot.com', path: '/review/northfield.example', title: 'Northfield reviews | Read customer service reviews', engines: ['google', 'chatgpt'], sentences: [
     S('Ordered twice and both times the pump on the bottle broke within a week.', 'negative'),
     S('Customer service took nine days to reply to my refund request.', 'negative')] },
-  { id: 'p4', tones: '..PPPPPP', url: 'https://www.healthline.com/health/beauty-skin-care/fragrance-free-moisturizers#dermasuri', domain: 'healthline.com', path: '/health/beauty-skin-care/fragrance-free-moisturizers', title: 'Fragrance-Free Moisturizers Dermatologists Recommend', engines: ['google', 'claude'], sentences: [
-    S('Dermasuri is one of the few brands whose whole line is fragrance-free and tested on sensitive skin.', 'positive')] },
+  { id: 'p4', tones: '..PPPPPP', url: 'https://www.healthline.com/health/beauty-skin-care/fragrance-free-moisturizers#northfield', domain: 'healthline.com', path: '/health/beauty-skin-care/fragrance-free-moisturizers', title: 'Fragrance-Free Moisturizers Dermatologists Recommend', engines: ['google', 'claude'], sentences: [
+    S('Northfield is one of the few brands whose whole line is fragrance-free and tested on sensitive skin.', 'positive')] },
   { id: 'p5', tones: 'NNNNNNMM', url: 'https://www.dermstore.com/blog/ceramide-creams-compared/', domain: 'dermstore.com', path: '/blog/ceramide-creams-compared/', title: 'Ceramide Creams Compared: Which One Is Right for You?', engines: ['google', 'chatgpt'], sentences: [
-    S('Dermasuri, CeraVe and La Roche-Posay all use a 3:1:1 lipid ratio.', 'neutral'),
-    S('Dermasuri’s cream left skin the softest of the three after a week.', 'positive'),
-    S('The last of the Dermasuri cream is hard to squeeze out of the tube.', 'negative')] },
+    S('Northfield, CeraVe and La Roche-Posay all use a 3:1:1 lipid ratio.', 'neutral'),
+    S('Northfield’s cream left skin the softest of the three after a week.', 'positive'),
+    S('The last of the Northfield cream is hard to squeeze out of the tube.', 'negative')] },
   { id: 'p6', tones: 'NNNNNNNN', url: 'https://www.allure.com/story/best-skin-care-brands-2026?utm_source=chatgpt.com&utm_medium=referral', domain: 'allure.com', path: '/story/best-skin-care-brands-2026', title: 'The Best Skin-Care Brands of 2026', engines: ['google'], sentences: [
-    S('Newer names on the list include Dermasuri and Bubble.', 'neutral')] },
-  { id: 'p7', tones: 'NNNNNNNN', url: 'https://incidecoder.com/products/dermasuri-barrier-repair-cream', domain: 'incidecoder.com', path: '/products/dermasuri-barrier-repair-cream', title: 'Dermasuri Barrier Repair Cream: ingredients explained', engines: ['chatgpt', 'claude'], sentences: [
-    S('Dermasuri Barrier Repair Cream contains ceramide NP, cholesterol and 2% niacinamide.', 'neutral')] },
+    S('Newer names on the list include Northfield and Bubble.', 'neutral')] },
+  { id: 'p7', tones: 'NNNNNNNN', url: 'https://incidecoder.com/products/northfield-barrier-repair-cream', domain: 'incidecoder.com', path: '/products/northfield-barrier-repair-cream', title: 'Northfield Barrier Repair Cream: ingredients explained', engines: ['chatgpt', 'claude'], sentences: [
+    S('Northfield Barrier Repair Cream contains ceramide NP, cholesterol and 2% niacinamide.', 'neutral')] },
   { id: 'p8', tones: 'NNNNNN.N', url: 'https://www.cosmopolitan.com/style-beauty/beauty/g4417/best-drugstore-moisturizers/', domain: 'cosmopolitan.com', path: '/style-beauty/beauty/g4417/best-drugstore-moisturizers/', title: '20 Best Drugstore Moisturizers, According to Derms', engines: ['google'], sentences: [
-    S('Dermasuri is sold online and at a handful of Target stores.', 'neutral')] },
-  { id: 'p9', tones: 'NNNNNNNN', url: 'https://www.skincarisma.com/products/dermasuri/niacinamide-10-serum/ingredient_list', domain: 'skincarisma.com', path: '/products/dermasuri/niacinamide-10-serum/ingredient_list', title: 'Dermasuri Niacinamide 10% Serum: ingredient analysis', engines: ['chatgpt'], sentences: [
-    S('The Dermasuri serum is free of alcohol, essential oils and silicones.', 'neutral')] },
+    S('Northfield is sold online and at a handful of Target stores.', 'neutral')] },
+  { id: 'p9', tones: 'NNNNNNNN', url: 'https://www.skincarisma.com/products/northfield/niacinamide-10-serum/ingredient_list', domain: 'skincarisma.com', path: '/products/northfield/niacinamide-10-serum/ingredient_list', title: 'Northfield Niacinamide 10% Serum: ingredient analysis', engines: ['chatgpt'], sentences: [
+    S('The Northfield serum is free of alcohol, essential oils and silicones.', 'neutral')] },
   { id: 'p10', tones: 'NNNPPPPP', url: 'https://www.refinery29.com/en-us/2026/03/11384021/sensitive-skin-routine-dermatologist?gclid=Cj0KCQ', domain: 'refinery29.com', path: '/en-us/2026/03/11384021/sensitive-skin-routine-dermatologist', title: 'A Dermatologist’s Routine for Sensitive Skin', engines: ['google', 'chatgpt'], sentences: [
-    S('I recommend Dermasuri to patients who react to everything; it rarely irritates.', 'positive')] },
+    S('I recommend Northfield to patients who react to everything; it rarely irritates.', 'positive')] },
   { id: 'p11', tones: 'NNNNNNNN', url: 'https://en.wikipedia.org/wiki/Niacinamide', domain: 'wikipedia.org', path: '/wiki/Niacinamide', title: 'Niacinamide - Wikipedia', engines: ['claude'], sentences: [
-    S('Brands that sell 10% serums include The Ordinary, Paula’s Choice and Dermasuri.', 'neutral')] },
-  { id: 'p12', tones: 'NNNNNGGG', url: 'https://www.makeupalley.com/product/showreview.asp/ItemId=231447/Gentle-Cleanser/Dermasuri/Cleansers', domain: 'makeupalley.com', path: '/product/showreview.asp/ItemId=231447/Gentle-Cleanser/Dermasuri/Cleansers', title: 'Dermasuri Gentle Cleanser reviews', engines: ['google'], sentences: [
-    S('For the price, the Dermasuri cleanser runs out far too fast.', 'negative'),
+    S('Brands that sell 10% serums include The Ordinary, Paula’s Choice and Northfield.', 'neutral')] },
+  { id: 'p12', tones: 'NNNNNGGG', url: 'https://www.makeupalley.com/product/showreview.asp/ItemId=231447/Gentle-Cleanser/Northfield/Cleansers', domain: 'makeupalley.com', path: '/product/showreview.asp/ItemId=231447/Gentle-Cleanser/Northfield/Cleansers', title: 'Northfield Gentle Cleanser reviews', engines: ['google'], sentences: [
+    S('For the price, the Northfield cleanser runs out far too fast.', 'negative'),
     S('It does leave my skin soft.', 'positive')] },
   { id: 'p13', tones: 'NNNNNNMM', url: 'https://www.glamour.com/story/best-moisturizers-for-dry-skin?fbclid=IwAR0x', domain: 'glamour.com', path: '/story/best-moisturizers-for-dry-skin', title: 'The Best Moisturizers for Dry Skin', engines: ['google', 'chatgpt', 'claude'], sentences: [
-    S('Dermasuri’s cream kept dry patches away all day.', 'positive'),
-    S('Under makeup, the Dermasuri cream felt heavy by midday.', 'negative')] },
+    S('Northfield’s cream kept dry patches away all day.', 'positive'),
+    S('Under makeup, the Northfield cream felt heavy by midday.', 'negative')] },
   { id: 'p14', tones: '.NNNNNNN', url: 'https://www.vogue.com/article/clean-beauty-brands', domain: 'vogue.com', path: '/article/clean-beauty-brands', title: 'Clean Beauty Brands Worth Knowing', engines: ['google'], sentences: [] },
   { id: 'p15', tones: 'GGNNNNNN', url: 'https://www.womenshealthmag.com/beauty/a19883421/best-face-serums/', domain: 'womenshealthmag.com', path: '/beauty/a19883421/best-face-serums/', title: 'The Best Face Serums for Every Skin Concern', engines: ['google', 'chatgpt'], sentences: [
-    S('Dermasuri sells a 10% niacinamide serum and a vitamin C serum.', 'neutral'),
-    S('Our tester’s Dermasuri vitamin C serum turned orange within weeks.', 'negative')] },
+    S('Northfield sells a 10% niacinamide serum and a vitamin C serum.', 'neutral'),
+    S('Our tester’s Northfield vitamin C serum turned orange within weeks.', 'negative')] },
   { id: 'p16', tones: 'PPPPPPPP', url: 'https://www.nytimes.com/wirecutter/reviews/best-moisturizers/', domain: 'nytimes.com', path: '/wirecutter/reviews/best-moisturizers/', title: 'The Best Moisturizers | Reviews by Wirecutter', engines: ['google', 'chatgpt', 'claude'], sentences: [
-    S('Our runner-up, Dermasuri, absorbed faster than any other cream we tried.', 'positive'),
+    S('Our runner-up, Northfield, absorbed faster than any other cream we tried.', 'positive'),
     S('It does cost more than our top pick.', 'negative')] },
-  { id: 'p17', tones: 'NNNNNNNN', url: null, domain: 'beautypedia.com', path: '/products/dermasuri-vitamin-c-serum', title: 'Dermasuri Vitamin C Serum review', engines: ['chatgpt'], sentences: [
-    S('The Dermasuri formula uses 15% ascorbic acid in an airless pump.', 'neutral')] },
-  { id: 'p18', tones: 'NNNNNNUU', url: 'https://www.influenster.com/reviews/dermasuri?ref=search', domain: 'influenster.com', path: '/reviews/dermasuri', title: 'Dermasuri reviews on Influenster', engines: ['google'], sentences: [] },
-  { id: 'p19', tones: 'GGGNNNNN', url: 'https://theskincareedit.com/dermasuri-vs-cerave-barrier-cream', domain: 'theskincareedit.com', path: '/dermasuri-vs-cerave-barrier-cream', title: 'Dermasuri vs CeraVe: which barrier cream wins?', engines: ['google', 'chatgpt'], sentences: [
-    S('Dermasuri costs about twice as much as CeraVe for a similar formula.', 'negative'),
+  { id: 'p17', tones: 'NNNNNNNN', url: null, domain: 'beautypedia.com', path: '/products/northfield-vitamin-c-serum', title: 'Northfield Vitamin C Serum review', engines: ['chatgpt'], sentences: [
+    S('The Northfield formula uses 15% ascorbic acid in an airless pump.', 'neutral')] },
+  { id: 'p18', tones: 'NNNNNNUU', url: 'https://www.influenster.com/reviews/northfield?ref=search', domain: 'influenster.com', path: '/reviews/northfield', title: 'Northfield reviews on Influenster', engines: ['google'], sentences: [] },
+  { id: 'p19', tones: 'GGGNNNNN', url: 'https://theskincareedit.com/northfield-vs-cerave-barrier-cream', domain: 'theskincareedit.com', path: '/northfield-vs-cerave-barrier-cream', title: 'Northfield vs CeraVe: which barrier cream wins?', engines: ['google', 'chatgpt'], sentences: [
+    S('Northfield costs about twice as much as CeraVe for a similar formula.', 'negative'),
     S('Both are fragrance-free.', 'neutral')] },
-  { id: 'p20', tones: 'NNNNNNUU', url: 'https://www.youtube.com/watch?v=Qd8sR3ofxLk&utm_source=chatgpt.com', domain: 'youtube.com', path: '/watch', title: 'My $60 sensitive-skin routine (Dermasuri, Vanicream)', engines: ['google'], sentences: [] },
+  { id: 'p20', tones: 'NNNNNNUU', url: 'https://www.youtube.com/watch?v=Qd8sR3ofxLk&utm_source=chatgpt.com', domain: 'youtube.com', path: '/watch', title: 'My $60 sensitive-skin routine (Northfield, Vanicream)', engines: ['google'], sentences: [] },
   { id: 'p21', tones: 'NNNGNNNN', url: 'https://www.reviewed.com/beauty/best-right-now/the-best-face-cleansers', domain: 'reviewed.com', path: '/beauty/best-right-now/the-best-face-cleansers', title: 'The Best Face Cleansers of 2026', engines: ['google'], sentences: [
-    S('Dermasuri ships free on orders over $35.', 'neutral'),
-    S('The Dermasuri cleanser ran out in under a month.', 'negative')] },
-  { id: 'p22', tones: '......MM', url: 'https://www.newbeauty.com/dermasuri-barrier-cream-review/', domain: 'newbeauty.com', path: '/dermasuri-barrier-cream-review/', title: 'Dermasuri Barrier Cream review: worth the price?', engines: ['chatgpt', 'claude'], sentences: [
-    S('The Dermasuri cream calmed a flare-up in two days.', 'positive'),
+    S('Northfield ships free on orders over $35.', 'neutral'),
+    S('The Northfield cleanser ran out in under a month.', 'negative')] },
+  { id: 'p22', tones: '......MM', url: 'https://www.newbeauty.com/northfield-barrier-cream-review/', domain: 'newbeauty.com', path: '/northfield-barrier-cream-review/', title: 'Northfield Barrier Cream review: worth the price?', engines: ['chatgpt', 'claude'], sentences: [
+    S('The Northfield cream calmed a flare-up in two days.', 'positive'),
     S('At twice the price of drugstore creams, it’s hard to call it a bargain.', 'negative')] },
   { id: 'p23', tones: '.......P', url: 'https://www.self.com/story/best-moisturizers-for-sensitive-skin', domain: 'self.com', path: '/story/best-moisturizers-for-sensitive-skin', title: 'The Best Moisturizers for Sensitive Skin, Tested', engines: ['google', 'chatgpt'], sentences: [
-    S('Dermasuri was the only cream none of our sensitive-skin testers reacted to.', 'positive')] },
+    S('Northfield was the only cream none of our sensitive-skin testers reacted to.', 'positive')] },
   { id: 'p24', tones: 'GG......', url: 'https://www.harpersbazaar.com/beauty/skin-care/a61234567/new-serum-launches/', domain: 'harpersbazaar.com', path: '/beauty/skin-care/a61234567/new-serum-launches/', title: 'The New Serum Launches We Tried This Summer', engines: ['google'], sentences: [
-    S('Two of our testers broke out within a week of starting the Dermasuri serum.', 'negative')] },
+    S('Two of our testers broke out within a week of starting the Northfield serum.', 'negative')] },
 ]
 const TONE_CODE = { P: 'positive', N: 'neutral', M: 'mixed', G: 'negative', U: 'unscored' }
 

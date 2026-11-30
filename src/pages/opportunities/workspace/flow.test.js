@@ -76,8 +76,8 @@ test('engineVerdicts: named where not missing; else the first other brand seen o
 })
 
 test('stepValue: what each finished step chose', () => {
-  const base = { gsc: 'connected', gscDomain: 'dermasuri.com', target: { kind: 'page', path: '/blog/x' }, data: { uploads: [], facts: [], questions: [], pasted: '' }, dataSkipped: false, draft: null }
-  assert.equal(stepValue(0, base), 'dermasuri.com')
+  const base = { gsc: 'connected', gscDomain: 'northfield.example', target: { kind: 'page', path: '/blog/x' }, data: { uploads: [], facts: [], questions: [], pasted: '' }, dataSkipped: false, draft: null }
+  assert.equal(stepValue(0, base), 'northfield.example')
   assert.equal(stepValue(0, { ...base, gsc: 'skipped' }), 'Not connected')
   assert.equal(stepValue(1, base), '/blog/x')
   assert.equal(stepValue(1, { ...base, target: { kind: 'new', slug: '/guides/y' } }), 'New: /guides/y')

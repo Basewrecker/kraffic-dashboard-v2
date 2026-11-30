@@ -36,7 +36,7 @@ test('the 14-day timeline: 15 ticks from today, weekends marked, paused schedule
   assert.equal(day(t.ticks[14].date), '11/11')
   assert.deepEqual(t.ticks.filter((x) => x.weekend).map((x) => day(x.date)), ['10/31', '11/1', '11/7', '11/8'])
   assert.deepEqual(t.ticks.filter((x) => x.monthStart).map((x) => day(x.date)), ['10/28', '11/1'])
-  // FOA weekly ×2, FOA CEO, Dermasuri weekly ×2, Dermasuri client update
+  // FOA weekly ×2, FOA CEO, Northfield weekly ×2, Northfield client update
   assert.equal(t.items.length, 8) // the after-sync schedule adds its two Mondays
   assert.equal(t.items[0].label, 'CEO summary · Finance of America · Sun 8am · 1 person')
   const paused = timeline(schedules.map((s) => ({ ...s, paused: s.id === 's-foa-week' })), TODAY, 14)
@@ -64,7 +64,7 @@ test('a row: the last report sent, the earlier ones, at most 8 verdict dots olde
 test('small words', () => {
   assert.equal(initials('Dana Wells'), 'DW')
   assert.equal(initials('Ana Maria Ruiz'), 'AR')
-  assert.equal(initials('mia.chen@dermasuri.com'), 'MC')
+  assert.equal(initials('mia.chen@northfield.example'), 'MC')
   assert.equal(initials(''), '?')
   assert.equal(relDays(0), 'today')
   assert.equal(relDays(1), 'tomorrow')

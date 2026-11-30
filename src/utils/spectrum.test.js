@@ -201,7 +201,7 @@ test('biggest move: the most pages that changed tone, not the score', () => {
 })
 
 test('pages match across runs by URL (www, trailing slash and query ignored)', () => {
-  assert.equal(urlKey('https://www.Trustpilot.com/review/dermasuri.com/?utm=x'), urlKey('trustpilot.com/review/dermasuri.com'))
+  assert.equal(urlKey('https://www.Trustpilot.com/review/northfield.example/?utm=x'), urlKey('trustpilot.com/review/northfield.example'))
   assert.notEqual(urlKey('reddit.com/r/a'), urlKey('reddit.com/r/b'))
 })
 

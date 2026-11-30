@@ -37,11 +37,11 @@ const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`
 const round1 = (x) => Math.round(x * 10) / 10
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 
-// your listing on a marketplace for one prompt ("/p/dermasuri-niacinamide-serum/-/A-81012")
+// your listing on a marketplace for one prompt ("/p/northfield-niacinamide-serum/-/A-81012")
 // the product named in the prompt, without the question around it ("buy vitamin C serum online" → "vitamin-c-serum")
 const FRAME = new Set('buy online best price on amazon where to reviews and ratings rated under 20 for sensitive skin dermatologist in stock gift set bundle deal is worth it oily'.split(' '))
 export function listingPath(p, market) {
-  const item = `dermasuri-${slug(p.prompt).split('-').filter((w) => !FRAME.has(w)).join('-')}`
+  const item = `northfield-${slug(p.prompt).split('-').filter((w) => !FRAME.has(w)).join('-')}`
   return market === 'Amazon' ? `/${item}/dp/B0${7000 + p.id}` : `/p/${item}/-/A-${81000 + p.id}`
 }
 

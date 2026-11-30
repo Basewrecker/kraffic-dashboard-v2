@@ -9,7 +9,7 @@ const sections = (r) => r.blocks.filter((b) => b.type === 'section').map((b) => 
 const hero = (r) => block(r, 'hero')
 const v2sections = (r) => r.blocks.filter((b) => b.type === 'v2section').map((b) => b.data)
 
-const RIVAL = { foa: 'longbridge', dermasuri: 'cerave' }
+const RIVAL = { foa: 'longbridge', northfield: 'cerave' }
 const ALL = () => [{ kind: 'ceo', period: '30d' }, { kind: 'content' }]
 const table = (r) => sections(r).find((s) => s.visual.kind === 'topicTable').visual
 const MOMENTUM = new Set(['momentum', 'leadLines'])
@@ -39,9 +39,9 @@ test('follow-up chips: per report, from what its data can answer; never an engin
   const chips = followUpsFor(r)
   assert.deepEqual(chips.map((c) => c.text), ['Show the answers where Longbridge is named', 'Which pages should we write?', 'Make a client version', 'Only AI Overview answers'])
   for (const c of chips) assert.ok(c.ask || refine(r.opts, c.text), `${c.text}: a change the box understands`)
-  // Dermasuri ran AI Overview and ChatGPT only
+  // Northfield ran AI Overview and ChatGPT only
   for (const o of [{ kind: 'weekly', period: 'week' }, { kind: 'rival', compare: ['cerave'] }, { kind: 'content' }]) {
-    const texts = followUpsFor(buildReport({ brand: 'dermasuri', ...o })).map((c) => c.text)
+    const texts = followUpsFor(buildReport({ brand: 'northfield', ...o })).map((c) => c.text)
     assert.ok(texts.length > 0)
     assert.ok(!texts.some((x) => /Gemini|Claude|^Add /.test(x)), texts.join(' | '))
   }
@@ -67,7 +67,7 @@ test('the question and templates set the kind; a set chip wins', () => {
   assert.equal(resolveOpts({ brand: 'foa' }, 'CEO summary: are we winning in AI search?').kind, 'ceo')
   assert.equal(resolveOpts({ brand: 'foa', period: 'quarter' }, 'how did we do this week').period, 'quarter')
   assert.equal(inferOpts('How did we do this week?').period, 'week')
-  for (const b of ['foa', 'dermasuri']) for (const t of templatesFor(b)) assert.equal(buildReport({ brand: b, ...t.sets }, t.prompt).kind, t.kind, `${b} ${t.id}`)
+  for (const b of ['foa', 'northfield']) for (const t of templatesFor(b)) assert.equal(buildReport({ brand: b, ...t.sets }, t.prompt).kind, t.kind, `${b} ${t.id}`)
 })
 
 test('refine: short instructions become a new version; anything else is not understood', () => {
@@ -113,9 +113,9 @@ test('the library: saved reports and earlier runs, newest first; groups by week 
 })
 
 test('suggestions: four, the competitor one names the closest tracked rival; each one’s settings give that kind', () => {
-  const s = suggestionsFor('dermasuri')
+  const s = suggestionsFor('northfield')
   assert.deepEqual(s.map((x) => x.text), ['Weekly summary: what moved this week', 'CEO summary: are we winning in AI search?', 'Where is CeraVe beating us?', 'What should we write next?'])
-  for (const x of s) assert.equal(buildReport({ brand: 'dermasuri', ...x.sets }, x.text).kind, x.kind, x.id)
+  for (const x of s) assert.equal(buildReport({ brand: 'northfield', ...x.sets }, x.text).kind, x.kind, x.id)
   assert.equal(suggestionsFor('foa')[2].text, 'Where is Longbridge beating us?')
 })
 
@@ -140,11 +140,11 @@ test('New report suggestions: ready on the mock data; until a live brand’s dat
 test('the thread: the options line, the follow-up chips (each one understood), and a new report kept with the saved ones', () => {
   assert.equal(optsLine({ period: 'week', audience: 'team', length: 'one' }), 'This week · Team · One page')
   assert.deepEqual(stepsFor({ brand: 'foa', period: 'week' }), ['Reading 2 syncs', 'Comparing 7 brands', 'Writing the summary'])
-  const w = buildReport({ brand: 'dermasuri', kind: 'weekly', period: 'week', length: 'detailed' })
+  const w = buildReport({ brand: 'northfield', kind: 'weekly', period: 'week', length: 'detailed' })
   assert.deepEqual(followUpsFor(w).map((c) => c.text), ['Make it shorter', 'Focus on CeraVe', 'Make a client version', 'Only AI Overview answers'])
   for (const c of followUpsFor(w)) assert.ok(refine(w.opts, c.text), c.text)
   const before = libraryItems().length
-  const id = addReport('Where is CeraVe beating us?', { brand: 'dermasuri', period: '30d', audience: 'team', length: 'one' })
+  const id = addReport('Where is CeraVe beating us?', { brand: 'northfield', period: '30d', audience: 'team', length: 'one' })
   assert.equal(reportById(id).title, 'Where is CeraVe beating us?')
   assert.equal(libraryItems().length, before + 1)
   assert.equal(libraryItems()[0].id, id)
@@ -153,16 +153,16 @@ test('the thread: the options line, the follow-up chips (each one understood), a
 })
 
 test('the library: brand-scoped series (with their runs) and one-off reports', () => {
-  const ds = library('dermasuri')
+  const ds = library('northfield')
   assert.deepEqual(ds.series.map((x) => x.title), ['Weekly summary', 'Client update', 'Competitor gap'])
   assert.equal(ds.scheduled, 3)
-  assert.ok(ds.oneOffs.every((r) => r.brand === 'dermasuri'))
+  assert.ok(ds.oneOffs.every((r) => r.brand === 'northfield'))
   assert.ok(!ds.oneOffs.some((r) => ['r-ds-week', 'r-ds-client', 'r-ds-cerave'].includes(r.id)), 'a scheduled report is a series, not a one-off')
   assert.ok(library('foa').oneOffs.some((r) => r.id === 'r-foa-longbridge'))
   const all = library()
   assert.equal(all.series.length, 5)
   assert.equal(all.scheduled, 5)
-  assert.deepEqual(new Set(all.oneOffs.map((r) => r.brand)), new Set(['foa', 'dermasuri']))
+  assert.deepEqual(new Set(all.oneOffs.map((r) => r.brand)), new Set(['foa', 'northfield']))
   assert.deepEqual(library('lumen').series, [])
 })
 
@@ -173,7 +173,7 @@ test('series runs: one per run of the schedule, newest first; the newest is the 
   assert.equal(week[0].headline, buildReport(reportById('r-ds-week').opts).headline)
   assert.deepEqual(week.map((r) => r.date), [...DATES].reverse().slice(0, 7))
   assert.ok(week.slice(1).every((r) => r.run && r.from === r.idx - 1))
-  assert.equal(week[1].change, `+${dataFor('dermasuri').series.named[6] - dataFor('dermasuri').series.named[5]} answers`)
+  assert.equal(week[1].change, `+${dataFor('northfield').series.named[6] - dataFor('northfield').series.named[5]} answers`)
   const client = seriesRuns(schedules.find((x) => x.id === 's-ds-client'))
   assert.deepEqual(client.map((r) => r.idx), [7, 5, 3, 1])
   const ceo = seriesRuns(schedules.find((x) => x.id === 's-foa-ceo'))
@@ -189,7 +189,7 @@ const FRAMES = (brand) => [{ kind: 'weekly', period: 'week' }, { kind: 'weekly',
 const words = (s) => s.split(/\s+/).length
 
 test('the standard frame: every kind is a header · KPI strip · two visuals · a slim table; engines that didn’t run are named, never estimated', () => {
-  for (const brand of ['foa', 'dermasuri']) {
+  for (const brand of ['foa', 'northfield']) {
     const d = dataFor(brand)
     for (const o of FRAMES(brand)) {
       const r = buildReport({ brand, length: 'detailed', ...o })
@@ -217,12 +217,12 @@ test('the standard frame: every kind is a header · KPI strip · two visuals · 
 })
 
 test('weekly summary (frame): the KPIs, the 8-week chart, the net change by topic, the engine lines, the topics table with short next steps and prompts to open', () => {
-  const d = dataFor('dermasuri')
-  const r = buildReport({ brand: 'dermasuri', kind: 'weekly', period: 'week', length: 'detailed' })
+  const d = dataFor('northfield')
+  const r = buildReport({ brand: 'northfield', kind: 'weekly', period: 'week', length: 'detailed' })
   const f = r.frame
   assert.equal(f.question, 'What moved this week?')
-  assert.equal(f.finding, 'Dermasuri is in 7 more AI answers than last week, led by keratosis pilaris. Sensitive skin slipped.')
-  assert.deepEqual(f.kpis.map((x) => [x.label, x.value, x.delta ?? null]), [['Answers naming Dermasuri', 111, 7], ['Won this week', 9, null], ['Lost this week', 2, null], ['Visibility score', 70, 4], ['Share of voice', 73, 3]])
+  assert.equal(f.finding, 'Northfield is in 7 more AI answers than last week, led by keratosis pilaris. Sensitive skin slipped.')
+  assert.deepEqual(f.kpis.map((x) => [x.label, x.value, x.delta ?? null]), [['Answers naming Northfield', 111, 7], ['Won this week', 9, null], ['Lost this week', 2, null], ['Visibility score', 70, 4], ['Share of voice', 73, 3]])
   assert.ok(f.kpis.filter((x) => x.delta != null).every((x) => x.since === 'last week'))
   assert.deepEqual(f.left.bands.map((b) => b.bars[0].value), d.series.named)
   assert.deepEqual(f.left.bands.map((b) => b.bars[0].tone), [...Array(7).fill('tint'), 'primary'])
@@ -254,7 +254,7 @@ test('weekly summary (frame): the KPIs, the 8-week chart, the net change by topi
     for (const [e, x] of Object.entries(d.engines)) { assert.equal(won[e] ?? 0, x[period][0], `${period} ${e} won`); assert.equal(lost[e] ?? 0, x[period][1], `${period} ${e} lost`) }
   }
   // the client's version speaks to the client
-  const c = buildReport({ brand: 'dermasuri', kind: 'weekly', period: '30d', audience: 'client', length: 'detailed' }).frame
+  const c = buildReport({ brand: 'northfield', kind: 'weekly', period: '30d', audience: 'client', length: 'detailed' }).frame
   assert.equal(c.question, 'What moved this month?')
   assert.match(c.finding, /^You’re in \d+ more AI answers than Sep 28/)
   assert.equal(c.table.columns.at(-1).label, 'What we’re doing next')
@@ -289,14 +289,14 @@ test('competitor gap (frame): the KPIs lead with the prompts they win; the chart
     assert.deepEqual(f.table.filters.map((x) => x.key), ['topic', 'engine'])
     assert.equal(f.table.pageSize, 10)
   }
-  assert.match(buildReport({ brand: 'dermasuri', kind: 'rival', compare: ['cerave'] }).frame.finding, /^CeraVe wins 18 of your 152 prompts/)
+  assert.match(buildReport({ brand: 'northfield', kind: 'rival', compare: ['cerave'] }).frame.finding, /^CeraVe wins 18 of your 152 prompts/)
 })
 
 test('CEO summary (frame): the finding, the KPIs, share of voice by week (3 lines, 0–100), where you stand, the topics table with the lead and the change, the pages AI cites most', () => {
-  const d = dataFor('dermasuri')
-  const f = buildReport({ brand: 'dermasuri', kind: 'ceo', period: '30d', length: 'detailed' }).frame
+  const d = dataFor('northfield')
+  const f = buildReport({ brand: 'northfield', kind: 'ceo', period: '30d', length: 'detailed' }).frame
   assert.equal(f.question, 'Are we winning in AI search?')
-  assert.equal(f.finding, 'Yes. Dermasuri is in 73% of AI answers, four times CeraVe, and the lead grew 10 points.')
+  assert.equal(f.finding, 'Yes. Northfield is in 73% of AI answers, four times CeraVe, and the lead grew 10 points.')
   assert.deepEqual(f.kpis.map((x) => [x.label, x.value, x.delta ?? null]), [['Share of voice', 73, 7], ['Lead over CeraVe', 55, 10], ['Topics you lead', 4, null], ['Answers won', 18, null], ['Answers lost', 4, null]])
   assert.ok(f.kpis.filter((x) => x.delta != null).every((x) => x.since === 'Sep 28'))
   assert.equal(f.kpis[2].of, 6)
@@ -308,7 +308,7 @@ test('CEO summary (frame): the finding, the KPIs, share of voice by week (3 line
   // where you stand: the square grid by share of voice, ranked, with the change since the start
   assert.equal(f.right.kind, 'grid')
   assert.equal(f.right.ranked, true)
-  assert.deepEqual(f.right.cells.map((x) => [x.label, x.n, x.tone]), [['Dermasuri', 73, 'primary'], ['CeraVe', 18, 'rival'], ['The Ordinary', 4, 'tint'], ['Paula’s Choice', 3, 'tint'], ['Others', 2, 'neutral']])
+  assert.deepEqual(f.right.cells.map((x) => [x.label, x.n, x.tone]), [['Northfield', 73, 'primary'], ['CeraVe', 18, 'rival'], ['The Ordinary', 4, 'tint'], ['Paula’s Choice', 3, 'tint'], ['Others', 2, 'neutral']])
   assert.equal(f.right.cells[0].delta, 7)
   assert.deepEqual(f.right.byEngine.rows.map((e) => [e.name, e.won, e.lost]), [['AI Overview', 11, 1], ['ChatGPT', 7, 3]])
   assert.deepEqual(f.kpis[2].segments, { n: 4, of: 6, tone: 'primary' })
@@ -320,20 +320,20 @@ test('CEO summary (frame): the finding, the KPIs, share of voice by week (3 line
     const t = d.topicLead[i]
     assert.equal(x.lead, t.d)
     assert.equal(x.prompts, t.prompts)
-    assert.equal(x.leader.name, t.d > 0 ? 'Dermasuri' : t.who)
+    assert.equal(x.leader.name, t.d > 0 ? 'Northfield' : t.who)
     assert.ok(x.leader.domain, x.text)
     if (t.d < 0) { assert.match(x.step.label, /^Win back /); assert.ok(words(x.step.label) <= 6) } else assert.equal(x.step, null)
   }
   assert.equal(f.table.rows.find((x) => x.text === 'Keratosis pilaris').net, 7)
   assert.equal(f.table.rows.find((x) => x.text === 'Ingrown hairs').net, 0)
   assert.equal(f.pages.rows.length, 3)
-  assert.deepEqual(f.pages.rows[0], { path: '/products/dermasuri-deep-exfoliating-mitt', type: 'Product page', n: 21 })
+  assert.deepEqual(f.pages.rows[0], { path: '/products/northfield-deep-exfoliating-mitt', type: 'Product page', n: 21 })
   // behind: the finding says so
   assert.match(buildReport({ brand: 'foa', kind: 'ceo', period: '30d' }).frame.finding, /^(Yes|Not yet)\./)
 })
 
 test('missing prompts (frame): the KPIs add up; missing by topic; who’s named; the topics to write for with short next steps', () => {
-  for (const brand of ['foa', 'dermasuri']) {
+  for (const brand of ['foa', 'northfield']) {
     const d = dataFor(brand)
     const f = buildReport({ brand, kind: 'content', length: 'detailed' }).frame
     const missing = d.prompts - d.series.named.at(-1)
@@ -376,7 +376,7 @@ test('custom question (frame): the frame that answers it, one "How I read your q
 })
 
 test('what to do follows the question: no two kinds of report suggest the same steps', () => {
-  const titles = (o) => buildReport({ brand: 'dermasuri', length: 'detailed', ...o }).frame.steps.map((a) => a.title)
+  const titles = (o) => buildReport({ brand: 'northfield', length: 'detailed', ...o }).frame.steps.map((a) => a.title)
   const sets = [titles({ kind: 'weekly', period: 'week' }), titles({ kind: 'ceo' }), titles({ kind: 'rival', compare: ['cerave'] }), titles({ kind: 'content' })]
   for (const x of sets) assert.ok(x.length > 0)
   for (let i = 0; i < sets.length; i++) for (let j = i + 1; j < sets.length; j++) assert.ok(!sets[i].some((t) => sets[j].includes(t)), `${i} and ${j} share a step`)
