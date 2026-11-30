@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { PLANS } from '../plan/catalog.js'
-import { deltaLabel, limitsLine, planChange, prorate } from './change.js'
+import { planChange, prorate } from './change.js'
 
 const P = Object.fromEntries(PLANS.map((p) => [p.id, p]))
 const when = { today: '2026-11-27', renews: '2026-12-27', used: 152 }
@@ -47,14 +47,4 @@ test('no plan to compare with: no deltas', () => {
   assert.equal(c.kind, 'new')
   assert.equal(c.deltas.prompts, null)
   assert.deepEqual(c.added, [])
-})
-test('deltaLabel: sign, count and a singular word for one', () => {
-  assert.deepEqual(deltaLabel(100, 'prompt'), { sign: '+', n: 100, word: 'prompts' })
-  assert.deepEqual(deltaLabel(-1, 'login'), { sign: '−', n: 1, word: 'login' })
-  assert.equal(deltaLabel(0, 'login'), null)
-})
-test('limitsLine: the checkout summary’s old → new line, plain where nothing compares', () => {
-  assert.equal(limitsLine(P.authority, P.growth), '200 → 300 prompts · 5 → 10 competitors')
-  assert.equal(limitsLine(P.visibility, P.growth), '200 → 100 prompts · 5 → 3 competitors')
-  assert.equal(limitsLine(P.growth, null), '200 prompts · 5 competitors')
 })

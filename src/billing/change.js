@@ -57,15 +57,3 @@ export function planChange(plan, current, { price = null, currentPrice = null, h
     over: Math.max(0, used - plan.prompts),
   }
 }
-
-// the checkout summary's muted line (round 4): "200 → 300 prompts · 5 → 10 competitors"; a limit with nothing to
-// compare with (no plan, or the same number) reads on its own ("300 prompts")
-const pair = (from, to, word) => (from == null || from === to ? `${to} ${word}` : `${from} → ${to} ${word}`)
-export const limitsLine = (plan, current) => [pair(current?.prompts, plan.prompts, 'prompts'), pair(current?.competitors, plan.competitors, 'competitors')].join(' · ')
-
-// "+100 prompts", "−2 competitors", "+1 engine": a signed count with its word (a true minus); null for no change
-export function deltaLabel(n, word) {
-  if (n == null || n === 0) return null
-  const w = Math.abs(n) === 1 ? word : `${word}s`
-  return { sign: n > 0 ? '+' : '−', n: Math.abs(n), word: w }
-}

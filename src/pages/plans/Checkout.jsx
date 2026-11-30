@@ -22,7 +22,8 @@ import Done, { CardsPreview, preloadCalm, preloadDone } from './checkout/Done'
 //   summary goes back to Plans, which carries the persuasion: the chips and the Compare plans table)
 //   left   "Pay with": the wallet's official black button when the device has one, "or", the card block, Country,
 //          then "Receipt to <email> · Edit" with "+ Add business details" on the same line
-//   right  the summary, a quiet panel: plan + "200 → 300 prompts · 5 → 10 competitors" + Change; "Due today" with the
+//   right  the summary, a quiet panel: plan + "300 prompts · 10 competitors · 5 logins" + Change (never an old → new
+//          limits line: owner, 2026-11-30); "Due today" with the
 //          amount big and "Prorated for the rest of this month"; "Then $6,000/mo from Dec 27"; the terms; the one black
 //          button ("Pay $2,333.33"); "Payments secured by Stripe"
 //   1040px wide, centred, 64px between the columns; the header on the same width (owner's polish pass, 2026-11-29)
