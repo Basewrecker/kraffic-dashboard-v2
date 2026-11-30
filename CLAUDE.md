@@ -57,6 +57,8 @@ repo.
   segmented controls, chips, tabs) before inventing new ones.
 - Every card handles full, small and empty brands, plus loading and error states. Screenshots at 1440 and 390 wide,
   light and dark.
+- **Billing and Plans copy follows the app's approved wording** (owner, 2026-11-30): when the app has a string for it,
+  the mock uses it exactly (button labels, tips, notices; read the app's billing components and their tests, read only).
 - **Never add a "What changes" / plan-comparison table to checkout or plan-change screens** (owner, 2026-11-30):
   no old-plan-against-new-plan block on checkout, review, plan change, downgrade or any billing dialog or banner.
   The plan card and the Compare plans link cover it. Before sending billing screenshots, check every billing

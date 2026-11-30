@@ -66,8 +66,8 @@ export function GroupSwitch({ value, onChange, id }) {
 // ---------------------------------------------------------------- the card's button, by state
 // Billing NOT live: today's page. "Current plan" / "Upgrade" / "Switch" / "Talk to us"; a click sends a request email
 // and the button's slot carries "Sending…", "Request sent ✓", "Try again".
-// Billing live (the brief, screen 1): Subscribe · Finish payment · Manage subscription (ink) · Upgrade · Switch ·
-// Withdraw (on the booked plan) · Keep my plan · Pay now. A team member and an admin viewing as a client see them
+// Billing live: Subscribe · Finish payment · Manage subscription (ink) · Upgrade now · Upgrade at renewal · Switch at
+// renewal · Withdraw (on the booked plan) · Processing: the app's labels. A team member and an admin viewing as a client see them
 // disabled with the reason in the dark tip. A state's line goes in the card's note slot, never under the button. A plan with no price (Enterprise, a custom plan) keeps
 // "Talk to us".
 // → { label, look, off (a tooltip: disabled), dead (disabled, no tooltip), helper (the note slot's line), act, tag }
@@ -80,32 +80,39 @@ function cardAction(plan, b, current) {
     return { label: a, look: a === 'Current plan' ? 'ink' : 'soft', dead: a === 'Current plan', act: a === 'Current plan' ? null : 'request', legacy: true }
   }
   if (plan.custom || priceOf(plan.id) == null) return { label: 'Talk to us', look: 'soft', act: 'request', legacy: true }
-  const guard = (x) => (b.who === 'viewas' ? { ...x, off: 'Can’t change plans from this view', helper: null } : b.who === 'member' ? { ...x, off: 'Only the account owner can change the plan.', helper: null } : x)
+  // The live labels and tips are the app's own strings (owner, 2026-11-30: "The mock always follows the app's approved
+  // wording"; app: components/dashboard-redesign/billing/billing-ui.tsx BillingCardAction and its constants):
+  //   the current plan        "Manage subscription", ink (active, cancelling and past due alike)
+  //   a plan that costs more  "Upgrade now" (owner, 2026-11-29: it starts today, prorated)
+  //   any other plan          "Upgrade at renewal" (bigger by its limits) or "Switch at renewal"
+  //   cancelling / past due   the same labels, off, with CANCELLING_TIP / PAST_DUE_TIP
+  //   a bank payment open     that plan "Processing" (off, BANK_TIP_CHANGE); every other change off with the same tip
+  //   a payment started       its plan "Finish payment" (ink); the others off: "You started a payment for …"
+  //   demo / no plan / ended  "Subscribe" on the current plan (ink), else the short label; Enterprise "Talk to us"
+  //   who can't act           VIEWING_TIP_BILLING / TEAM_TIP in the disabled button's dark tip
+  // One wording is the owner's, not the app's: CANCELLING_TIP says "Resume your plan to switch."; the owner's "Keep my
+  // plan" answer (2026-11-30: no "Resume" anywhere) makes it "Keep your plan to switch." here.
+  const VIEWING_TIP = 'Can’t change plans from this view', TEAM_TIP = 'Only the account owner can change the plan.'
+  const blocked = b.who === 'viewas' ? VIEWING_TIP : b.who === 'member' ? TEAM_TIP : null
+  const guard = (x) => (blocked ? { ...x, off: blocked, helper: null } : x)
+  const short = planAction(plan, current) === 'Upgrade' ? 'Upgrade' : 'Switch'
+  const change = current && priceOf(plan.id) > (priceOf(current.id) ?? Infinity) ? 'Upgrade now' : short === 'Upgrade' ? 'Upgrade at renewal' : 'Switch at renewal'
+  const manage = guard({ label: 'Manage subscription', look: 'ink', act: 'manage' })
   switch (b.status) {
-    case 'demo': return guard({ label: !mine && planAction(plan, current) === 'Upgrade' ? 'Upgrade' : 'Subscribe', look: mine ? 'ink' : 'soft', act: 'review', tag: mine ? 'Your demo plan' : null })
+    case 'demo': return guard({ label: mine ? 'Subscribe' : short, look: mine ? 'ink' : 'soft', act: 'review' })
     case 'pending': return b.pending.plan.id === plan.id
-      ? guard({ label: 'Finish payment', look: 'ink', act: 'pay', helper: <>You started a payment for {plan.name}. <Pending n="decision 13">It’s held until <B>{date(b.pending.heldUntil)}</B>, {b.pending.heldTime}.</Pending></> })
-      : { label: 'Subscribe', look: 'soft', dead: true }
-    case 'active':
-      if (mine) return guard({ label: 'Manage subscription', look: 'ink', act: 'manage' }) // the current plan's button is the ink one (as the app)
-      // a bank payment for another plan is processing (final pass, 2026-11-30; the app's rule and words): that plan reads
-      // "Processing", and no other change can be made until it clears
-      if (b.processing) return b.processing.plan.id === plan.id
-        ? { label: 'Processing', look: 'soft', dead: true, helper: <>Your plan changes once your bank payment clears, around <B>{date(b.processing.clears)}</B>.</> }
-        : { label: planAction(plan, current) === 'Upgrade' ? 'Upgrade' : 'Switch', look: 'soft', off: b.who === 'viewas' ? 'Can’t change plans from this view' : 'Your bank payment is processing. Your plan changes once it clears; nothing else can be changed until then.' }
-      // the booked plan's card (owner, 2026-11-28, as the app): "Switching to Growth on Dec 27" in the note slot, and Withdraw
+      ? guard({ label: 'Finish payment', look: 'ink', act: 'pay' })
+      : { label: current ? short : 'Subscribe', look: 'soft', off: blocked ?? `You started a payment for ${b.pending.plan.name}. Finish or change it first.` }
+    case 'active': {
+      if (mine) return manage
+      const BANK_TIP_CHANGE = 'Your bank payment is processing. Your plan changes once it clears; nothing else can be changed until then.'
+      if (b.processing) return { label: b.processing.plan.id === plan.id ? 'Processing' : short, look: 'soft', off: blocked ?? BANK_TIP_CHANGE }
+      // the booked plan's card (owner, 2026-11-28): "Switching to Growth on Dec 27" in the note slot, and Withdraw
       if (b.scheduled?.plan.id === plan.id) return guard({ label: 'Withdraw', look: 'soft', act: 'withdraw', helper: <>Switching to <B>{plan.name}</B> on <B>{date(b.scheduled.starts)}</B></> })
-      // both go to the checkout. An upgrade starts today and charges only the prorated difference for the rest of the
-      // month (owner, 2026-11-29; was "charged in full", round 2); a smaller plan starts at the renewal, no charge today
-      return planAction(plan, current) === 'Upgrade'
-        ? guard({ label: 'Upgrade', look: 'soft', act: 'review' })
-        : guard({ label: 'Switch', look: 'soft', act: 'review' })
-    case 'cancelling': return mine
-      ? guard({ label: 'Keep my plan', look: 'ink', act: 'resume', helper: <>Your plan ends <B>{date(b.paidThrough)}</B>.</> })
-      : { label: planAction(plan, current) === 'Upgrade' ? 'Upgrade at renewal' : 'Switch at renewal', look: 'soft', off: b.who === 'viewas' ? 'Can’t change plans from this view' : 'Keep your plan to switch.' }
-    case 'pastdue': return mine
-      ? guard({ label: 'Pay now', look: 'soft', act: 'payinvoice' }) // not black: the banner above has the page's one black Pay now
-      : { label: planAction(plan, current) === 'Upgrade' ? 'Upgrade at renewal' : 'Switch at renewal', look: 'soft', off: b.who === 'viewas' ? 'Can’t change plans from this view' : 'Pay the overdue invoice to switch plans.' }
+      return guard({ label: change, look: 'soft', act: 'review' })
+    }
+    case 'cancelling': return mine ? manage : { label: change, look: 'soft', off: blocked ?? 'Keep your plan to switch.' }
+    case 'pastdue': return mine ? manage : { label: change, look: 'soft', off: blocked ?? 'Pay the overdue invoice to switch plans.' }
     // no plan / hand-set, ended, demo ended. One black primary per view: the most chosen plan's; the others are outlined
     default: return guard({ label: 'Subscribe', look: plan.tag === 'Most chosen' ? 'ink' : 'soft', act: 'review' })
   }
