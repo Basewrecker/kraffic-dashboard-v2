@@ -1670,6 +1670,7 @@ html[data-theme="dark"] {
    --eng-perplexity: Perplexity's own mark colour (icons.jsx). --card-visa: Visa's blue on a light tile. */
 :root {
   --tier-visibility: #38BDF8; --tier-growth: #818CF8; --tier-authority: #4F46E5; --tier-enterprise: #A78BFA;
+  --tier-next-visibility: #BCB9F5; --tier-next-growth: #8E89EE; --tier-next-authority: #4F46E5; --tier-next-enterprise: #3731A0; /* PROPOSED (one indigo ramp), awaiting the owner's approval: used only by the swatch preview (checkout/TierSwatches.jsx) */
   --eng-perplexity: #20808D;
   --card-visa: #1434CB;
   --bill-hero-shadow: 0 1px 2px rgb(23 20 18 / 0.04), 0 16px 40px -24px rgb(23 20 18 / 0.18);
@@ -1681,11 +1682,13 @@ html[data-theme="dark"] {
 }
 html[data-theme="dark"] {
   --tier-visibility: #5FCAF9; --tier-growth: #A8AFFA; --tier-authority: #716AEA; --tier-enterprise: #C5B2FC;
+  --tier-next-visibility: #C3C0F6; --tier-next-growth: #9C97F0; --tier-next-authority: #716AEA; --tier-next-enterprise: #5A55BB;
   --eng-perplexity: #32B8C9; --card-visa: #FFFFFF; --bill-hero-shadow: 0 1px 0 rgb(255 255 255 / 0.04) inset; --bill-grid: #222222;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --tier-visibility: #5FCAF9; --tier-growth: #A8AFFA; --tier-authority: #716AEA; --tier-enterprise: #C5B2FC;
+    --tier-next-visibility: #C3C0F6; --tier-next-growth: #9C97F0; --tier-next-authority: #716AEA; --tier-next-enterprise: #5A55BB;
     --eng-perplexity: #32B8C9; --card-visa: #FFFFFF; --bill-hero-shadow: 0 1px 0 rgb(255 255 255 / 0.04) inset; --bill-grid: #222222;
   }
 }

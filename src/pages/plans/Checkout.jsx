@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { AlertCircle } from 'lucide-react'
 import { navigate } from '../../router'
 import { setParams, useParams } from '../../components/audit/parts'
@@ -42,6 +42,7 @@ import Done, { CardsPreview, preloadCalm, preloadDone } from './checkout/Done'
 // A downgrade ("Schedule change") keeps the card-on-file line and shows no tabs.
 // the account's usage for the calm downgrade screen: prompts from the mock's count (152), competitors and logins from
 // the billing sample's usage (4, 2; billing/state.js)
+const TierSwatches = lazy(() => import('./checkout/TierSwatches'))
 const usageNow = () => ({ prompts: promptUsage().real, competitors: billingState().usage?.competitors ?? 0, logins: billingState().usage?.logins ?? 0 })
 const OLD_PRICE = { growth: 3200, visibility: 1800, authority: 5500, starter: 89, plus: 179, pro: 349 }
 const DECLINE = {
@@ -207,6 +208,8 @@ export default function Checkout() {
 
   // design preview: the plan cards side by side (owner's round 2 comparison; not a product page)
   if (params.get('step') === 'cards') return <Suspense fallback={null}><CardsPreview /></Suspense>
+  // design preview: the proposed tier colours, for approval (not applied anywhere else)
+  if (params.get('step') === 'tiers') return <Suspense fallback={null}><TierSwatches /></Suspense>
   // states that replace the page
   const plain = (title, body, cta) => (
     <Shell onBack={leave}>
