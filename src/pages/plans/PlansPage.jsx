@@ -361,7 +361,8 @@ export default function PlansPage() {
       ) : (
         <>
           <div className="mt-2"><GroupSwitch id="plans-top" value={group} onChange={setGroup} counts={counts} /></div>
-          <div ref={row} data-picking={mo.pick ? mo.pick.planId : undefined} className="plan-row no-scrollbar -mx-1 flex snap-x snap-mandatory scroll-px-1 items-stretch gap-3 overflow-x-auto px-1 py-1.5" style={{ maskImage: mask, WebkitMaskImage: mask }}>
+          {/* phones: one row that scrolls; 768–1279px: a 2 × 2 grid, nothing scrolls sideways (owner, 2026-11-30); from 1280px: four across */}
+          <div ref={row} data-picking={mo.pick ? mo.pick.planId : undefined} className="plan-row no-scrollbar -mx-1 flex snap-x snap-mandatory scroll-px-1 items-stretch gap-3 overflow-x-auto px-1 py-1.5 md:grid md:grid-cols-2 md:overflow-visible xl:flex xl:overflow-x-auto" style={{ maskImage: mask, WebkitMaskImage: mask }}>
             {shown.map((p) => <PlanCard key={p.id} plan={p} b={b} current={current} req={stateOf(p)} onAct={onAct} slot={slot}
               picked={mo.pick?.planId === p.id} gone={false} landed={mo.landed === p.id} />)}
           </div>
