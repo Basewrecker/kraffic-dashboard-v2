@@ -29,7 +29,7 @@ export function DateTip({ iso, bold = false }) {
 export const PerMonth = ({ amount }) => <span className="whitespace-nowrap"><B>{money(amount)}</B> per month</span>
 
 // A status. tone: 'neutral' (tint fill, ink-2 text: every status but the two below) · 'active' (the Connected pill:
-// green dot, green-tinted fill, the three --connected* tokens; ONLY "Active" and "Connected") · 'overdue' (the
+// green dot, green-tinted fill, the three --connected* tokens; ONLY an invoice's "Paid" and "Connected") · 'overdue' (the
 // neutral pill with a red 8px dot before the words)
 export function StatusPill({ tone = 'neutral', children, className = '' }) {
   const green = tone === 'active'
@@ -43,7 +43,7 @@ export function StatusPill({ tone = 'neutral', children, className = '' }) {
 }
 // the subscription's status pill, by state (the words clients see)
 export function SubStatus({ b }) {
-  if (b.status === 'active') return <StatusPill tone="active">Active</StatusPill>
+  if (b.status === 'active') return <StatusPill>Active</StatusPill> // neutral: green is only for Paid (owner, 2026-12-01)
   if (b.status === 'cancelling') return <StatusPill>Cancels {shortDate(b.paidThrough)}</StatusPill>
   if (b.status === 'pastdue') return <StatusPill tone="overdue">Payment overdue</StatusPill>
   if (b.status === 'ended') return <StatusPill>Ended</StatusPill>

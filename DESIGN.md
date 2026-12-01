@@ -106,8 +106,16 @@ amber pair). Until one is picked, nothing below changes.
   **Limits:** a meter is neutral ink under 75% of its limit, amber (`--ring-warn`) from 75% to under 90%, red
   (`--ring-full`) from 90%. No green meters. One function decides (`billing/usage.js` `limitTone`, tested).
   **Green** (`--connected`, with `--connected-bg` / `--connected-ink`) only for "Paid" and a payment that went through.
-  **Red** (`--negative`, `--rep-down-bg`, `--bill-fail-*`) for a failed payment and its notice; **amber**
-  (`--bill-warn-*`) for something that needs doing soon (a card about to expire).
+  "Active" is neutral.
+  **Red** (`--negative`, `--rep-down-bg`, `--bill-fail-*`) for a failed payment and its notice, and for a limit at 90%
+  and over (the meter and its "left" count; under 90% the count is ink). **Amber** only on a meter at 75–90% and on the
+  card-expiring note (`--bill-warn-*`); ink or neutral anywhere else (owner, 2026-12-01).
+  **One number once per screen** (owner, 2026-12-01): an amount stays where it is the main figure and the repeat goes
+  (the amount due is the hero's, so the header's button reads "Pay now").
+  **One banner at a time** above the Overview (owner, 2026-12-01), the first that applies of: Paused, Failed,
+  Processing, Cancelled, Downgrade scheduled, Card expiring, Near limit (`billing/notice.js` `noticeOf`, tested). The
+  sentences are the owner's, with the account's values (`BillingTab.jsx` `StateNotice`); Paused and Failed are red,
+  Card expiring amber, the rest neutral.
   **Tiers:** each plan level has one muted colour, used wherever a plan appears (chart bars and the step line, plan
   chips, the Invoices "For" column, Activity's plan-change icons, the plan card's tier mark). **One indigo ramp**
   (owner, 2026-11-30; it replaced sky / soft indigo / indigo / lavender, which did not read as a ladder): one hue

@@ -20,7 +20,9 @@ import { Count, EngineLogos, HERO, IntroCtx, InvPill, Meter, MeterTip, PlanChip,
 //                   colour (day 3 of 30) and the last plan change with the tier mark
 //   Usage           prompts as the main item (152 big, "/ 300" muted, a meter, "148 left"), then competitors, logins
 //                   and brands as compact items with thin meters, and the engines as a logo row. Meters follow the
-//                   limit rule (ink / amber / red). Hover: used / limit / left. Click: the Usage tab with that row open
+//                   limit rule (ink / amber / red; the "left" count is red only at 90% and over). Hover: used /
+//                   limit / left. Click: the Usage tab with that row open. "Need more? Change plan" lives in the
+//                   near-limit banner (BillingTab StateNotice), not under the meter
 //   Last 6 months   one chart, Prompts or Spend: a column per month (the plan's limit as a soft track, what was used as
 //                   the bar, both in that month's tier colour: past months muted, this month full), a value on each
 //                   bar, the plan step line in tier colours, three light gridlines; hover: a crosshair and the Trends
@@ -54,7 +56,7 @@ export function CardBadge({ b }) {
   if (b.status === 'pastdue') return <span className={base}><span aria-hidden className="size-2 rounded-full bg-[var(--hc-down)]" />Payment failed</span>
   if (b.status === 'cancelling') return <span className={base}>Cancelled</span>
   if (b.status === 'ended') return <span className={base}>Ended</span>
-  if (b.status === 'active') return <span className={base}><span aria-hidden className="size-2 rounded-full bg-[var(--done-up)]" />Active</span>
+  if (b.status === 'active') return <span className={base}><span aria-hidden className="size-2 rounded-full bg-[var(--done-fg)]" />Active</span>
   return null
 }
 // the period as a bar in the plan's tier colour (time, not a limit): the day count over it, its first day and the days
@@ -113,7 +115,7 @@ export function Hero({ b, c }) {
 
 // ---------------------------------------------------------------- the usage summary
 const openRow = (key) => setParams({ tab: 'usage', view: null, row: key, msg: null })
-function UsageItem({ m, i, main, last, canAct }) {
+function UsageItem({ m, i, main, last }) {
   const label = m.engines ? `${m.name}: ${m.engines.map((e) => e.label).join(', ')}. Open in Usage` : `${m.name}: ${m.used} of ${m.limit} used, ${m.left} left. Open in Usage`
   return (
     <div data-usage={m.key} className="group/m relative -mx-3 -my-2 h-full rounded-xl px-3 py-2 transition-colors duration-150 hover:bg-tint focus-within:bg-tint">
@@ -134,7 +136,6 @@ function UsageItem({ m, i, main, last, canAct }) {
           {main && (
             <span className={`mt-2 flex items-center justify-between gap-3 ${T.label} tabular-nums`}>
               <span><span className={m.tone === 'full' ? 'font-semibold text-negative' : 'font-semibold text-stone-900'}>{m.left}</span> left</span>
-              {m.tone !== 'ok' && canAct && <TextLink className="relative z-[1]" data-need-more onClick={() => setParams({ change: 'pick' })}>Need more?</TextLink>}
             </span>
           )}
         </>
@@ -154,7 +155,7 @@ export function UsageSummary({ b, u }) {
       <ul className={`mt-4 grid grid-cols-2 gap-y-6 border-t border-line pt-5 ${rows.length === 5 ? 'md:grid-cols-[minmax(0,1.5fr)_repeat(3,minmax(0,1fr))_minmax(0,1.5fr)]' : 'md:grid-cols-[minmax(0,1.5fr)_repeat(3,minmax(0,1fr))]'}`}>
         {rows.map((m, i) => (
           <li key={m.key} className={`min-w-0 px-5 max-md:px-3 md:border-l md:border-line md:first:border-l-0 md:first:pl-3 md:last:pr-3 ${i === 0 || m.engines ? 'max-md:col-span-2' : ''}`}>
-            <UsageItem m={m} i={i} main={i === 0} last={i >= rows.length - 2} canAct={b.canAct && b.status === 'active' && !b.scheduled} />
+            <UsageItem m={m} i={i} main={i === 0} last={i >= rows.length - 2} />
           </li>
         ))}
       </ul>

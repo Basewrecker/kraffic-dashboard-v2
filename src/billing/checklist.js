@@ -121,7 +121,7 @@ export const SCREENS = [
     ['Active: no banner', '/overview?billing=live&sub=active'],
   ] },
   { n: 6, title: 'Ended (the Plans page, reduced shell)', states: [
-    ['Ended by non-payment', `${B}&sub=ended&ended=nonpay`], ['Ended by cancel', `${B}&sub=ended&ended=cancel`], ['Ended by a refund or lost dispute', `${B}&sub=ended&ended=refund`],
+    ['Paused: ended by non-payment (the Paused banner)', `${B}&sub=ended&ended=nonpay`], ['Ended by cancel', `${B}&sub=ended&ended=cancel`], ['Ended by a refund or lost dispute', `${B}&sub=ended&ended=refund`],
     ['Plans tab with Subscribe', `${P}&sub=ended&tab=plans`], ['Past the kept-until date', `${B}&sub=ended&kept=past`],
     ['Seller can’t take payments', `${B}&sub=ended&seller=paused`], ['Invoices empty', `${B}&sub=ended&invoices=none`],
     ['Team member', `${B}&sub=ended&who=member`], ['Viewing as a client', `${B}&sub=ended&userId=42`],

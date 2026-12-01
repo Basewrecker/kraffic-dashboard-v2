@@ -59,7 +59,9 @@ export const ROW = 'group/row relative grid items-center gap-x-4 border-b border
 // COLOUR (owner: "Colour has meaning only").
 //   Limits   the share of a limit decides (billing/usage.js limitTone, tested): under 75% neutral ink, 75% to under
 //            90% amber, 90% and over red. No green meters.
-//   Green    only "Paid" and a payment that went through (InvPill, Activity's check).
+//   Green    only "Paid" and a payment that went through (InvPill, Activity's check). "Active" is neutral.
+//   Amber    only a meter at 75% to under 90%, and the card-expiring note (owner, 2026-12-01).
+//   Red      a failed payment, and a limit at 90% and over (the meter and its "left" count; ink below that).
 //   Tiers    each plan has one muted colour (index.css --tier-*; checkout/PlanCard tierColor): chart bars, the step
 //            line, plan chips, Activity's plan-change icons, the plan card's tier mark.
 export const TONE = {
@@ -186,18 +188,19 @@ export function InvPill({ status }) {
 }
 
 // A state's notice (round 7: "each must look designed"): one block above the tab's content. tone: 'red' (a failed
-// payment) · 'amber' (something that needs doing soon) · 'calm' (processing, a scheduled change, cancelled).
-// icon: a lucide icon · mark: a node in its place · title: the state in a few words · children: one or two sentences
+// payment) · 'amber' (only the card expiring: owner, 2026-12-01) · 'calm' (everything else).
+// icon: a lucide icon · mark: a node in its place · children: the owner's sentence, in ink · title: optional, a few
+// words above it (then the sentence is muted)
 export function Banner({ tone = 'calm', icon: Icon = null, mark = null, title, children, actions = null, ...rest }) {
   const look = tone === 'red' ? 'border-[var(--bill-fail-line)] bg-[var(--bill-fail-bg)]' : tone === 'amber' ? 'border-[var(--bill-warn-line)] bg-[var(--bill-warn-bg)]' : 'border-line bg-surface'
   const disc = tone === 'red' ? 'bg-[var(--rep-down-bg)] text-negative' : tone === 'amber' ? 'bg-[color-mix(in_srgb,var(--ring-warn)_16%,transparent)] text-[var(--ring-warn)]' : 'bg-tint text-stone-700'
   return (
     <section role={tone === 'red' ? 'alert' : 'status'} data-banner={tone} className={`flex flex-col gap-4 rounded-2xl border p-4 md:flex-row md:items-center md:gap-5 md:px-5 ${look}`} {...rest}>
-      <div className="flex min-w-0 flex-1 items-start gap-3.5">
+      <div className={`flex min-w-0 flex-1 gap-3.5 ${title ? 'items-start' : 'items-center'}`}>
         <span aria-hidden className={`grid size-9 shrink-0 place-items-center rounded-full ${disc}`}>{mark ?? (Icon && <Icon size={17} />)}</span>
         <div className="min-w-0 flex-1">
-          <h2 className={T.col}>{title}</h2>
-          <div className="mt-0.5 text-[14px] leading-5 text-stone-600 text-pretty tabular-nums">{children}</div>
+          {title && <h2 className={T.col}>{title}</h2>}
+          <div className={`text-[14px] leading-5 text-pretty tabular-nums ${title ? 'mt-0.5 text-stone-600' : 'text-stone-900'}`}>{children}</div>
         </div>
       </div>
       {actions && <div className="flex shrink-0 flex-wrap items-center gap-2 max-md:pl-[50px]">{actions}</div>}

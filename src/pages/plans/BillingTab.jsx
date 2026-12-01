@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { AlertCircle, Ban, Landmark } from 'lucide-react'
+import { AlertCircle, Ban, Clock, Gauge, Landmark } from 'lucide-react'
 import Modal from '../../components/ui/Modal'
 import { MenuSelect } from '../../components/ui/MenuSelect'
 import ConfirmPopover from '../../components/prompts/ConfirmPopover'
@@ -11,6 +11,7 @@ import { promptUsage } from '../../plan/plan.js'
 import { reducedMotion } from '../../lib/motionTokens'
 import { TODAY, addMonths, daysUntil, fullDate, money, monthName, shortDate } from '../../billing/format.js'
 import { WORKSPACE, billingView, dueToday, priceOf, whyOff } from '../../billing/state.js'
+import { noticeOf } from '../../billing/notice.js'
 import { B, Btn, DateTip, InlineError, Pending, PerMonth, StatusPill, Tabs, TextLink } from '../../billing/ui.jsx'
 import { Calm } from './checkout/Done'
 import { Banner, BillingLoading, CARD, HERO, IntroCtx, PAD, T, TierMark, ToastCtx, tierSoft, useEnter } from './BillingParts'
@@ -36,7 +37,9 @@ import { Activity, BillingDetails, CardDialog, PaymentMethod, expEnd } from './B
 // One data story on every tab (billing/state.js): Jun 27 Visibility → Aug 27 Growth → Nov 29 Authority (INV-0007,
 // $2,333.33 prorated); today is Nov 29, day 3 of the Nov 27 → Dec 27 period; next charge Dec 27, $6,000.
 // Type: the Sentiment / Trends / Fact Check tokens (BillingParts T). Colour: only with a meaning (BillingParts TONE,
-// InvPill): green = paid or under a limit, amber = 75–90% of a limit, red = failed or 90% and over.
+// InvPill; owner, 2026-12-01): green = Paid and a payment that went through, nothing else · amber = a meter at 75–90%
+// of its limit and the card-expiring note, nothing else · red = a failed payment or 90% and over · ink for the rest.
+// A number is printed once per screen: the amount due is the hero's, so the header's button reads "Pay now".
 // A scheduled change puts its banner above the hero. Ended: Overview (the ended hero, invoices, activity) and
 // Invoices. 390: one column.
 // Motion, once, on the first load only (BillingParts IntroCtx): blocks rise 60ms apart, numbers count up, meters and
@@ -51,8 +54,7 @@ import { Activity, BillingDetails, CardDialog, PaymentMethod, expEnd } from './B
 // ROUND 7 (owner, 2026-11-30: "it still looks like a template … Rebuild all 4 tabs to a finished, premium standard").
 // What changed in this file: no line under the title (as on Plans); the sub-tab is in ?tab= (usage | invoices |
 // payment; ?tab=billing is the Overview; the older ?view= links still open their tab); a tab's content fades in place;
-// one designed notice per state above the Overview (payment processing, payment failed, a scheduled downgrade with
-// "Keep <plan>", cancelled with "Keep my plan"); the payment provider's card dialog (?pay=card|backup, a mock); the
+// one notice above the Overview, the first that applies of seven (StateNotice); the payment provider's card dialog (?pay=card|backup, a mock); the
 // page's toast; a mock-only "Demo state" menu beside the bell that switches between the states.
 // Sections sit on the page as on Sentiment and Trends; only the hero (and the card on file) is a surface.
 const NOT_NOW = 'Not available right now. Try again later.'
@@ -96,8 +98,9 @@ function BigDate({ iso, size = 'text-display-sm', muted = false }) {
 }
 
 // ---------------------------------------------------------------- the state's notice (above the Overview)
-// One designed block per state (BillingParts Banner). SAMPLE COPY (round 7).
-const Dots = () => <span aria-hidden className="text-stone-400">••••</span>
+// One banner at a time, by the owner's priority (owner, 2026-12-01; billing/notice.js noticeOf, tested): Paused,
+// Failed, Processing, Cancelled, Downgrade scheduled, Card expiring, Near limit. The words are the owner's, the values
+// the account's. Colour: red for a failed payment (Paused, Failed), amber for the card expiring, neutral for the rest.
 function KeepBtn({ b, off, scheduled }) {
   const [anchor, setAnchor] = useState(null)
   const label = 'Keep my plan' // owner, 2026-11-30: the undo of a cancellation or a booked change reads "Keep my plan" everywhere
@@ -113,40 +116,62 @@ function KeepBtn({ b, off, scheduled }) {
     </>
   )
 }
-function StateNotice({ b, off }) {
-  if (b.processing) {
-    const p = b.processing
+function StateNotice({ b, off, c, u }) {
+  const owner = b.who !== 'member'
+  // the card's own details are only named to someone who is shown them
+  const cardShown = !c.member && !c.paused && c.state === 'ok' && !c.none && Boolean(c.card)
+  const kind = noticeOf({ b, cardExpiry: cardShown ? c.expiry : null, used: u.used, limit: u.limit })
+  const S = ({ children }) => <B className="!font-semibold">{children}</B>
+  const updateCard = (set) => owner && <Btn look="line" tipAt="end" off={off} onClick={() => setParams(set)} data-banner-update>Update card</Btn>
+  if (kind === 'paused') {
     return (
-      <Banner icon={Landmark} title="Payment processing" data-state="processing" actions={<Btn look="line" onClick={() => openDrawer('inv', p.number)}>View invoice</Btn>}>
-        Your bank payment of <B className="!font-semibold">{money(p.amount)}</B> for {p.number} is processing. Expected to clear around <B className="!font-semibold">{shortDate(p.clears)}</B>. Your plan changes to {p.plan.name} once it clears. Until then nothing changes, and no other plan change can be made. We’ll email you either way.
+      <Banner tone="red" icon={AlertCircle} data-state="paused" actions={updateCard({ pay: 'card' })}>
+        Your plan is paused because the payment failed. Update your card to turn it back on.
       </Banner>
     )
   }
-  if (b.status === 'pastdue') {
+  if (kind === 'failed') {
     return (
-      <Banner tone="red" icon={AlertCircle} title="Payment failed" data-state="failed"
-        actions={b.who !== 'member' && <Btn look="line" tipAt="end" off={off} onClick={() => setParams({ tab: 'payment', view: null, pay: 'card' })} data-banner-update>Update card</Btn>}>
-        {b.who === 'member' ? 'The card on file' : <>Your {b.card?.brand} <Dots /> {b.card?.last4}</>} was declined for the {b.plan.name} renewal ({b.due.number}). We’ll try it again on <B className="!font-semibold">{shortDate(b.retryOn)}</B>. Update your card before then, or pay now.
+      <Banner tone="red" icon={AlertCircle} data-state="failed" actions={updateCard({ tab: 'payment', view: null, pay: 'card' })}>
+        We couldn’t take your payment of <S>{money(b.due.amount)}</S>. We’ll try again on <S>{shortDate(b.retryOn)}</S>.
       </Banner>
     )
   }
-  if (b.scheduled) {
+  if (kind === 'processing') {
+    return (
+      <Banner icon={Landmark} data-state="processing">
+        Your bank payment of <S>{money(b.processing.amount)}</S> is on its way. It usually clears by <S>{shortDate(b.processing.clears)}</S>. Your plan changes once it does.
+      </Banner>
+    )
+  }
+  if (kind === 'cancelled') {
+    return (
+      <Banner icon={Ban} data-state="cancelled" actions={owner && <KeepBtn b={b} off={off} />}>
+        Your plan ends on <S>{shortDate(b.paidThrough)}</S>. You keep full access until then.
+      </Banner>
+    )
+  }
+  if (kind === 'scheduled') {
     const to = b.scheduled.plan
-    const u = promptUsage()
     return (
       <Banner data-state="scheduled" mark={<span className="grid size-9 place-items-center rounded-full" style={{ background: tierSoft(to.id, 18) }}><TierMark planId={to.id} /></span>}
-        title={<Pending n="decision 9">Switching to {to.name} on <DateTip iso={b.scheduled.starts} /></Pending>} actions={<KeepBtn b={b} off={off} scheduled />}>
-        You keep everything on {b.plan.name} until then, and nothing is charged today.
-        {u.real > to.prompts && (
-          <Pending as="span" n="Q7 · conflict 5" className="mt-2 block text-[13px] leading-[18px]">You’re using <B className="!font-semibold">{u.real}</B> prompts; {to.name} has <B className="!font-semibold">{to.prompts}</B>. Nothing is removed, but you can’t add more until you’re under it.</Pending>
-        )}
+        actions={<KeepBtn b={b} off={off} scheduled />}>
+        You’re switching to <S>{to.name}</S> on <S>{shortDate(b.scheduled.starts)}</S>. You keep {b.plan.name} until then.
       </Banner>
     )
   }
-  if (b.status === 'cancelling') {
+  if (kind === 'expiring') {
     return (
-      <Banner icon={Ban} title="Your plan is cancelled" data-state="cancelled" actions={b.who !== 'member' && <KeepBtn b={b} off={off} />}>
-        You keep {b.plan.name} and everything in it until <B className="!font-semibold">{shortDate(b.paidThrough)}</B>. Nothing more will be charged, and your invoices stay available.
+      <Banner tone="amber" icon={Clock} data-state="expiring" actions={updateCard({ tab: 'payment', view: null, pay: 'card' })}>
+        Your {c.card.brand} ending <S>{c.card.last4}</S> expires <S>{monthName(c.expEnd)} {c.expEnd.slice(0, 4)}</S>. Update it before your next charge on <S>{shortDate(b.renews)}</S>.
+      </Banner>
+    )
+  }
+  if (kind === 'near') {
+    return (
+      <Banner icon={Gauge} data-state="near"
+        actions={b.canAct && !off && <TextLink data-need-more onClick={() => setParams({ change: 'pick' })}>Need more? Change plan</TextLink>}>
+        You’ve used <S>{u.used}</S> of <S>{u.limit}</S> prompts this month.
       </Banner>
     )
   }
@@ -321,7 +346,7 @@ function HeaderActions({ b, off, dead, view }) {
       {b.status === 'pastdue' && (
         <>
           <Btn look="line" size="lg" tipAt="end" off={changeOff} onClick={() => setParams({ change: 'pick' })}>Change plan</Btn>
-          <Btn look="ink" size="lg" tipAt="end" off={offAll ?? (paused ? NOT_NOW : null)} busy={opening} onClick={leave}>Pay {money(b.due.amount)} now</Btn>
+          <Btn look="ink" size="lg" tipAt="end" off={offAll ?? (paused ? NOT_NOW : null)} busy={opening} onClick={leave}>Pay now</Btn>
         </>
       )}
       {confirm && (
@@ -343,12 +368,14 @@ const DEMO = [
   { id: 'near', label: 'Near limit', set: { sub: 'active', usage: '282' } },
   { id: 'expiring', label: 'Card expiring', set: { sub: 'active', card: 'expiring' } },
   { id: 'cancelled', label: 'Cancelled', set: { sub: 'cancelling' } },
+  { id: 'paused', label: 'Paused', set: { sub: 'ended', ended: 'nonpay' } },
 ]
 function DemoState({ b }) {
   const params = useParams()
-  if (b.status === 'ended') return null
-  const now = b.processing ? 'processing' : b.status === 'pastdue' ? 'failed' : b.scheduled ? 'scheduled' : b.status === 'cancelling' ? 'cancelled' : params.get('usage') === '282' ? 'near' : params.get('card') === 'expiring' ? 'expiring' : 'active'
-  const pick = (id) => { const s = DEMO.find((d) => d.id === id); if (s) setParams({ sub: null, to: null, usage: null, card: null, msg: null, bye: null, pay: null, change: null, cancel: null, inv: null, tab: billingView() === 'overview' ? 'billing' : billingView(), view: null, ...s.set }) }
+  const paused = b.status === 'ended' && b.endedWhy === 'nonpay'
+  if (b.status === 'ended' && !paused) return null
+  const now = paused ? 'paused' : b.processing ? 'processing' : b.status === 'pastdue' ? 'failed' : b.scheduled ? 'scheduled' : b.status === 'cancelling' ? 'cancelled' : params.get('usage') === '282' ? 'near' : params.get('card') === 'expiring' ? 'expiring' : 'active'
+  const pick = (id) => { const s = DEMO.find((d) => d.id === id); if (s) setParams({ sub: null, to: null, ended: null, usage: null, card: null, msg: null, bye: null, pay: null, change: null, cancel: null, inv: null, tab: billingView() === 'overview' ? 'billing' : billingView(), view: null, ...s.set }) }
   return (
     <span data-demo-state className="max-sm:hidden">
       <MenuSelect prefix="Demo state" value={now} onChange={pick} groups={[{ items: DEMO.map((d) => ({ id: d.id, label: d.label })) }]} listLabel="Demo state (mock only)" align="right" width="w-56"
@@ -420,7 +447,7 @@ export default function BillingTab({ b, bell = null, testMode = false, notice = 
     <IntroCtx.Provider value={playing}>
       <ToastCtx.Provider value={toast}>
         <Body {...{ b, bell, testMode, notice, show, off, viewOff, dead, c, u, ended, views, view, usageOff }} />
-        {!ended && b.canAct && <CardDialog onSave={saveCard} />}
+        {(!ended || b.endedWhy === 'nonpay') && b.canAct && <CardDialog onSave={saveCard} />}
         {toastNode}
       </ToastCtx.Provider>
     </IntroCtx.Provider>
@@ -457,7 +484,8 @@ function Body({ b, bell, testMode, notice, show, off, viewOff, dead, c, u, ended
   } else if (ended) {
     body = (
       <>
-        <div {...at(1)}><EndedHero b={b} off={off} /></div>
+        {/* paused for non-payment: the banner sits tight above the hero, as on a live plan */}
+        <div {...at(1)} className={`flex flex-col gap-4 ${at(1).className ?? ''}`}><StateNotice b={b} off={off} c={c} u={u} /><EndedHero b={b} off={off} /></div>
         <div className="grid grid-cols-1 items-start gap-x-14 gap-y-10 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
           <div {...at(2)}><InvoiceTable b={b} off={off} /></div>
           <div {...at(3)}><Activity b={b} /></div>
@@ -465,7 +493,7 @@ function Body({ b, bell, testMode, notice, show, off, viewOff, dead, c, u, ended
       </>
     )
   } else {
-    const state = <StateNotice b={b} off={off} />
+    const state = <StateNotice b={b} off={off} c={c} u={u} />
     body = (
       <>
         {/* the state's notice sits tight above the hero */}
