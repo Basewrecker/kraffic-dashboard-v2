@@ -115,7 +115,7 @@ export const SCREENS = [
     ['Team member', `${O}&who=member`], ['Viewing as a client', `${O}&userId=42`], ['Seller can’t take payments', `${O}&seller=paused`],
     ['Pay link failed to open', `${O}&pay=fail`], ['Split button menu (Update card)', O, { click: '[data-past-due] [aria-haspopup=menu]' }],
     ['Paid message', '/overview?billing=live&sub=active&msg=paid'],
-    ['A paused control with its tooltip', '/tracker?billing=live&sub=pastdue', { hover: '[data-tour=prompts-add]' }],
+    ['Past due: everything still works (Add prompt)', '/tracker?billing=live&sub=pastdue', { hover: '[data-tour=prompts-add]' }],
     ['Hidden on the Billing tab', `${B}&sub=pastdue`], ['Shown on the Plans tab', `${P}&sub=pastdue&tab=plans`],
     ['Demo notice (billing live: See plans)', '/overview?billing=live&sub=demo'], ['Demo notice (not live)', '/overview?billing=off&sub=demo'],
     ['Active: no banner', '/overview?billing=live&sub=active'],

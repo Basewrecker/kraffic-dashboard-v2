@@ -325,8 +325,13 @@ confirmed by the owner as one final list. Applied on `design/app-sync-nov27`.
 Not in the mock (app only): the lab's "Billing tick: on / off" toggle, and the past-due emails' wording ("Your payment
 of {amount} didn't go through. We'll try again on {date}. Your plan stays active until {date}.").
 
-Open: the emails say the plan "stays active" during the grace period, while the mock (pending decision 10) holds
-scans, Sync now and adding prompts or brands until the payment goes through. One of the two needs to change.
+**Past due, ruling A (owner, 2026-12-01):** the plan stays fully active until the grace period ends. Scans, Sync
+now and adding prompts, brands and competitors all keep working (the app already did: it gives full access during the
+14-day grace). The mock's holds are gone (`pausedReason` removed from Prompt Hub and Brand Setup). Both banners say it,
+in the email's words: the dashboard banner "Your payment of {amount} didn't go through. We'll try again on {date}. Your
+plan stays active until {date}."; the Billing banner "We couldn't take your payment. [We'll try again on {date}.] Your
+plan stays active until {date}." (no amount: the hero shows it). The retry sentence shows only when a retry date is
+known. Still blocked while past due, as in the app: changing plans ("Pay the overdue invoice to switch plans.").
 
 ## Open for the owner
 

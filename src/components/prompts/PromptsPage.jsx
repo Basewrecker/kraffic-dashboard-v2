@@ -8,7 +8,6 @@ import { brandName } from '../../utils/brand'
 import { PrimaryButton, SecondaryButton, useToast } from '../dashboard/overlays'
 import PlanPill from '../../plan/PlanPill'
 import LimitTip from '../../plan/LimitTip'
-import { pausedReason } from '../../billing/state.js'
 import { LIMIT_REASON, isSuperadmin, promptUsage } from '../../plan/plan.js'
 import { PlatformIcon } from '../dashboard/icons'
 import { MenuSelect } from '../dashboard/PageHeader'
@@ -731,10 +730,9 @@ function PromptHub() {
   const empty = prompts.length === 0 && !adding
   // plan room (as the app, #231): at the limit, adding is off with the reason; counts never read above the limit
   const room = promptUsage()
-  // past due (billing, pending decision 10): Sync, Research, Import and Add prompt are on hold, with the reason
-  const pausedWhy = pausedReason()
-  const full = room.atLimit || Boolean(pausedWhy)
-  const limitWhy = pausedWhy ?? (room.atLimit ? LIMIT_REASON.prompts(room) : null)
+  // past due holds nothing (owner, 2026-12-01: the plan stays fully active until the grace period ends)
+  const full = room.atLimit
+  const limitWhy = room.atLimit ? LIMIT_REASON.prompts(room) : null
   return (
     <>
       {/* header: title + domain on the left, actions on the right (one row, like the dashboard) */}
@@ -753,7 +751,7 @@ function PromptHub() {
           <span className="hidden items-center gap-2 lg:flex">
             {/* as the app: Sync first (pending prompts: "Sync 3"; running: "Syncing… 40/152"). Mock: the sync is a
                 3-second stand-in that counts up and ends with a toast */}
-            <LimitTip reason={pausedWhy} align="center"><SecondaryButton size="sm" icon={sync ? SyncSpinner : RefreshCw} disabled={Boolean(sync) || Boolean(pausedWhy)} onClick={runSync}
+            <LimitTip reason={null} align="center"><SecondaryButton size="sm" icon={sync ? SyncSpinner : RefreshCw} disabled={Boolean(sync)} onClick={runSync}
               title={sync ? `Syncing… ${sync.done} of ${sync.total} done` : pendingCount > 0 ? `Sync ${pendingCount} pending prompt${pendingCount === 1 ? '' : 's'}` : 'Re-run sync for all prompts'}>
               {sync ? `Syncing… ${sync.done}/${sync.total}` : pendingCount > 0 ? `Sync ${pendingCount}` : 'Sync'}
             </SecondaryButton></LimitTip>

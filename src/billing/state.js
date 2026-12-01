@@ -254,7 +254,5 @@ export const whyOff = (b) => (b.who === 'viewas' ? 'Can’t change plans from th
 // review mode for the screenshots: ?notes=1 outlines every "pending decision" element (index.css, html[data-notes])
 if (typeof document !== 'undefined' && q().has('notes')) document.documentElement.dataset.notes = ''
 
-// past due (pending decision 10): the dashboard stays readable; scans, Sync now and adding prompts or brands are on hold
-// (owner, 2026-12-01: the word "paused" is not shown anywhere).
-// The controls stay visible and are disabled, with this reason in the dark tip
-export const pausedReason = () => { const b = billingState(); return b.live && b.status === 'pastdue' ? 'On hold until your payment goes through.' : null }
+// past due (owner, 2026-12-01, ruling A): the plan stays fully active until the grace period ends: scans, Sync now and
+// adding prompts, brands and competitors all keep working. Nothing is held; the banners and the email say so.

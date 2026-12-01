@@ -4,7 +4,7 @@ import { navigate, usePath } from '../router'
 import { setParams, useParams } from '../components/audit/parts'
 import { Wordmark } from '../components/ui/Logo'
 import { billingState, tabFor, WORKSPACE } from './state.js'
-import { daysLeftParts, money, monthName } from './format.js'
+import { money, monthName, shortDate } from './format.js'
 import { B, Btn, InlineError, Pending, ShellBanner, SplitBtn } from './ui.jsx'
 
 // Screen 5. The shell's notices, above the page content at the content's left edge and width: one rounded card,
@@ -20,22 +20,19 @@ export function ShellNotices() {
   const path = usePath()
   const b = billingState()
   const [opening, setOpening] = useState(null)
-  const [more, setMore] = useState(false)
   const onPlans = path.startsWith('/plans')
   const here = path + window.location.search
   const leave = (kind) => { setOpening(kind); setTimeout(() => { setOpening(null); navigate(`/plans/pay?kind=${kind}&plan=${b.plan.id}&back=${encodeURIComponent(here)}`) }, 700) }
 
   if (b.live && b.status === 'pastdue') {
     if (path.startsWith('/plans/return') || path.startsWith('/plans/pay') || (path === '/plans' && tabFor(b) === 'billing')) return null
-    const d = daysLeftParts(b.daysLeft)
     const paused = b.seller === 'paused'
     const month = monthName(b.failedOn)
-    const head = (
-      <a href="/plans?tab=billing" onClick={(e) => { e.preventDefault(); navigate('/plans?tab=billing') }} className="rounded font-semibold text-stone-900 underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-focus">
-        {paused ? `Your ${month} payment is due` : `Your ${month} payment didn’t go through`}
-      </a>
-    )
-    const pausedLine = <Pending n="decision 10">Until then, scans, Sync now and adding prompts or brands are on hold. Your dashboard stays open.</Pending>
+    // ruling A (owner, 2026-12-01): the plan stays fully active until the grace period ends, and the banner says so in
+    // the past-due email's own words: "Your payment of {amount} didn't go through. We'll try again on {date}. Your plan
+    // stays active until {date}."
+    const link = 'rounded font-semibold text-stone-900 underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-focus'
+    const toBilling = (e) => { e.preventDefault(); navigate('/plans?tab=billing') }
     return (
       <ShellBanner alert data-past-due
         actions={paused || b.who === 'member' ? null : (
@@ -48,18 +45,13 @@ export function ShellNotices() {
           </>
         )}>
         {paused ? (
-          <p>{head}, and online payment isn’t available right now. Your access is not affected. We’ll email you when you can pay.</p>
+          <p><a href="/plans?tab=billing" onClick={toBilling} className={link}>Your {month} payment is due</a>, and online payment isn’t available right now. Your access is not affected. We’ll email you when you can pay.</p>
         ) : (
-          <>
-            <p className="text-stone-700">{head}<span className="max-md:block md:before:mx-2 md:before:content-['·']"><B>{money(b.due.amount)}</B> is due · <Pending n="decision 11">{d.before}<B>{d.bold}</B>{d.after}{b.daysLeft > 0 ? '. After that, your plan ends.' : '.'}</Pending></span></p>
-            {/* phones: the "what's on hold" line sits behind a disclosure (owner, 2026-12-01: no "paused" anywhere) */}
-            <p className="mt-0.5 max-md:hidden">{pausedLine}{b.who === 'member' && ' Ask the account owner to pay the invoice.'}</p>
-            <div className="mt-1 md:hidden">
-              <button type="button" aria-expanded={more} onClick={() => setMore((m) => !m)} className="rounded font-medium text-ink underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-focus">What’s on hold?</button>
-              {more && <p className="mt-1">{pausedLine}</p>}
-              {b.who === 'member' && <p className="mt-1">Ask the account owner to pay the invoice.</p>}
-            </div>
-          </>
+          <p className="text-stone-700">
+            <a href="/plans?tab=billing" onClick={toBilling} className={link}>Your payment of {money(b.due.amount)} didn’t go through.</a>
+            {b.retryOn && <> We’ll try again on <B>{shortDate(b.retryOn)}</B>.</>} Your plan stays active until <B>{shortDate(b.graceEnd)}</B>.
+            {b.who === 'member' && ' Ask the account owner to pay the invoice.'}
+          </p>
         )}
       </ShellBanner>
     )

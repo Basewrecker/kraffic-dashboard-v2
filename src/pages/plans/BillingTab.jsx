@@ -140,7 +140,7 @@ function StateNotice({ b, off, c, u }) {
     return (
       <Banner tone="red" icon={AlertCircle} data-state="failed"
         actions={owner && <><Btn look="ink" tipAt="end" off={payOff} busy={opening} onClick={pay} data-banner-pay>Pay now</Btn>{updateCard()}</>}>
-        We couldn’t take your payment. We’ll try again on <S>{shortDate(b.retryOn)}</S>.
+        We couldn’t take your payment.{b.retryOn && <> We’ll try again on <S>{shortDate(b.retryOn)}</S>.</>} Your plan stays active until <S>{shortDate(b.graceEnd)}</S>.
       </Banner>
     )
   }

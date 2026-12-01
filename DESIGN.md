@@ -115,7 +115,8 @@ amber pair). Until one is picked, nothing below changes.
   dates); this month's bar on the Overview chart has no value and the axis no label at the current limit. The one
   allowed repeat: the checkout's Pay button ("Due today $2,333.33" and "Pay $2,333.33").
   **One banner at a time** above the Overview (owner, 2026-12-01, final list), the first that applies of: Ended
-  (payment failed, text only), Failed ("Pay now" + "Update card"), Processing, Cancelled, Downgrade scheduled, Card
+  (payment failed, text only), Failed ("Pay now" + "Update card"; "… Your plan stays active until {date}.": during the grace period nothing is held, owner
+  ruling A, 2026-12-01), Processing, Cancelled, Downgrade scheduled, Card
   expiring, Near limit (from 90%) (`billing/notice.js` `noticeOf`, tested; the words in `BillingTab.jsx`
   `StateNotice`). No "paused" anywhere: after the grace period the plan ends, and the ended screen has one button,
   "Choose a plan".
