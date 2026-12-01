@@ -35,7 +35,7 @@ export function ShellNotices() {
         {paused ? `Your ${month} payment is due` : `Your ${month} payment didn’t go through`}
       </a>
     )
-    const pausedLine = <Pending n="decision 10">Until then, scans, Sync now and adding prompts or brands are paused. Your dashboard stays open.</Pending>
+    const pausedLine = <Pending n="decision 10">Until then, scans, Sync now and adding prompts or brands are on hold. Your dashboard stays open.</Pending>
     return (
       <ShellBanner alert data-past-due
         actions={paused || b.who === 'member' ? null : (
@@ -52,10 +52,10 @@ export function ShellNotices() {
         ) : (
           <>
             <p className="text-stone-700">{head}<span className="max-md:block md:before:mx-2 md:before:content-['·']"><B>{money(b.due.amount)}</B> is due · <Pending n="decision 11">{d.before}<B>{d.bold}</B>{d.after}{b.daysLeft > 0 ? '. After that, your plan ends.' : '.'}</Pending></span></p>
-            {/* phones: the "what's paused" line sits behind a disclosure */}
+            {/* phones: the "what's on hold" line sits behind a disclosure (owner, 2026-12-01: no "paused" anywhere) */}
             <p className="mt-0.5 max-md:hidden">{pausedLine}{b.who === 'member' && ' Ask the account owner to pay the invoice.'}</p>
             <div className="mt-1 md:hidden">
-              <button type="button" aria-expanded={more} onClick={() => setMore((m) => !m)} className="rounded font-medium text-ink underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-focus">What’s paused?</button>
+              <button type="button" aria-expanded={more} onClick={() => setMore((m) => !m)} className="rounded font-medium text-ink underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-focus">What’s on hold?</button>
               {more && <p className="mt-1">{pausedLine}</p>}
               {b.who === 'member' && <p className="mt-1">Ask the account owner to pay the invoice.</p>}
             </div>

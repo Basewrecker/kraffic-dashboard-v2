@@ -2,6 +2,7 @@ import { Lock } from 'lucide-react'
 import RollNumber from '../../../plan/RollNumber'
 import { money, shortDate } from '../../../billing/format.js'
 import { LinkBtn } from './parts'
+import { TierMark } from '../BillingParts'
 import { INK, MUTED, ReceiptLines, ReceiptTotal, receiptRows } from './Receipt'
 
 // The checkout's summary as a receipt (owner, 2026-11-29). One grid, top to bottom:
@@ -22,7 +23,8 @@ import { INK, MUTED, ReceiptLines, ReceiptTotal, receiptRows } from './Receipt'
 const Head = ({ plan, onChange }) => (
   <>
     <div className="flex items-baseline justify-between gap-4">
-      <h2 className={`text-[17px] leading-6 font-semibold ${INK}`}>{plan.name}</h2>
+      {/* the plan's tier mark before its name (owner, 2026-12-01) */}
+      <h2 className={`flex items-center gap-2 text-[17px] leading-6 font-semibold ${INK}`}><TierMark planId={plan.id} />{plan.name}</h2>
       {onChange && <LinkBtn muted onClick={onChange}>Change</LinkBtn>}
     </div>
     <p className={`mt-1 text-[14px] leading-5 ${MUTED} tabular-nums`}>

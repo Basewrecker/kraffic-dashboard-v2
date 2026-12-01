@@ -373,13 +373,13 @@ export default function PlansPage() {
             <div className="max-lg:overflow-x-auto">
               <div className="max-lg:min-w-[760px]">
                 <div className="sticky top-0 z-10 grid items-end gap-x-4 border-b border-line bg-page pb-3 pt-4 max-lg:top-14" style={cols}>
-                  {/* owner, 2026-11-28: no second switch here (removed on live); the active group as a small muted label */}
-                  <div className="text-[13px] leading-[18px] text-stone-500 max-lg:sticky max-lg:left-0 max-lg:bg-page">{GROUPS.find((g) => g.id === group).label}</div>
-                  {/* owner, 2026-11-28: where billing is live the price sits under the name, before the prompts ("$3,500 /mo · 200 prompts") */}
+                  {/* owner, 2026-12-01: no group label here (the tabs above name it); an empty first cell */}
+                  <div aria-hidden className="max-lg:sticky max-lg:left-0 max-lg:bg-page" />
+                  {/* owner, 2026-12-01: the price small and muted under the name, then the prompts ("$3,500/mo · 200 prompts") */}
                   {shown.map((p) => (
                     <div key={p.id} className="text-center">
                       <div className="text-[13px] leading-[18px] font-semibold text-stone-900">{p.name}</div>
-                      <div className="text-[12px] leading-4 text-stone-500 tabular-nums">{b.pricesShown && b.canPay && priceOf(p.id) != null && <><span className="font-semibold text-stone-900">{money(priceOf(p.id))}</span> /mo · </>}{p.prompts}{p.promptsPlus ? '+' : ''} prompts</div>
+                      <div className="text-[12px] leading-4 text-stone-500 tabular-nums">{b.pricesShown && b.canPay && priceOf(p.id) != null && <>{money(priceOf(p.id))}/mo · </>}{p.prompts}{p.promptsPlus ? '+' : ''} prompts</div>
                     </div>
                   ))}
                 </div>

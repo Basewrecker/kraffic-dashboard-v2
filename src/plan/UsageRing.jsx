@@ -1,7 +1,7 @@
 import { ringTone } from './plan.js'
 
 // The usage ring (as the app's UsageRing): a thin track with an arc for the share used. The arc is ink, amber from
-// 80% used, red from 95%; nothing else is tinted. variant 'pill' (on an ink fill): track at 20% of on-ink, arc on-ink.
+// 75% used, red from 90% (owner, 2026-12-01); nothing else is tinted. variant 'pill' (on an ink fill): track at 20% of on-ink, arc on-ink.
 // animate: the arc moves to its value (250ms); the caller sets pct=0 first for a fill-in.
 const TONE = { ok: 'var(--ink)', warn: 'var(--ring-warn)', full: 'var(--ring-full)' }
 export default function UsageRing({ pct, size = 16, stroke = 2, variant = 'row', className = '' }) {

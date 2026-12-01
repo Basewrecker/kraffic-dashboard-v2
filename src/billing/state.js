@@ -19,7 +19,7 @@ import { PERIOD_START, TODAY, addDays, addMonths } from './format.js'
 // The billing switches stick for the browser tab's session, so a state survives moving between pages (the past-due
 // banner on every page, the click-through). ?billing=off clears them. ?userId= (View as) is never sticky: the app
 // carries it in the address.
-const STICKY = ['billing', 'sub', 'ended', 'kept', 'who', 'seller', 'days', 'as', 'now', 'to'] // now: the plan after a checkout change (plan/plan.js) · to: the plan a downgrade is booked for (with sub=scheduled)
+const STICKY = ['billing', 'sub', 'first', 'ended', 'kept', 'who', 'seller', 'days', 'as', 'now', 'to'] // now: the plan after a checkout change (plan/plan.js) · to: the plan a downgrade is booked for (with sub=scheduled)
 const KEY = 'auden:billing:preview'
 const q = () => {
   if (typeof window === 'undefined') return new URLSearchParams('')
@@ -198,7 +198,8 @@ export function billingState() {
       // (it applies once the payment clears).
       const next = PLANS.find((x) => x.id === 'authority')
       const pending = { ...PRORATION, status: 'Processing', method: BANK, clears: CLEARS }
-      return withSub({ status: 'active', processing: { number: pending.number, amount: pending.amount, method: BANK, started: TODAY, clears: CLEARS, plan: next },
+      // ?first=1: the same bank payment for a first plan (the Billing banner then says "Your plan starts once it clears.")
+      return withSub({ status: 'active', processing: { number: pending.number, amount: pending.amount, method: BANK, started: TODAY, clears: CLEARS, plan: next, first: p.get('first') === '1' },
         upcoming: upcoming(next), invoices: list([pending, RENEWAL(), ...HISTORY]),
         activity: acts([{ date: TODAY, kind: 'processing', amount: pending.amount, number: pending.number, method: BANK, clears: CLEARS }, PAID_NOW, ...PAST]) })
     }
@@ -253,6 +254,7 @@ export const whyOff = (b) => (b.who === 'viewas' ? 'Can’t change plans from th
 // review mode for the screenshots: ?notes=1 outlines every "pending decision" element (index.css, html[data-notes])
 if (typeof document !== 'undefined' && q().has('notes')) document.documentElement.dataset.notes = ''
 
-// past due (pending decision 10): the dashboard stays readable; scans, Sync now and adding prompts or brands are paused.
+// past due (pending decision 10): the dashboard stays readable; scans, Sync now and adding prompts or brands are on hold
+// (owner, 2026-12-01: the word "paused" is not shown anywhere).
 // The controls stay visible and are disabled, with this reason in the dark tip
-export const pausedReason = () => { const b = billingState(); return b.live && b.status === 'pastdue' ? 'Paused until your payment goes through.' : null }
+export const pausedReason = () => { const b = billingState(); return b.live && b.status === 'pastdue' ? 'On hold until your payment goes through.' : null }

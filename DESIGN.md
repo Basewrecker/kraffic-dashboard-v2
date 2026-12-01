@@ -106,16 +106,19 @@ amber pair). Until one is picked, nothing below changes.
   **Limits:** a meter is neutral ink under 75% of its limit, amber (`--ring-warn`) from 75% to under 90%, red
   (`--ring-full`) from 90%. No green meters. One function decides (`billing/usage.js` `limitTone`, tested).
   **Green** (`--connected`, with `--connected-bg` / `--connected-ink`) only for "Paid" and a payment that went through.
-  "Active" is neutral.
+  "Active" is green too (owner, 2026-12-01: green = Paid, Active and a payment that went through).
   **Red** (`--negative`, `--rep-down-bg`, `--bill-fail-*`) for a failed payment and its notice, and for a limit at 90%
   and over (the meter and its "left" count; under 90% the count is ink). **Amber** only on a meter at 75–90% and on the
-  card-expiring note (`--bill-warn-*`); ink or neutral anywhere else (owner, 2026-12-01).
-  **One number once per screen** (owner, 2026-12-01): an amount stays where it is the main figure and the repeat goes
-  (the amount due is the hero's, so the header's button reads "Pay now").
-  **One banner at a time** above the Overview (owner, 2026-12-01), the first that applies of: Paused, Failed,
-  Processing, Cancelled, Downgrade scheduled, Card expiring, Near limit (`billing/notice.js` `noticeOf`, tested). The
-  sentences are the owner's, with the account's values (`BillingTab.jsx` `StateNotice`); Paused and Failed are red,
-  Card expiring amber, the rest neutral.
+  card-expiring note (`--bill-warn-*`); ink or neutral anywhere else. The sidebar ring and Prompt Hub's pill use the
+  same 75 / 90 (`plan/plan.js` `ringTone`, tested).
+  **One number once per screen** (owner, 2026-12-01): a banner never repeats a figure the screen shows (it names only
+  dates); this month's bar on the Overview chart has no value and the axis no label at the current limit. The one
+  allowed repeat: the checkout's Pay button ("Due today $2,333.33" and "Pay $2,333.33").
+  **One banner at a time** above the Overview (owner, 2026-12-01, final list), the first that applies of: Ended
+  (payment failed, text only), Failed ("Pay now" + "Update card"), Processing, Cancelled, Downgrade scheduled, Card
+  expiring, Near limit (from 90%) (`billing/notice.js` `noticeOf`, tested; the words in `BillingTab.jsx`
+  `StateNotice`). No "paused" anywhere: after the grace period the plan ends, and the ended screen has one button,
+  "Choose a plan".
   **Tiers:** each plan level has one muted colour, used wherever a plan appears (chart bars and the step line, plan
   chips, the Invoices "For" column, Activity's plan-change icons, the plan card's tier mark). **One indigo ramp**
   (owner, 2026-11-30; it replaced sky / soft indigo / indigo / lavender, which did not read as a ladder): one hue

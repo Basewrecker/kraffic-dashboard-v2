@@ -80,7 +80,7 @@ export const SCREENS = [
     ['Invoice receipt drawer', `${B}&sub=active&view=invoices&inv=INV-0007`], ['Upcoming invoice drawer', `${B}&sub=active&view=invoices&inv=upcoming`],
     ['Before the Nov 29 upgrade (on Growth, limits amber and red)', `${B}&sub=active&now=growth`], ['A limit near full', `${B}&sub=active&usage=near`],
     // round 7: the six states of the demo-state menu (the Billing page's header, mock only), and the sub-tab addresses
-    ['State · payment processing (a bank payment, still on Growth)', `${P}&sub=processing&tab=billing`], ['State · payment processing · Plans ("Processing" on Authority)', `${P}&sub=processing&tab=plans`],
+    ['State · payment processing (a bank payment, still on Growth)', `${P}&sub=processing&tab=billing`], ['State · payment processing, first plan', `${P}&sub=processing&first=1&tab=billing`], ['State · payment processing · Plans ("Processing" on Authority)', `${P}&sub=processing&tab=plans`],
     ['State · ended (the round-2 hero)', `${P}&sub=ended&tab=billing`],
     ['State · payment failed', `${P}&sub=pastdue&tab=billing`],
     ['State · downgrade scheduled (Authority → Growth)', `${P}&sub=scheduled&to=growth&tab=billing`], ['State · near limit (282 / 300)', `${P}&sub=active&usage=282&tab=billing`],
@@ -121,7 +121,7 @@ export const SCREENS = [
     ['Active: no banner', '/overview?billing=live&sub=active'],
   ] },
   { n: 6, title: 'Ended (the Plans page, reduced shell)', states: [
-    ['Paused: ended by non-payment (the Paused banner)', `${B}&sub=ended&ended=nonpay`], ['Ended by cancel', `${B}&sub=ended&ended=cancel`], ['Ended by a refund or lost dispute', `${B}&sub=ended&ended=refund`],
+    ['Ended by non-payment (text-only banner, Choose a plan)', `${B}&sub=ended&ended=nonpay`], ['Ended by cancel', `${B}&sub=ended&ended=cancel`], ['Ended by a refund or lost dispute', `${B}&sub=ended&ended=refund`],
     ['Plans tab with Subscribe', `${P}&sub=ended&tab=plans`], ['Past the kept-until date', `${B}&sub=ended&kept=past`],
     ['Seller can’t take payments', `${B}&sub=ended&seller=paused`], ['Invoices empty', `${B}&sub=ended&invoices=none`],
     ['Team member', `${B}&sub=ended&who=member`], ['Viewing as a client', `${B}&sub=ended&userId=42`],

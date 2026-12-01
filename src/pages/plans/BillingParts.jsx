@@ -59,7 +59,7 @@ export const ROW = 'group/row relative grid items-center gap-x-4 border-b border
 // COLOUR (owner: "Colour has meaning only").
 //   Limits   the share of a limit decides (billing/usage.js limitTone, tested): under 75% neutral ink, 75% to under
 //            90% amber, 90% and over red. No green meters.
-//   Green    only "Paid" and a payment that went through (InvPill, Activity's check). "Active" is neutral.
+//   Green    only "Paid", "Active" and a payment that went through (InvPill, the plan's status, Activity's check).
 //   Amber    only a meter at 75% to under 90%, and the card-expiring note (owner, 2026-12-01).
 //   Red      a failed payment, and a limit at 90% and over (the meter and its "left" count; ink below that).
 //   Tiers    each plan has one muted colour (index.css --tier-*; checkout/PlanCard tierColor): chart bars, the step

@@ -296,6 +296,38 @@ old upgrade address fails as in round 7) · unit tests 461 pass, 1 skipped · `v
 Seen and left: at 1024 the Plans cards keep their 240px width, so the row scrolls sideways to the current plan and the
 first card is partly off the left edge (as before this round). The sidebar's brand switcher cuts "northfield.exam…".
 
+## The owner's billing rulings of 2026-12-01 (final list, rounds 1–3)
+
+Passed on by the app session (the owner: "Put these in the mock too … so the mock stays the source of truth"), then
+confirmed by the owner as one final list. Applied on `design/app-sync-nov27`.
+
+| Ruling | In the mock |
+|---|---|
+| No "paused" anywhere; after the grace period the plan ends | `billing/notice.js` has no paused kind. Ended by non-payment: a red, text-only banner "Your plan ended because the payment failed. Choose a plan to start again." The dashboard's past-due banner and the held controls say "on hold" (`billing/Shell.jsx`, `billing/state.js` `pausedReason`) |
+| Ended screen: one button in the hero, "Choose a plan" → Plans | `BillingTab.jsx` `EndedHero`; no "Subscribe again", no second "Talk to us" |
+| Failed banner: "Pay now" (primary, pays the overdue invoice in the page) and "Update card" (secondary) | `StateNotice`; the header no longer has a pay button |
+| Green = Paid, Active and successful payments | The plan card's green Active dot and the Active pill are back |
+| Amber only on meters at 75–90% and the card-expiring note | `BillingParts` `TONE`, the expiring banner and note |
+| Red "left" count only at 90%+ (or a failed payment) | Unchanged (it already was) |
+| Processing on a first plan: "Your plan starts once it clears."; "changes once it does" for upgrades | `StateNotice`; preview `?sub=processing&first=1` (Demo state: "Processing, first plan") |
+| Sidebar ring and Plans usage bars: amber 75%, red 90% | `plan/plan.js` `ringTone` (tested, was 80 / 95); Prompt Hub's "· Upgrade" from 90%. The mock's Plans page has no usage bars (the app's `SlimUsage` isn't rendered either) |
+| Invoices on touch: keep "For"; View / Download in a "⋯" menu at the row end | `BillingInvoices.jsx` `RowMenu` (a bottom sheet; `touch:` devices only); the hover overlay is hidden on touch |
+| Compare table: no group label; price small and muted under the name | `PlansPage.jsx`, the table's sticky header |
+| Tier mark in the checkout summary | `checkout/Summary.jsx` `Head` |
+| "Review your plan" footer: Back left, Continue right on one row, the note under | The mock's version is Billing's Change plan dialog (the mock has no separate review dialog): `BillingTab.jsx` `ChangePlan` |
+| Billing screens show the workspace's own logo, never a hard-coded Kraffic mark | The mock's billing screens use `components/ui/Logo` (the Auden AI mark, the mock's workspace); no Kraffic mark anywhere |
+| Banners don't repeat a figure | Failed: "We couldn't take your payment. We'll try again on {date}." Processing: "Your bank payment is on its way. It usually clears by {date}. …" Near limit: "You're close to this month's prompt limit." + "Need more? Change plan" |
+| Near-limit banner from 90% (the meter still turns amber at 75%) | `noticeOf` (tested) |
+| Checkout "Due today" + "Pay $2,333.33" | Allowed: the Pay button is the one place an amount repeats |
+| Overview chart | No value on this month's bar, no axis label at the current limit (or price); the Usage item keeps 152 / 300 |
+| Kept as chosen | No button on Processing; no "Need more?" under the meter; no card-expiring banner for team members |
+
+Not in the mock (app only): the lab's "Billing tick: on / off" toggle, and the past-due emails' wording ("Your payment
+of {amount} didn't go through. We'll try again on {date}. Your plan stays active until {date}.").
+
+Open: the emails say the plan "stays active" during the grace period, while the mock (pending decision 10) holds
+scans, Sync now and adding prompts or brands until the payment goes through. One of the two needs to change.
+
 ## Open for the owner
 
 - The processing state changed (above). A new signup's own Billing page while its first payment is processing is not

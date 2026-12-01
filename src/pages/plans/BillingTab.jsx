@@ -39,7 +39,7 @@ import { Activity, BillingDetails, CardDialog, PaymentMethod, expEnd } from './B
 // Type: the Sentiment / Trends / Fact Check tokens (BillingParts T). Colour: only with a meaning (BillingParts TONE,
 // InvPill; owner, 2026-12-01): green = Paid and a payment that went through, nothing else · amber = a meter at 75–90%
 // of its limit and the card-expiring note, nothing else · red = a failed payment or 90% and over · ink for the rest.
-// A number is printed once per screen: the amount due is the hero's, so the header's button reads "Pay now".
+// Green: Paid, Active and a payment that went through. A number is printed once per screen: a banner names only dates.
 // A scheduled change puts its banner above the hero. Ended: Overview (the ended hero, invoices, activity) and
 // Invoices. 390: one column.
 // Motion, once, on the first load only (BillingParts IntroCtx): blocks rise 60ms apart, numbers count up, meters and
@@ -117,30 +117,38 @@ function KeepBtn({ b, off, scheduled }) {
   )
 }
 function StateNotice({ b, off, c, u }) {
+  const [opening, setOpening] = useState(false)
   const owner = b.who !== 'member'
   // the card's own details are only named to someone who is shown them
   const cardShown = !c.member && !c.paused && c.state === 'ok' && !c.none && Boolean(c.card)
   const kind = noticeOf({ b, cardExpiry: cardShown ? c.expiry : null, used: u.used, limit: u.limit })
   const S = ({ children }) => <B className="!font-semibold">{children}</B>
-  const updateCard = (set) => owner && <Btn look="line" tipAt="end" off={off} onClick={() => setParams(set)} data-banner-update>Update card</Btn>
-  if (kind === 'paused') {
+  const updateCard = (look = 'line') => owner && <Btn look={look} tipAt="end" off={off} onClick={() => setParams({ tab: 'payment', view: null, pay: 'card' })} data-banner-update>Update card</Btn>
+  // a banner never repeats a figure the screen already shows (owner, 2026-12-01): the amounts are the hero's and the
+  // invoice's, the prompts the Usage item's; a banner names only dates
+  if (kind === 'ended') {
     return (
-      <Banner tone="red" icon={AlertCircle} data-state="paused" actions={updateCard({ pay: 'card' })}>
-        Your plan is paused because the payment failed. Update your card to turn it back on.
+      <Banner tone="red" icon={AlertCircle} data-state="ended">
+        Your plan ended because the payment failed. Choose a plan to start again.
       </Banner>
     )
   }
   if (kind === 'failed') {
+    // "Pay now" pays the overdue invoice in the page (the payment page); "Update card" is the second way
+    const payOff = off ?? (b.seller === 'paused' ? NOT_NOW : null)
+    const pay = () => { setOpening(true); setTimeout(() => navigate(`/plans/pay?kind=invoice&plan=${b.plan.id}&back=${encodeURIComponent('/plans' + window.location.search)}`), 700) }
     return (
-      <Banner tone="red" icon={AlertCircle} data-state="failed" actions={updateCard({ tab: 'payment', view: null, pay: 'card' })}>
-        We couldn’t take your payment of <S>{money(b.due.amount)}</S>. We’ll try again on <S>{shortDate(b.retryOn)}</S>.
+      <Banner tone="red" icon={AlertCircle} data-state="failed"
+        actions={owner && <><Btn look="ink" tipAt="end" off={payOff} busy={opening} onClick={pay} data-banner-pay>Pay now</Btn>{updateCard()}</>}>
+        We couldn’t take your payment. We’ll try again on <S>{shortDate(b.retryOn)}</S>.
       </Banner>
     )
   }
   if (kind === 'processing') {
+    const p = b.processing
     return (
       <Banner icon={Landmark} data-state="processing">
-        Your bank payment of <S>{money(b.processing.amount)}</S> is on its way. It usually clears by <S>{shortDate(b.processing.clears)}</S>. Your plan changes once it does.
+        Your bank payment is on its way. It usually clears by <S>{shortDate(p.clears)}</S>. {p.first ? 'Your plan starts once it clears.' : 'Your plan changes once it does.'}
       </Banner>
     )
   }
@@ -162,7 +170,7 @@ function StateNotice({ b, off, c, u }) {
   }
   if (kind === 'expiring') {
     return (
-      <Banner tone="amber" icon={Clock} data-state="expiring" actions={updateCard({ tab: 'payment', view: null, pay: 'card' })}>
+      <Banner tone="amber" icon={Clock} data-state="expiring" actions={updateCard()}>
         Your {c.card.brand} ending <S>{c.card.last4}</S> expires <S>{monthName(c.expEnd)} {c.expEnd.slice(0, 4)}</S>. Update it before your next charge on <S>{shortDate(b.renews)}</S>.
       </Banner>
     )
@@ -171,7 +179,7 @@ function StateNotice({ b, off, c, u }) {
     return (
       <Banner icon={Gauge} data-state="near"
         actions={b.canAct && !off && <TextLink data-need-more onClick={() => setParams({ change: 'pick' })}>Need more? Change plan</TextLink>}>
-        You’ve used <S>{u.used}</S> of <S>{u.limit}</S> prompts this month.
+        You’re close to this month’s prompt limit.
       </Banner>
     )
   }
@@ -192,7 +200,8 @@ function CancelLink({ off }) {
 // Final pass (owner, 2026-11-30: "bring it into the round-2 language: hero as the one strong surface, flush sections,
 // same type, keeping its content"). One hero in the live hero's own grid: the plan's card as an outline on the ink (the
 // cancel screen's "Access ends" card: the plan, its limits and its engines, no longer live) with "Ended" on it; beside
-// it the date the data is kept until as the big number, why the plan ended, "Subscribe again", and one line with what
+// it the date the data is kept until as the big number, why the plan ended, one button "Choose a plan" (owner,
+// 2026-12-01: the only button on the ended screen; the banner above it is text only), and one line with what
 // the plan gave and how long they were with us. "Your data" is no longer a second card. Invoices and Activity sit flush
 // under it (BillingInvoices, BillingPayment).
 function EndedHero({ b, off }) {
@@ -215,16 +224,15 @@ function EndedHero({ b, off }) {
         <div className="mt-4 flex max-w-[620px] flex-col gap-1.5">
           <Pending as="p" n="decision 12" className={`block ${text}`}>{b.pastKept
             ? <>Your dashboard was kept until then. Talk to us if you need it back.</>
-            : <>Your dashboard and history are kept until then. Subscribe before then to pick up where you left off.</>}</Pending>
+            : <>Your dashboard and history are kept until then. Choose a plan before then to pick up where you left off.</>}</Pending>
           <p className={text}>{why} Your invoices stay available here.</p>
           {paused && <p className={text}>Online payment isn’t available right now. Talk to us and we’ll set up your plan.</p>}
-          {b.who === 'member' && <p className={text}>Ask the account owner to subscribe again.</p>}
+          {b.who === 'member' && <p className={text}>Ask the account owner to choose a plan.</p>}
           {off && b.who !== 'member' && <p className={`${text} !text-stone-500`}>Viewing as a client.</p>}
         </div>
         {b.who !== 'member' && (
           <div className="mt-5 flex flex-wrap gap-2">
-            {paused ? <Btn look="ink" size="lg">Talk to us</Btn> : <Btn look="ink" size="lg" off={off} onClick={() => setParams({ tab: 'plans' })}>Subscribe again</Btn>}
-            {!paused && (b.endedWhy === 'refund' || b.pastKept) && <Btn look="line" size="lg">Talk to us</Btn>}
+            <Btn look="ink" size="lg" off={off} onClick={() => setParams({ tab: 'plans', view: null, row: null })} data-choose-plan>Choose a plan</Btn>
           </div>
         )}
         {/* what the plan gave beyond the card's own limits and engines, and how long they were with us */}
@@ -258,11 +266,15 @@ function ChangePlan({ b }) {
     <Modal open={open} onClose={close} size={picked ? 'md' : 'lg'} stepKey={picked ? 'confirm' : 'pick'}
       title={picked ? `${upgrade ? 'Upgrade' : 'Switch'} to ${picked.name}?` : 'Change plan'}
       footer={picked ? (
+        // owner, 2026-12-01 (as the app's "Review your plan"): Back left, the primary right, on one row; the note under it
         <>
-          <Btn look="quiet" onClick={() => setParams({ change: 'pick' })}>Back</Btn>
-          {upgrade
-            ? <Btn look="ink" onClick={() => navigate(`/plans/checkout?billing=live&sub=active&plan=${picked.id}&from=${b.plan.id}`)}>Continue to payment</Btn>
-            : <Btn look="ink" onClick={() => setParams(params.get('save') === 'fail' ? { change: null } : { change: null, sub: 'scheduled', to: picked.id, msg: 'scheduled' })}>Schedule change</Btn>}
+          <div className="flex w-full items-center justify-between gap-2" data-review-actions>
+            <Btn look="quiet" onClick={() => setParams({ change: 'pick' })}>Back</Btn>
+            {upgrade
+              ? <Btn look="ink" onClick={() => navigate(`/plans/checkout?billing=live&sub=active&plan=${picked.id}&from=${b.plan.id}`)}>Continue to payment</Btn>
+              : <Btn look="ink" onClick={() => setParams(params.get('save') === 'fail' ? { change: null } : { change: null, sub: 'scheduled', to: picked.id, msg: 'scheduled' })}>Schedule change</Btn>}
+          </div>
+          {upgrade && <p className="w-full text-left text-[12px] leading-4 text-stone-500" data-review-note>You’ll pay on the next page. Card details go straight to our payment provider.</p>}
         </>
       ) : <Btn look="quiet" onClick={close}>Close</Btn>}>
       {picked ? (
@@ -330,11 +342,9 @@ function CancelPlan({ b }) {
 // cancelled plan, where the notice's "Keep …" holds it.
 function HeaderActions({ b, off, dead, view }) {
   const [confirm, setConfirm] = useState(null)
-  const [opening, setOpening] = useState(false)
   const paused = b.seller === 'paused'
   const offAll = off ?? (dead ? MEMBER_OFF : null)
   const changeOff = offAll ?? (paused ? NOT_NOW : b.processing ? BANK_HOLD : b.status === 'pastdue' ? 'Pay the overdue invoice to switch plans.' : null)
-  const leave = () => { setOpening(true); setTimeout(() => navigate(`/plans/pay?kind=invoice&plan=${b.plan.id}&back=${encodeURIComponent('/plans' + window.location.search)}`), 700) }
   const toPlans = () => setParams({ tab: 'plans', view: null, row: null })
   if (b.status === 'ended') return null
   return (
@@ -345,8 +355,8 @@ function HeaderActions({ b, off, dead, view }) {
       {b.status === 'cancelling' && view !== 'overview' && <Btn look="ink" size="lg" tipAt="end" off={offAll} onClick={(e) => setConfirm(e.currentTarget)}>Keep my plan</Btn>}
       {b.status === 'pastdue' && (
         <>
+          {/* "Pay now" lives in the Failed banner (owner, 2026-12-01), not here */}
           <Btn look="line" size="lg" tipAt="end" off={changeOff} onClick={() => setParams({ change: 'pick' })}>Change plan</Btn>
-          <Btn look="ink" size="lg" tipAt="end" off={offAll ?? (paused ? NOT_NOW : null)} busy={opening} onClick={leave}>Pay now</Btn>
         </>
       )}
       {confirm && (
@@ -363,19 +373,20 @@ function HeaderActions({ b, off, dead, view }) {
 const DEMO = [
   { id: 'active', label: 'Active', set: { sub: 'active' } },
   { id: 'processing', label: 'Payment processing', set: { sub: 'processing' } },
+  { id: 'processing-first', label: 'Processing, first plan', set: { sub: 'processing', first: '1' } },
   { id: 'failed', label: 'Payment failed', set: { sub: 'pastdue' } },
   { id: 'scheduled', label: 'Downgrade scheduled', set: { sub: 'scheduled', to: 'growth' } },
   { id: 'near', label: 'Near limit', set: { sub: 'active', usage: '282' } },
   { id: 'expiring', label: 'Card expiring', set: { sub: 'active', card: 'expiring' } },
   { id: 'cancelled', label: 'Cancelled', set: { sub: 'cancelling' } },
-  { id: 'paused', label: 'Paused', set: { sub: 'ended', ended: 'nonpay' } },
+  { id: 'ended', label: 'Ended, payment failed', set: { sub: 'ended', ended: 'nonpay' } },
 ]
 function DemoState({ b }) {
   const params = useParams()
-  const paused = b.status === 'ended' && b.endedWhy === 'nonpay'
-  if (b.status === 'ended' && !paused) return null
-  const now = paused ? 'paused' : b.processing ? 'processing' : b.status === 'pastdue' ? 'failed' : b.scheduled ? 'scheduled' : b.status === 'cancelling' ? 'cancelled' : params.get('usage') === '282' ? 'near' : params.get('card') === 'expiring' ? 'expiring' : 'active'
-  const pick = (id) => { const s = DEMO.find((d) => d.id === id); if (s) setParams({ sub: null, to: null, ended: null, usage: null, card: null, msg: null, bye: null, pay: null, change: null, cancel: null, inv: null, tab: billingView() === 'overview' ? 'billing' : billingView(), view: null, ...s.set }) }
+  const unpaid = b.status === 'ended' && b.endedWhy === 'nonpay'
+  if (b.status === 'ended' && !unpaid) return null
+  const now = unpaid ? 'ended' : b.processing?.first ? 'processing-first' : b.processing ? 'processing' : b.status === 'pastdue' ? 'failed' : b.scheduled ? 'scheduled' : b.status === 'cancelling' ? 'cancelled' : params.get('usage') === '282' ? 'near' : params.get('card') === 'expiring' ? 'expiring' : 'active'
+  const pick = (id) => { const s = DEMO.find((d) => d.id === id); if (s) setParams({ sub: null, to: null, ended: null, first: null, usage: null, card: null, msg: null, bye: null, pay: null, change: null, cancel: null, inv: null, tab: billingView() === 'overview' ? 'billing' : billingView(), view: null, ...s.set }) }
   return (
     <span data-demo-state className="max-sm:hidden">
       <MenuSelect prefix="Demo state" value={now} onChange={pick} groups={[{ items: DEMO.map((d) => ({ id: d.id, label: d.label })) }]} listLabel="Demo state (mock only)" align="right" width="w-56"
@@ -447,7 +458,7 @@ export default function BillingTab({ b, bell = null, testMode = false, notice = 
     <IntroCtx.Provider value={playing}>
       <ToastCtx.Provider value={toast}>
         <Body {...{ b, bell, testMode, notice, show, off, viewOff, dead, c, u, ended, views, view, usageOff }} />
-        {(!ended || b.endedWhy === 'nonpay') && b.canAct && <CardDialog onSave={saveCard} />}
+        {!ended && b.canAct && <CardDialog onSave={saveCard} />}
         {toastNode}
       </ToastCtx.Provider>
     </IntroCtx.Provider>
@@ -484,7 +495,7 @@ function Body({ b, bell, testMode, notice, show, off, viewOff, dead, c, u, ended
   } else if (ended) {
     body = (
       <>
-        {/* paused for non-payment: the banner sits tight above the hero, as on a live plan */}
+        {/* ended for non-payment: the text-only banner sits tight above the hero, as on a live plan */}
         <div {...at(1)} className={`flex flex-col gap-4 ${at(1).className ?? ''}`}><StateNotice b={b} off={off} c={c} u={u} /><EndedHero b={b} off={off} /></div>
         <div className="grid grid-cols-1 items-start gap-x-14 gap-y-10 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
           <div {...at(2)}><InvoiceTable b={b} off={off} /></div>

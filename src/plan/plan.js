@@ -47,12 +47,13 @@ export function competitorRoom(count) {
   const real = q().get('competitors') === 'limit' ? Math.max(count, limit) : count
   return { used: Math.min(real, limit), limit, real, over: Math.max(0, real - limit), atLimit: real >= limit }
 }
-// the ring's colour: ink, amber from 80% used, red from 95% (the number beside it is always grey)
-export const ringTone = (pct) => (pct >= 0.95 ? 'full' : pct >= 0.8 ? 'warn' : 'ok')
-// the plan pill's words: "79 prompts left", and from 95% used "5 prompts left · Upgrade"
+// the ring's colour: ink, amber from 75% used, red from 90%, as every Billing meter (owner, 2026-12-01; was 80 / 95).
+// The number beside it is always grey
+export const ringTone = (pct) => (pct >= 0.9 ? 'full' : pct >= 0.75 ? 'warn' : 'ok')
+// the plan pill's words: "79 prompts left", and from 90% used (the ring's red) "30 prompts left · Upgrade"
 export function roomPill() {
   const u = promptUsage()
-  return { ...u, upgrade: u.pct >= 0.95, tip: `${u.used} of ${u.limit} used, counted across all your brands.` }
+  return { ...u, upgrade: u.pct >= 0.9, tip: `${u.used} of ${u.limit} used, counted across all your brands.` }
 }
 export const PLANS_HREF = '/plans'
 // why adding is off at the limit (Prompt Hub's Add prompt, Import and Research; Brand Setup's Add competitor)

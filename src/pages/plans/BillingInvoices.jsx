@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { ChevronLeft, ChevronRight, Download, Eye, Loader2 } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Download, Eye, Loader2, MoreHorizontal } from 'lucide-react'
+import Sheet, { SheetItem } from '../../components/ui/Sheet'
 import Segmented from '../../components/dashboard/Segmented'
 import DrawerShell, { SectionTitle, useDrawer } from '../../components/audit/DrawerShell'
 import { navigate } from '../../router'
@@ -19,13 +20,33 @@ import { Count, HEAD_ROW, InvPill, PlanChip, ROW, T, planName, useBillToast } fr
 //   table    Invoice · Date · For (the plan as a chip in its tier colour, then the period) · Status · Amount, flush on
 //            the page, columns spread evenly. The next invoice is the first row: its invoice cell says "Next invoice",
 //            "Upcoming" is said once, by its status. No pin
-//   a row    hover or keyboard focus shows "View" and "Download PDF"; the row opens a drawer on the right with the
+//   a row    hover or keyboard focus shows "View" and "Download PDF" (mouse only; on touch screens they sit in a "⋯"
+//            menu at the row's end and nothing covers the row's text: owner, 2026-12-01, so tablets keep the For column); the row opens a drawer on the right with the
 //            receipt in the checkout's style (line items, the proration credit, the total, what it was paid with, the
 //            invoice number), ← / → to the newer and older invoice, Download PDF. Esc closes
 // The drawer is the app's (audit/DrawerShell: scrim, slide, focus trap, Esc and click-outside close, focus back to the
 // row; the page behind doesn't move) at ?inv=<number>|upcoming. "Download PDF" and "Download all" are stubs.
 // Previews: ?invoices=none|many|error · ?dl=fail
 export const describe = (inv) => (inv.kind === 'proration' ? 'Proration' : planName(inv.plan))
+
+// touch screens only (no hover): the row's View and Download behind a "⋯" at its end, as a bottom sheet
+function RowMenu({ inv, next, onFail }) {
+  const [open, setOpen] = useState(false)
+  const fail = new URLSearchParams(window.location.search).get('dl') === 'fail'
+  const items = [{ label: 'View invoice', icon: Eye, run: () => openDrawer('inv', inv.number) }]
+  if (!next) items.push({ label: 'Download PDF', icon: Download, run: () => { if (fail) setTimeout(onFail, 800) } })
+  return (
+    <>
+      <button type="button" data-row-menu onClick={() => setOpen(true)} aria-label={`More for ${next ? 'the next invoice' : `invoice ${inv.number}`}`} aria-haspopup="dialog"
+        className="relative z-[1] hidden size-8 shrink-0 place-items-center rounded-lg text-stone-600 outline-none transition-colors duration-150 hover:bg-tint focus-visible:ring-2 focus-visible:ring-focus touch:grid">
+        <MoreHorizontal size={18} aria-hidden />
+      </button>
+      <Sheet open={open} onClose={() => setOpen(false)} title={next ? 'Next invoice' : inv.number}>
+        {items.map((it) => <SheetItem key={it.label} icon={it.icon} onClick={it.run}>{it.label}</SheetItem>)}
+      </Sheet>
+    </>
+  )
+}
 
 export function DownloadBtn({ inv, onFail, words = false, look = 'row' }) {
   const [busy, setBusy] = useState(false)
@@ -141,7 +162,7 @@ export function InvoiceDrawer({ b }) {
 }
 
 // ---------------------------------------------------------------- the table
-const COLS = 'md:grid-cols-[minmax(6.5rem,1fr)_minmax(4.5rem,0.9fr)_minmax(15rem,2fr)_minmax(6.75rem,1fr)_6.5rem]'
+const COLS = 'md:grid-cols-[minmax(6.5rem,1fr)_minmax(4.5rem,0.9fr)_minmax(15rem,2fr)_minmax(6.75rem,1fr)_minmax(6.5rem,auto)]'
 export function InvoiceTable({ b, off, heading = 'Invoices' }) {
   const params = useParams()
   const toast = useBillToast()
@@ -218,7 +239,7 @@ export function InvoiceTable({ b, off, heading = 'Invoices' }) {
                         {/* on hover: over the cell's free end, on the row's own tint */}
                         <span className="absolute inset-y-0 right-0 flex items-center gap-1.5 pl-3">
                           {inv.status === 'Failed' ? <span className="relative z-[1]"><Btn look="line" size="sm" off={off} disabled={b.seller === 'paused'} busy={paying} busyLabel="…" onClick={pay}>Pay now</Btn></span> : (
-                            <span className="flex items-center gap-1.5 rounded-lg bg-tint opacity-0 transition-opacity duration-150 group-hover/inv:opacity-100 group-focus-within/inv:opacity-100 touch:opacity-100" data-row-actions>
+                            <span className="flex items-center gap-1.5 rounded-lg bg-tint opacity-0 transition-opacity duration-150 group-hover/inv:opacity-100 group-focus-within/inv:opacity-100 touch:hidden" data-row-actions>
                               <button type="button" tabIndex={-1} onClick={() => openDrawer('inv', inv.number)} className="relative z-[1] inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-line bg-surface px-2.5 text-[13px] leading-[18px] font-medium text-stone-900 outline-none transition-[border-color] duration-150 hover:border-[var(--color-line-strong)]"><Eye size={14} aria-hidden />View</button>
                               {!next && <DownloadBtn inv={inv} words onFail={() => setFailed(inv.number)} />}
                             </span>
@@ -226,9 +247,12 @@ export function InvoiceTable({ b, off, heading = 'Invoices' }) {
                         </span>
                       </span>
                       <span role="cell" className="hidden items-center md:flex"><InvPill status={inv.status} /></span>
-                      <span role="cell" className="flex flex-col items-end gap-1 md:block md:text-right">
-                        <span className={`${T.cell} font-semibold ${struck}`}>{money(inv.amount)}</span>
-                        <span className="md:hidden"><InvPill status={inv.status} /></span>
+                      <span role="cell" className="flex items-center justify-end gap-2">
+                        <span className="flex flex-col items-end gap-1 md:block md:text-right">
+                          <span className={`${T.cell} font-semibold ${struck}`}>{money(inv.amount)}</span>
+                          <span className="md:hidden"><InvPill status={inv.status} /></span>
+                        </span>
+                        {inv.status !== 'Failed' && <RowMenu inv={inv} next={next} onFail={() => setFailed(inv.number)} />}
                       </span>
                     </div>
                     {failed === inv.number && <InlineError className="relative z-[1] px-3 pb-3 max-md:px-1" onRetry={() => setFailed(null)}>Couldn’t download the invoice.</InlineError>}

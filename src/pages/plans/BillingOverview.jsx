@@ -30,8 +30,9 @@ import { Count, EngineLogos, HERO, IntroCtx, InvPill, Meter, MeterTip, PlanChip,
 //                   the proration hatched (an SVG pattern). The bars move between the two modes
 //   Latest invoice  one row, "Download PDF" on hover, the way to the Invoices tab
 //   Cancel plan     a muted text link at the end (BillingTab)
-// Printed twice by the brief's own layout: this month's prompts (the Usage item and the bar's value) and the plan's
-// prompt limit (the Usage item and the chart's top gridline). Everything else is printed once.
+// Every number once (owner, 2026-12-01): this month's bar has no value over it and the axis has no label at the current
+// plan's limit (its gridline stays); the Usage item keeps 152 / 300. In Spend the same goes for this month's amount
+// and the current price.
 
 // ---------------------------------------------------------------- the hero
 const cardWords = (cd) => <>{cd.brand} <span aria-hidden className="text-stone-400">••••</span><span className="sr-only">ending</span> {cd.last4}</>
@@ -56,7 +57,7 @@ export function CardBadge({ b }) {
   if (b.status === 'pastdue') return <span className={base}><span aria-hidden className="size-2 rounded-full bg-[var(--hc-down)]" />Payment failed</span>
   if (b.status === 'cancelling') return <span className={base}>Cancelled</span>
   if (b.status === 'ended') return <span className={base}>Ended</span>
-  if (b.status === 'active') return <span className={base}><span aria-hidden className="size-2 rounded-full bg-[var(--done-fg)]" />Active</span>
+  if (b.status === 'active') return <span className={base}><span aria-hidden className="size-2 rounded-full bg-[var(--done-up)]" />Active</span>
   return null
 }
 // the period as a bar in the plan's tier colour (time, not a limit): the day count over it, its first day and the days
@@ -207,6 +208,7 @@ export function HistoryChart({ b, u }) {
   const step = (m) => (spend ? m.price : m.limit)
   const total = (m) => (spend ? m.billed.reduce((s, i) => s + i.amount, 0) : m.v)
   const ticks = ticksFor(Math.max(...months.map(step), 1))
+  const nowStep = step(months[n - 1])
   const top = Math.max(ticks[2], ...months.map((m) => Math.max(step(m), total(m)))) * 1.15
   const pct = (v) => (v / top) * 100
   const y = (v) => 100 - pct(v)
@@ -238,7 +240,7 @@ export function HistoryChart({ b, u }) {
       <div ref={box} className={`relative mt-5 grid grid-cols-1 ${axis}`} data-chart={mode}>
         {/* the axis: three values, each on its gridline */}
         <div aria-hidden className="relative max-sm:hidden" style={{ height: PLOT_H }}>
-          {ticks.map((t) => <span key={t} data-tick className="absolute right-3 translate-y-1/2 text-[13px] leading-[18px] text-stone-500 tabular-nums" style={{ bottom: `${pct(t)}%` }}>{spend ? kMoney(t) : t}</span>)}
+          {ticks.filter((t) => t !== nowStep).map((t) => <span key={t} data-tick className="absolute right-3 translate-y-1/2 text-[13px] leading-[18px] text-stone-500 tabular-nums" style={{ bottom: `${pct(t)}%` }}>{spend ? kMoney(t) : t}</span>)}
         </div>
         <div className="relative" style={{ height: PLOT_H }}>
           {ticks.map((t) => <span key={t} aria-hidden className="absolute inset-x-0 border-t border-[var(--bill-grid)]" style={{ bottom: `${pct(t)}%` }} />)}
@@ -271,10 +273,10 @@ export function HistoryChart({ b, u }) {
                       <span data-hatch={extra > 0 ? '' : undefined} className="bill-grow relative block min-h-0 w-full" style={{ flexGrow: extra, flexBasis: 0 }}>{extra > 0 && <Hatch color={fill(rest[0].plan)} soft={tierSoft(rest[0].plan, 24)} />}</span>
                     </span>
                   </span>
-                  <span aria-hidden data-bar-value className={`bill-grow pointer-events-none absolute left-1/2 z-[2] -translate-x-1/2 whitespace-nowrap text-[13px] leading-[18px] font-semibold tabular-nums ${spend ? 'max-sm:hidden' : ''} ${inside ? (extra ? 'rounded bg-[var(--color-page)] px-1.5 text-stone-900' : m.last && !failed ? '' : 'text-stone-900') : m.last ? 'text-stone-900' : 'text-stone-600'} ${on ? 'opacity-100' : 'opacity-0'}`}
+                  {!m.last && <span aria-hidden data-bar-value className={`bill-grow pointer-events-none absolute left-1/2 z-[2] -translate-x-1/2 whitespace-nowrap text-[13px] leading-[18px] font-semibold tabular-nums ${spend ? 'max-sm:hidden' : ''} ${inside ? (extra ? 'rounded bg-[var(--color-page)] px-1.5 text-stone-900' : m.last && !failed ? '' : 'text-stone-900') : m.last ? 'text-stone-900' : 'text-stone-600'} ${on ? 'opacity-100' : 'opacity-0'}`}
                     style={{ color: inside && !extra && m.last && !failed ? tierOn(basePlan) : undefined, bottom: inside ? `calc(${pct(value)}% - 22px)` : `calc(${pct(value)}% + 4px)`, transitionDelay: on ? '0ms' : `${500 + i * 40}ms` }}>
                     {spend ? (value ? money(value) : '—') : value}
-                  </span>
+                  </span>}
                   {/* the proration's own label, beside its hatched part (wide screens) */}
                   {spend && extra > 0 && <span aria-hidden className="pointer-events-none absolute right-[calc(50%+52px)] hidden -translate-y-1/2 whitespace-nowrap text-[13px] leading-[18px] text-stone-600 xl:block" style={{ bottom: `${pct((first?.amount ?? 0) + extra / 2)}%` }}>Proration</span>}
                 </li>
