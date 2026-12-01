@@ -17,7 +17,7 @@ import MarketplacePromptsDrawer, { EngineMarks, FILTERS, SiteCell, exportClass, 
 const SHOWN = 5
 // The card sits in a half-width column on desktop, so its columns follow the card's own width (container queries):
 // a narrow card (phones) stacks each row on two lines, a mid one drops Engines, a wide one shows all four.
-const COLS = 'grid grid-cols-[minmax(0,1fr)_auto] @min-[440px]:grid-cols-[minmax(0,1fr)_168px_128px] @min-[520px]:grid-cols-[minmax(0,1fr)_200px_108px_132px]'
+const COLS = 'grid grid-cols-[minmax(0,1fr)_auto] @min-[440px]:grid-cols-[minmax(0,1fr)_168px_128px] @min-[520px]:grid-cols-[minmax(0,1fr)_200px_112px_132px]' // Engines: the 4 checked engines' FoundIn group (88px) + 24px
 const WIDE = '@min-[440px]:order-none' // a narrow card reorders the cells (prompt · result / site · engines)
 
 // Dev preview of the loading state: add ?loading to the URL.

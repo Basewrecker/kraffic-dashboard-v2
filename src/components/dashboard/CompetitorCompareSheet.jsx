@@ -3,6 +3,7 @@ import { ArrowUpRight, Bell, BellRing, FileText, Sparkles } from 'lucide-react'
 import { Favicon, PrimaryButton, SecondaryButton, Sheet } from './overlays'
 import { Highlighted, Section } from './MissedPromptSheet'
 import { RowAction } from './PromptTable'
+import { NewChip } from '../ui/Chip'
 import { account, brands, competitors, recentSyncs } from '../../data/mock'
 import { chart } from '../../theme/chart'
 import { getCompetitorColor } from '../../theme/colors'
@@ -16,7 +17,7 @@ const fmtDate = (s) => {
 }
 
 export function WonFor({ row }) {
-  if (row.isNew) return <span className="inline-flex h-5 items-center rounded-full bg-tint px-2 text-[12px] leading-none font-medium text-ink">New</span>
+  if (row.isNew) return <NewChip /> // as the app (owner, 2026-11-30): the shared status chip
   // how long isn't known (no earlier sync to compare with): say nothing
   if (row.streak == null) return null
   return <span className="proportional-nums">Won {row.streak} sync{row.streak === 1 ? '' : 's'}</span>

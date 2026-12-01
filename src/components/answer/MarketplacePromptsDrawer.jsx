@@ -4,9 +4,10 @@ import DrawerShell, { useDrawer } from '../audit/DrawerShell'
 import { openDrawer } from '../audit/parts'
 import PillRow from '../dashboard/PillRow'
 import { PromptSetPill } from '../dashboard/promptSet'
-import { MarketplaceIcon, PlatformIcon } from '../dashboard/icons'
+import { MarketplaceIcon } from '../dashboard/icons'
 import { downloadCsv } from '../dashboard/csv'
 import SiteLogo from '../ui/SiteLogo'
+import FoundIn from '../ui/FoundIn'
 import { account, marketplace } from '../../data/mock'
 import { ENGINES } from '../../data/brandViews'
 import { brandName } from '../../utils/brand'
@@ -46,16 +47,11 @@ export function pillItems(rows, active) {
 // the engines marketplace links are checked on, in the header's order
 const CHECKED = ENGINES.filter((e) => marketplace.prompts.some((r) => r.engines.includes(e.id)))
 const engineNames = (r) => CHECKED.filter((e) => r.engines.includes(e.id)).map((e) => e.name)
-// every checked engine keeps its place; the ones whose answer doesn't carry the citation are faded
+// as the app (owner, 2026-11-30): the shared icon group (ui/FoundIn.jsx: every checked engine in the fixed order, 16px,
+// 8px apart, a grey logo at 25% for each engine whose answer doesn't carry the citation), worded for citing
+const CITED_WORDS = { found: 'Cited by', notFound: 'Not cited by' }
 export function EngineMarks({ row }) {
-  const names = engineNames(row)
-  return (
-    <span className="inline-flex items-center gap-1.5" role="img" aria-label={names.length ? `Cited on ${names.join(', ')}` : 'Not cited on any engine'}>
-      {CHECKED.map((e) => (
-        <span key={e.id} className={`flex ${row.engines.includes(e.id) ? '' : 'opacity-20 grayscale'}`}><PlatformIcon id={e.id} size={16} /></span>
-      ))}
-    </span>
-  )
+  return <FoundIn engines={CHECKED} found={row.engines ?? []} words={CITED_WORDS} />
 }
 // the cited site: its logo and domain (with `path`, the page too, cut at its end)
 export function SiteCell({ row, path = false }) {

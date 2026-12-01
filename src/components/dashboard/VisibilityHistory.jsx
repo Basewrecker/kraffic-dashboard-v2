@@ -7,7 +7,7 @@ import { chart } from '../../theme/chart'
 import { defaultRange, getHistory, historyManyPreview, historyRanges } from '../../data/mock'
 import { historyMany } from '../../data/historyMany'
 import { brandName } from '../../utils/brand'
-import { drawnRivals, groupedBarSize, historyInsight, lonePoints as lonePointsOf, MAX_RIVALS, pickRival, picksFrom, seriesStyle, tooltipTone } from '../../utils/historyChart' // as the app: seriesStyle, tooltipTone (hover focus)
+import { BRIDGE_DASH, drawnRivals, groupedBarSize, historyInsight, lonePoints as lonePointsOf, MAX_RIVALS, pickRival, picksFrom, seriesStyle, tooltipTone } from '../../utils/historyChart' // as the app: seriesStyle, tooltipTone (hover focus)
 import Segmented from './Segmented'
 import Switch from '../ui/Switch'
 import SiteLogo from '../ui/SiteLogo'
@@ -796,10 +796,14 @@ export default function VisibilityHistory({ dataset: given = null, syncUrl = tru
               ...refLabels(),
             ]} />
           )}
-          {/* a missing period between two with values: a dashed segment across it, not a jump */}
-          {(compact ? bridges : []).filter((g) => series.some((s) => s.key === g.series)).map((g) => {
+          {/* a missing period between two with values: a segment joins the two sides; never past a line's last real
+              point. As the app (owner, 2026-11-30): dashed everywhere (Reports and the Overview), in the line's own
+              colour and width: a real missing week or month is bridged, never left as a gap (the missing period still
+              reads "—" in the tooltip). Two neighbouring points are always joined by the brand's own line; which pairs
+              are bridged comes from one rule, lineParts (utils/historyChart.js) */}
+          {bridges.filter((g) => series.some((s) => s.key === g.series)).map((g) => {
             const s = series.find((x) => x.key === g.series)
-            return <Line key={g.key} type="linear" dataKey={g.key} connectNulls stroke={lineColor(s)} strokeOpacity={dim(s.key) * (compact ? 1 : 0.4)} strokeWidth={compact ? 1.5 : 1.25} strokeDasharray={compact ? '4 4' : '1 4'} strokeLinecap="round"
+            return <Line key={g.key} type="linear" dataKey={g.key} connectNulls stroke={lineColor(s)} strokeOpacity={dim(s.key)} strokeWidth={compact ? 1.5 : widthOf(s)} strokeDasharray={BRIDGE_DASH} strokeLinecap="round"
               dot={false} activeDot={false} legendType="none" tooltipType="none" isAnimationActive={false} />
           })}
           {[...series].reverse().map((s) => {
@@ -810,9 +814,9 @@ export default function VisibilityHistory({ dataset: given = null, syncUrl = tru
             // compact (Reports): a 3px dot on every sync; the Overview: the last point (and a lone point) only
             const dot = (p) => (compact
               ? (p.value != null ? <circle key={`d${p.index}`} cx={p.cx} cy={p.cy} r={3} fill={c} opacity={dim(s.key)} /> : <g key={`d${p.index}`} />)
-              // as the app (#216): solid lines only; a point with no value on either side has no line to sit on, so it
-              // is drawn as a dot (a line's last point is its end dot, EndLabels)
-              : p.value != null && p.index !== lastRealOf(s) && (p.index === lone?.index || (points[p.index - 1]?.[s.key] == null && points[p.index + 1]?.[s.key] == null))
+              // as the app (owner, 2026-11-30): a brand's only point in range is drawn as a dot (a line's last point is
+              // its end dot, EndLabels); a point between missing periods sits on its dashed bridges, so needs none
+              : p.value != null && p.index !== lastRealOf(s) && p.index === lone?.index
                 ? <g key={`d${p.index}`} opacity={dim(s.key)}>
                     <circle cx={p.cx} cy={p.cy} r={4} fill={c} stroke="var(--color-surface)" strokeWidth={2} />
                   </g>

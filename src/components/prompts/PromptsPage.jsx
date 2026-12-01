@@ -19,6 +19,8 @@ import { useInlineEdit } from '../../hooks/useInlineEdit'
 import ResearchModal from './ResearchModal'
 import ImportModal from './ImportModal'
 import CategorySelect from './CategorySelect'
+import { AddTopicChip, TopicChip, canAddTopic } from './TopicChip' // as the app (owner, 2026-11-30): the shared topic chips
+import Chip from '../ui/Chip'
 import EdgeTip from '../ui/EdgeTip'
 import { activeFilters, addedCsv, addedLabel, addedSortValue, addedTip, matchesSearch, showingLine, statusCounts, topicColumnWidth } from './hub-filters.js'
 import { WhatChangedButton, WhatChangedPanel } from '../../whatChanged/WhatChanged'
@@ -76,7 +78,6 @@ function CutText({ text, className }) {
   const body = <span ref={ref} className={className}>{text}</span>
   return cut ? <EdgeTip tip={text} className="block min-w-0 max-w-full">{body}</EdgeTip> : body
 }
-const topicPill = 'inline-block h-6 rounded-md bg-tint px-2 align-middle text-[12px] leading-6 text-stone-700'
 
 // Added: "Today", "Yesterday", else "Nov 18"; the full date and how it was added in the dark tip. No date: a dash.
 function AddedCell({ r }) {
@@ -496,7 +497,14 @@ function PromptHub() {
       // wording can't change where the app has no save for it: the edit row is then the topic alone
       cell: (r) => (editing?.id === r.id
         ? <div ref={promptActions.canEditText ? undefined : editRef} onKeyDown={promptActions.canEditText ? undefined : editKeys}><CategorySelect value={editing.category} onChange={(c) => setEditing((e) => ({ ...e, category: c }))} counts={totalCounts} triggerClassName={cellTrigger} {...categoryEvents} /></div>
-        : r.category ? <CutText text={r.category} className={`${topicPill} max-w-full truncate`} /> : noData),
+        // as the app (owner, 2026-11-30): the shared chips (TopicChip.jsx). Uncategorized is the dashed chip: "+ Add topic"
+        // on hover or focus, and a click opens the topic picker for that prompt (where topics are stored, on a saved
+        // prompt with no failed save showing); a real topic is the neutral chip, cut with "…" (the whole name in the tip)
+        : r.category === UNCATEGORIZED && canAddTopic(r.id) && !rowErrors[r.id] ? (
+          <AddTopicChip promptId={r.id} prompt={r.prompt} counts={totalCounts}
+            onSaved={(name) => setPrompts((ps) => ps.map((x) => (x.id === r.id ? { ...x, category: name } : x)))} />
+        ) : r.category === UNCATEGORIZED ? <TopicChip topic={r.category} />
+          : r.category ? <Chip kind="topic" data-topic-pill><CutText text={r.category} className="block min-w-0 truncate" /></Chip> : noData),
     },
     {
       key: 'appearingFor',
@@ -723,7 +731,7 @@ function PromptHub() {
   const empty = prompts.length === 0 && !adding
   // plan room (as the app, #231): at the limit, adding is off with the reason; counts never read above the limit
   const room = promptUsage()
-  // past due (billing, pending decision 10): Sync, Research, Import and Add prompt are paused, with the reason
+  // past due (billing, pending decision 10): Sync, Research, Import and Add prompt are on hold, with the reason
   const pausedWhy = pausedReason()
   const full = room.atLimit || Boolean(pausedWhy)
   const limitWhy = pausedWhy ?? (room.atLimit ? LIMIT_REASON.prompts(room) : null)
@@ -789,10 +797,10 @@ function PromptHub() {
         </div>
       ) : (
         <>
-        {/* off-screen: each topic drawn as its pill, inside a cell's padding, to size the Topic column */}
+        {/* off-screen: each topic drawn as its chip, inside a cell's padding, to size the Topic column */}
         {hasTopics && (
           <div ref={measureRef} aria-hidden className="pointer-events-none invisible fixed -left-[9999px] top-0 flex flex-col items-start px-3">
-            {topicNames.map((t) => <span key={t} className={`${topicPill} whitespace-nowrap`}>{t}</span>)}
+            {topicNames.map((t) => <TopicChip key={t} topic={t} />)}
           </div>
         )}
         <PromptTable

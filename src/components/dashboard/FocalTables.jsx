@@ -1,7 +1,8 @@
 // Read-only prompt tables for a competitor view ("Viewing as X"): no statuses, briefs, tracking or bulk
 // actions — only search, sort, filters and Export. Northfield is marked only by font-600 ink.
 import { useEffect, useMemo, useState } from 'react'
-import PromptTable, { TopicTag } from './PromptTable'
+import PromptTable from './PromptTable'
+import { TopicChip } from '../prompts/TopicChip'
 import LogoStack from './LogoStack'
 import { alsoMissing } from './MissedPrompts'
 import { PlatformFilterPill, usePlatformFilter } from './PlatformFilter'
@@ -26,7 +27,7 @@ function Winners({ domains, focal }) {
 const promptCell = (showTopic = true) => (r) => (
   <div className="min-w-0">
     <div title={r.prompt} className="truncate text-body text-stone-900">{r.prompt}</div>
-    {showTopic && <div className="mt-0.5 flex items-center gap-2 text-[13px] leading-[18px] text-stone-500"><TopicTag topic={r.topic} /></div>}
+    {showTopic && <div className="mt-0.5 flex items-center gap-2 text-[13px] leading-[18px] text-stone-500"><TopicChip topic={r.topic} /></div>}
   </div>
 )
 

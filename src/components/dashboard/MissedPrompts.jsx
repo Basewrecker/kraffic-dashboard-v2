@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { HistoryButton } from './HistoryPanel'
 import { Download, FileText, Loader, X } from 'lucide-react'
-import PromptTable, { GhostButton, TopicTag } from './PromptTable'
+import PromptTable, { GhostButton } from './PromptTable'
+import { TopicChip } from '../prompts/TopicChip'
 import StatusControl, { STATUSES } from './StatusControl'
 import { BriefModal, MissedPromptSheet } from './MissedPromptSheet'
 import { useToast } from './overlays'
@@ -122,7 +123,7 @@ export default function MissedPrompts({ statusColumn, onOpen, bulkExtra, rowFilt
           {/* meta line: only what the active filters don't already say (topic pill / engine filter) */}
           {showMeta && (
             <div className="mt-0.5 flex items-center gap-2 text-[13px] leading-[18px] text-stone-500">
-              {!topic && <TopicTag topic={r.topic} />}
+              {!topic && <TopicChip topic={r.topic} />}
               {!platform && (
                 <span className="flex items-center gap-1" aria-label={`Missing on ${r.platforms.map((p) => platformNames[p]).join(', ')}`}>
                   {r.platforms.map((p) => <span key={p} title={platformNames[p]} className="flex"><PlatformIcon id={iconId(p)} size={14} /></span>)}

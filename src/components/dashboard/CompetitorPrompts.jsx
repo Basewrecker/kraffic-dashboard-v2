@@ -1,20 +1,22 @@
 import { useMemo, useState } from 'react'
 import { ArrowUpRight, Bell, X } from 'lucide-react'
-import PromptTable, { RowAction, TopicTag } from './PromptTable'
+import PromptTable, { RowAction } from './PromptTable'
+import FoundIn from '../ui/FoundIn'
+import { CHIP_GAP } from '../ui/chips'
+import { AddTopicChip, TopicChip, canAddTopic } from '../prompts/TopicChip'
+import { UNCATEGORIZED } from '../../store/categories'
 import { getCompetitorColor } from '../../theme/colors'
 import { CompetitorCompareSheet, WonFor } from './CompetitorCompareSheet'
 import { BriefModal } from './MissedPromptSheet'
 import { Favicon, useToast } from './overlays'
-import { PlatformIcon } from './icons'
-import { account, competitorPrompts, competitorSummary, guessCategory, platformNames, recentSyncs, visiblePrompts } from '../../data/mock'
-import { TRACKED_BRANDS, appearances, hasResult } from '../../data/brandViews'
+import { account, competitorPrompts, competitorSummary, guessCategory, recentSyncs, trackedPrompts, visiblePrompts } from '../../data/mock'
+import { ENGINES, TRACKED_BRANDS, appearances, hasResult } from '../../data/brandViews'
 import { useBrandView } from '../../hooks/useBrandView'
 import { openAnswer } from '../answer/AnswerDrawer'
 import { buildBrief } from '../../utils/brief'
 import { PlatformFilterPill, usePlatformFilter } from './PlatformFilter'
 import { brandName } from '../../utils/brand'
 
-const iconId = (p) => (p === 'google' ? 'aio' : p)
 // the sync before the latest, "28 Sep" (none with a single sync: no new-wins line then)
 const prevSync = recentSyncs.length > 1 ? String(recentSyncs[recentSyncs.length - 2]).replace(/, \d{4}$/, '').split(' ').reverse().join(' ') : null
 // Default order: Missing first, then New wins, then the longest streak.
@@ -105,6 +107,12 @@ export default function CompetitorPrompts() {
   // would mislead), as the other prompt tables
   const { engine } = useBrandView()
   const noResult = hasResult(engine) ? null : engine
+  // as the app (owner, 2026-11-30): a topic added from a row's "+ Add topic" (row id → name), kept so the row shows it
+  const [addedTopics, setAddedTopics] = useState({})
+  const topicOf = (r) => addedTopics[r.id] ?? r.topic
+  // the engines with a result for each prompt in the latest scan (trackedPrompts[].answered), by the prompt's text: an
+  // engine with none is drawn as a gap, not as "not found"; a prompt it doesn't know gets found / not found only
+  const answeredByText = useMemo(() => new Map(trackedPrompts.map((p) => [p.prompt.toLowerCase(), Array.isArray(p.answered) ? p.answered : null])), [])
 
   const rows = useMemo(
     () => allRows.filter((r) => (!tab || r.competitor === tab) && (!newOnly || r.isNew) && matches(r.platforms)),
@@ -145,15 +153,17 @@ export default function CompetitorPrompts() {
             {tracked.has(r.id) && <Bell size={14} className="shrink-0 text-stone-500" aria-label="Tracked" />}
           </div>
           <div className="mt-0.5 flex items-center gap-2 text-[13px] leading-[18px] text-stone-500">
-            {/* no topic: nothing before the status (no empty tag, no leading ·) */}
-            {r.topic && <><TopicTag topic={r.topic} /><span aria-hidden>·</span></>}
-            <WonFor row={r} />
+            {/* as the app (owner, 2026-11-30): the topic chip, then New (or "Won n syncs"), 6px apart with no "·"; then
+                the engine icons after a larger gap (12px). No topic: nothing before the status. An Uncategorized prompt
+                of the brand's own gets "+ Add topic" (where topics are stored); other rows have no topic to set */}
+            <span className={`flex min-w-0 items-center ${CHIP_GAP}`} data-row-chips>
+              {topicOf(r) === UNCATEGORIZED && r.own && canAddTopic(r.answerKey)
+                ? <AddTopicChip promptId={r.answerKey} prompt={r.prompt} onSaved={(name) => setAddedTopics((t) => ({ ...t, [r.id]: name }))} />
+                : <TopicChip topic={topicOf(r)} />}
+              <WonFor row={r} />
+            </span>
             {/* an engine filter already says which engine: no per-row icons */}
-            {!platform && (
-              <span className="flex items-center gap-1" aria-label={`Won on ${r.platforms.map((p) => platformNames[p]).join(', ')}`}>
-                {r.platforms.map((p) => <span key={p} title={platformNames[p]} className="flex"><PlatformIcon id={iconId(p)} size={14} /></span>)}
-              </span>
-            )}
+            {!platform && <FoundIn engines={ENGINES} found={r.platforms} answered={answeredByText.get(r.prompt.toLowerCase()) ?? null} className="ml-1" />}
           </div>
         </div>
       ),

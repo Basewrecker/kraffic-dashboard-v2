@@ -2,7 +2,7 @@
 // NOTE: rows marked PLACEHOLDER must be replaced with the exact rows from the live-site screenshots.
 import { brandName } from '../utils/brand.js' // .js: the unit tests load this file in plain Node
 import { GLOBAL, MARKET_SUGGESTIONS } from './marketSuggestions.js'
-import { scoringPosition, shareAxis, symmetricTicks } from '../utils/historyChart.js'
+import { lineParts, scoringPosition, shareAxis, symmetricTicks } from '../utils/historyChart.js'
 import { DAILY_RANGES, MONTHLY_RANGES, WEEKLY_RANGES, longDay, sinceNote } from '../utils/historyRanges.js'
 
 // ---- Workspace: the agency, its clients and their brands. Two brands have demo data (Northfield; Lumen Skin reuses the
@@ -234,6 +234,18 @@ export function getHistory({ compare = true, hidden = [], granularity = 'weekly'
   const youHidden = compare && hidden.includes(focal)
   const series = (compare ? historySeries.filter((s) => !hidden.includes(s.key)) : historySeries.filter((s) => s.key === focal))
     .sort((a, b) => (b.key === focal) - (a.key === focal)) // focal brand first (legend, bars, tooltip)
+  // as the app (owner, 2026-11-30): a missing period between two with values: a dashed bridge per brand and gap (its own
+  // data key, set on the two points either side only, so it draws across that gap and nowhere else). Which pairs are
+  // bridged is decided in ONE place, lineParts (utils/historyChart.js)
+  const bridges = []
+  for (const sr of historySeries) {
+    for (const [from, to] of lineParts(points, sr.key).dashed) {
+      const key = `${sr.key}~gap${bridges.length}`
+      bridges.push({ key, series: sr.key })
+      points[from][key] = points[from][sr.key]
+      points[to][key] = points[to][sr.key]
+    }
+  }
 
   // Growth view: change vs the previous period, per visible series. Periods with no previous period are omitted. With
   // gaps (an engine with no result), a period whose change can't be worked out (it, or the one before, has no result)
@@ -272,6 +284,7 @@ export function getHistory({ compare = true, hidden = [], granularity = 'weekly'
     setupChange: setup?.[gran === 'daily' ? 'weekly' : gran] ? { label: setup.label, at: scoringPosition(points.map((p) => p.date), setup[gran === 'daily' ? 'weekly' : gran]) } : null,
     series,
     youHidden,
+    bridges,
     ...axis,
     growth,
     stats: {
@@ -991,6 +1004,9 @@ export const uncitedPages = [
 export const promptCategories = [...new Set(trackedPrompts.map((r) => r.category))].sort()
 // best-guess category for a newly typed prompt (same keyword rules as the generated data)
 export const guessCategory = topicOf
+// prompts per topic over every tracked prompt (as the app's adapter: the topic picker's counts outside Prompt Hub,
+// e.g. "+ Add topic" in Prompt mix)
+export const topicCounts = () => trackedPrompts.reduce((m, p) => { if (p.category) m[p.category] = (m[p.category] ?? 0) + 1; return m }, {})
 
 // ---------------------------------------------------------------------------
 // Brand Setup (/brands), shaped like the production API. The workspace's brands, the current one first:

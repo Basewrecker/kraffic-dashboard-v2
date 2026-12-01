@@ -158,3 +158,22 @@ export function historyEvidence({ end, series, youKey, name, unit, nameOf, sourc
   ].filter(Boolean).join('. ')
   return { text: r.text, evidence: { keys: [`series:${youKey}`, ...(r.other ? [`series:${r.other.key}`] : [])], calc: `${calc}.`, source } }
 }
+
+// ---- what a line chart draws for one brand (as the app, owner, 2026-11-30) ---------------------------------------------
+// "Weekly and monthly series connect consecutive buckets with a line, whatever the axis. One point alone shows as a dot
+// with its label. A real missing bucket (a week with no sync between two weeks with syncs) is bridged with a dashed
+// segment, not a gap." points: the chart's points in order (a bucket with no value has null / no key); key: the brand.
+// → { solid: [[i, j]], dashed: [[i, j]], dot: i | null }
+//   solid   two neighbouring buckets that both have a value: the brand's own line
+//   dashed  two buckets with a value and only empty buckets between them: the bridge (getHistory's `bridges`)
+//   dot     the brand's only point in range (nothing to join it to)
+// Nothing is drawn before a brand's first value or after its last one. There is NO minimum number of points for a
+// line: two are enough.
+export const BRIDGE_DASH = '4 4'
+export function lineParts(points, key) {
+  const at = (points || []).map((p, i) => (p && p[key] != null ? i : -1)).filter((i) => i >= 0)
+  const solid = []
+  const dashed = []
+  for (let n = 1; n < at.length; n++) (at[n] - at[n - 1] === 1 ? solid : dashed).push([at[n - 1], at[n]])
+  return { solid, dashed, dot: at.length === 1 ? at[0] : null }
+}

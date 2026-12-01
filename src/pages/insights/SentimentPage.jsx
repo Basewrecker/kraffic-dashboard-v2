@@ -36,6 +36,8 @@ import { foundFor, usePublicationContacts } from '@/lib/publication-contacts-cli
 import { WhatChangedButton, WhatChangedPanel } from '../../whatChanged/WhatChanged'
 import { sentiment as sentimentChanges } from '../../whatChanged/sentiment'
 import { scaled, useUiScale, uiScale } from '@/lib/ui-scale' // app (owner, 2026-11-09): the UI scale for sizes set in JS
+import ActionMenu from '../../components/audit/ActionMenu' // as the app (owner, 2026-11-30): the header's engine filter as a dropdown when the row is short of room
+import { nextHeaderFit } from './header-fit'
 
 // /sentiment: one visual page about how third-party pages talk about the brand.
 //   Header · the spectrum (every page a dot, placed by tone; hover for a quote, click for its drawer; split by engine)
@@ -732,65 +734,92 @@ const CountUp = ({ value }) => <>{useCountUp(value, 300)}</>
 // ---- header: title + subtitle; the engine control, Re-analyze. No numbers. The brand is the sidebar's.
 function Header({ brand, engine, setEngine, running, onRun, hideRun, missed = null, onMissed = null }) {
   const options = [{ value: 'all', label: 'All' }, ...ENGINES.map((e) => ({ value: e.id, label: <><span className="max-sm:hidden">{e.name}</span><span className="sm:hidden">{e.short}</span></> }))]
-  // as the app (#223): "Opportunities n" sits on the header's true centre, on the controls' line and height. When the
-  // title or the controls come within 8px of it, it takes its own centred row under them. Below lg it stays under the
-  // title, left. Controls order: engine filter, Re-analyze, Summary │ bell.
-  const lg = useMedia('(min-width: 1024px)')
-  const wrap = useRef(null); const left = useRef(null); const right = useRef(null); const mid = useRef(null)
-  const [ownRow, setOwnRow] = useState(false)
-  useLayoutEffect(() => {
-    if (!lg || missed == null || typeof ResizeObserver === 'undefined') return undefined
-    const measure = () => {
-      const w = wrap.current?.offsetWidth; const b = mid.current?.offsetWidth
-      if (!w || !b) return
-      const room = (w - b) / 2 - 8
-      setOwnRow(left.current.offsetWidth > room || right.current.offsetWidth > room)
-    }
-    measure()
-    const ro = new ResizeObserver(measure)
-    for (const r of [wrap, left, right, mid]) if (r.current) ro.observe(r.current)
-    return () => ro.disconnect()
-  }, [lg, missed])
+  const hdr = useRef(null)
+  const fit = useHeaderFit(hdr)
+  const engineLabel = engine === 'all' ? 'All engines' : ENGINES.find((e) => e.id === engine)?.name ?? 'All engines'
   return (
-    <div ref={wrap} className="relative flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between lg:gap-x-6">
-      <div ref={left} className="min-w-0">
+    // as the app (owner, 2026-11-30): ONE action row: Opportunities, the engine filter, Re-analyze, Summary | the bell, in
+    // that order, 12px apart, at the right end. It replaces the 2026-11-25 layout, where Opportunities sat on the
+    // header's centre and took a centred row of its own when it would crowd the others. From 1024 up the row never wraps:
+    // when it would, it gets shorter in two steps, measured (useHeaderFit): 1. "· paid run" leaves Re-analyze (the
+    // tooltip says it), 2. the engine filter becomes a dropdown. From 640 to 1023 the row may sit under the title,
+    // right-aligned and whole. Phones: stacked, full width.
+    <div ref={hdr} data-header-fit={fit} className="relative flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-6 lg:gap-y-3">
+      <div data-header-title className="min-w-0 lg:min-w-max lg:shrink-0">
         <div className="flex items-baseline gap-2.5"><h1 className="text-[22px] leading-7 font-semibold tracking-[-0.02em] text-stone-900 lg:text-h1">Sentiment</h1><BetaTag tipAlign="left" className="-translate-y-[3px] lg:-translate-y-[6px]" /></div>
-        <p className="mt-1 text-body text-stone-600">What sources AI relies on say about {brand.name}.</p>
+        <p className="mt-1 text-body text-stone-600 lg:whitespace-nowrap">What sources AI relies on say about {brand.name}.</p>
       </div>
-      {missed != null && (
-        <div data-header-center data-own-row={ownRow || undefined}
-          className={`flex max-lg:self-start max-lg:[&_button]:!w-auto ${ownRow ? 'lg:order-last lg:basis-full lg:justify-center' : 'lg:absolute lg:left-1/2 lg:top-1/2 lg:-translate-x-1/2 lg:-translate-y-1/2'}`}>
-          <span ref={mid} className="inline-flex"><MissedHeaderButton count={missed} onOpen={onMissed} /></span>
-        </div>
-      )}
-      <div ref={right} className="flex shrink-0 flex-col items-stretch gap-2 lg:flex-row lg:items-center lg:gap-2.5">
-        <Seg label="Engine" value={engine} onChange={setEngine} options={options} className="max-lg:w-full" full={false} />
+      <div data-header-controls className="flex flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end lg:ml-auto lg:min-w-max lg:flex-nowrap">
+        {/* filled (ink), the count in an inverted pill: the owner's approved style (2026-11-30) */}
+        {missed != null && <MissedHeaderButton count={missed} onOpen={onMissed} />}
+        {fit < 2
+          ? <Seg label="Engine" value={engine} onChange={setEngine} options={options} className="max-sm:w-full" full={false} />
+          : (
+            <ActionMenu label={`Engine: ${engineLabel}`} heading="Engine" portal className={`${lineBtn} max-sm:h-10 max-sm:w-full`}
+              items={[{ label: 'All engines', checked: engine === 'all', onClick: () => setEngine('all') }, ...ENGINES.map((e) => ({ label: e.name, checked: engine === e.id, onClick: () => setEngine(e.id) }))]}>
+              <span data-engine-menu>{engineLabel}</span><ChevronDown size={14} aria-hidden />
+            </ActionMenu>
+          )}
         {!hideRun && (
-          <button type="button" onClick={onRun} disabled={running} aria-describedby="reanalyze-tip" className={`group/ra relative ${lineBtn} max-lg:h-10 max-lg:w-full`}>
+          <button type="button" onClick={onRun} disabled={running} aria-describedby="reanalyze-tip" className={`group/ra relative ${lineBtn} max-sm:h-10 max-sm:w-full`}>
             {running ? <Busy /> : <RefreshCw size={14} aria-hidden />}
-            {running ? 'Analyzing…' : <>Re-analyze<span className={`-ml-1 font-normal ${t3}`}>· paid run</span></>}
+            {running ? 'Analyzing…' : <>Re-analyze{fit < 1 && <span data-paid-run className={`-ml-1 font-normal ${t3}`}>· paid run</span>}</>}
             <span id="reanalyze-tip" role="tooltip" className="pointer-events-none absolute right-0 top-full z-30 mt-1.5 whitespace-nowrap rounded-md border border-line bg-raised px-2 py-1 text-[12px] leading-4 font-medium text-stone-700 opacity-0 shadow-sm transition-opacity duration-150 group-hover/ra:opacity-100 group-hover/ra:delay-300 group-focus-visible/ra:opacity-100 motion-reduce:transition-none">
-              About 28 paid searches
+              {fit < 1 ? 'About 28 paid searches' : 'Paid run · about 28 paid searches'}
             </span>
           </button>
         )}
-        {/* What changed: the header's right end */}
-        <WhatChangedButton config={sentimentChanges} size="md" className="max-lg:self-start" />
-        <WhatChangedPanel config={sentimentChanges} />
+        {/* Summary, then the bell: the row's right end */}
+        <WhatChangedButton config={sentimentChanges} size="md" className="max-sm:self-start" />
       </div>
+      <WhatChangedPanel config={sentimentChanges} />
     </div>
   )
 }
 
-// the button's count: ticks (rises in) when it changes, e.g. with the engine filter; not on first paint
+// the button's count: ticks (rises in) when it changes, e.g. with the engine filter; not on first paint. As the app
+// (owner, 2026-11-30): the pill around it is the button's (MissedHeaderButton), so this is the number alone
 function TickCount({ value }) {
   const first = useRef(true)
   useEffect(() => { first.current = false }, [])
   return (
-    <span className="k-mo-count relative inline-flex h-[18px] min-w-[18px] items-center justify-center overflow-hidden rounded-full bg-ink px-1.5 text-[11px] leading-none font-semibold text-on-ink tabular-nums">{/* a small ink pill */}
+    <span className="k-mo-count relative inline-flex overflow-hidden font-semibold tabular-nums">{/* the button's own colour */}
       <span key={value} className={first.current ? 'inline-block' : 'k-tick'}>{value}</span>
     </span>
   )
+}
+
+// Sentiment header (as the app, owner, 2026-11-30): how short the action row is, from 1024 up. 0: everything. 1:
+// Re-analyze without "· paid run". 2: also the engine filter as a dropdown. The row is measured after every render:
+// while it has wrapped under the title (the header is a wrapping row and the controls never shrink), the next step is
+// taken (header-fit.js). A change of the header's width starts again from 0, so a wider window gets its full row back.
+// Below 1024 nothing is shortened.
+function useHeaderFit(ref) {
+  const [fit, setFit] = useState(0)
+  const width = useRef(0)
+  useLayoutEffect(() => {
+    const h = ref.current
+    const title = h?.querySelector('[data-header-title]')
+    const ctl = h?.querySelector('[data-header-controls]')
+    if (!h || !title || !ctl) return
+    const wrapped = getComputedStyle(h).flexDirection === 'row' && ctl.getBoundingClientRect().top >= title.getBoundingClientRect().bottom - 1
+    const next = nextHeaderFit(fit, wrapped)
+    if (next !== fit) setFit(next)
+  })
+  useLayoutEffect(() => {
+    const h = ref.current
+    if (!h || typeof ResizeObserver === 'undefined') return undefined
+    width.current = h.getBoundingClientRect().width
+    const ro = new ResizeObserver(() => {
+      const w = h.getBoundingClientRect().width
+      if (Math.abs(w - width.current) < 0.5) return
+      width.current = w
+      setFit(0)
+    })
+    ro.observe(h)
+    return () => ro.disconnect()
+  }, [ref])
+  return fit
 }
 
 // app (owner, 2026-11-14): "Missed opportunities n" with its hover: a soft glow under the cursor (80px, ~14% at its
@@ -798,6 +827,9 @@ function TickCount({ value }) {
 // count rolls up and out and back in from below once per enter (~350ms, a soft spring, at most ~1px past); the button
 // drifts up to 2px toward the cursor and settles back on leave; press: 0.97 while held. One rAF loop writes transforms
 // only (critically damped: no wobble), and stops once at rest. Reduced motion: none of it, a background colour change.
+// As the app (owner, 2026-11-30): "Opportunities [n]" is the FILLED button again: ink background, on-ink text, the count
+// in an inverted pill (on-ink background, the number in ink). The release of 2026-11-25 (b) had made it an outlined
+// button with an ink pill; the owner's approved style is the filled one, with the hover and press above.
 function MissedHeaderButton({ count, onOpen }) {
   const btn = useRef(null)
   const glow = useRef(null)
@@ -848,12 +880,15 @@ function MissedHeaderButton({ count, onOpen }) {
       onPointerDown={(e) => { if (reduced()) return; st.current.ts = 0.97; if (e.pointerType !== 'mouse') st.current.on = true; kick() }}
       onPointerUp={(e) => { st.current.ts = 1; if (e.pointerType !== 'mouse') st.current.on = false; kick() }}
       onPointerCancel={() => { st.current.ts = 1; st.current.on = false; kick() }}
-      // as the app (#223): outlined like Re-analyze, the count in a small ink pill; the glow is a soft ink tint
-      className={`k-mo-btn relative isolate overflow-hidden ${lineBtn.replace('transition-colors duration-150', 'motion-reduce:transition-colors motion-reduce:duration-200').replace('hover:bg-tint', 'motion-reduce:hover:bg-tint')} !text-stone-900 max-lg:h-10 max-lg:w-full`}>
+      className={`k-mo-btn relative isolate overflow-hidden ${inkBtn.replace('transition-colors duration-150', 'motion-reduce:transition-colors motion-reduce:duration-200').replace('hover:bg-ink-hover', 'motion-reduce:hover:bg-[color-mix(in_srgb,var(--ink)_90%,var(--on-ink))]')} max-sm:h-10 max-sm:w-full`}>
       <span ref={glow} aria-hidden className="k-mo-glow pointer-events-none absolute left-0 top-0 -z-10 h-20 w-20 rounded-full"
-        style={{ background: 'radial-gradient(circle, color-mix(in srgb, var(--ink) 9%, transparent) 0%, transparent 70%)' }} />
+        style={{ background: 'radial-gradient(circle, color-mix(in srgb, var(--on-ink) 14%, transparent) 0%, transparent 70%)' }} />
       {/* app (owner, 2026-11-14): the label reads "Opportunities" (the view it opens keeps its title) */}
-      Opportunities<TickCount value={count} />
+      Opportunities
+      {/* the count in an inverted pill: white on the ink button, the number in ink */}
+      <span data-missed-count className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-on-ink px-1.5 text-[12px] leading-none text-ink">
+        <TickCount value={count} />
+      </span>
     </button>
   )
 }

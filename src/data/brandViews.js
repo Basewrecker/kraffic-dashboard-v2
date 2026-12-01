@@ -296,6 +296,13 @@ export const noResultEngines = () => {
 export const setNoResult = (list) => { noResultOverride = list; cache.clear() }
 // did this engine's latest scan answer? ('all' always has a score: it averages the engines that did)
 export const hasResult = (engine) => !engine || engine === 'all' || !noResultEngines().includes(engine)
+// trackedPrompts[].answered, the app adapter's shape: the engines (ids) with a result for the prompt in the latest scan.
+// In the sample every listed engine answers every prompt, except an engine with no result in that scan (?noresult=),
+// so "Found in" draws that engine's slot as a gap (a dashed ring), never as "not found". A prompt added in the page
+// has none yet (undefined: found / not found only).
+for (const p of trackedPrompts) {
+  Object.defineProperty(p, 'answered', { enumerable: true, configurable: true, get: () => ENGINES.map((e) => e.id).filter((id) => !noResultEngines().includes(id)) })
+}
 // Older scans that failed on one engine (sample data): engine → the sync days (iso) with no result from it. Gemini's
 // Sep 7 scan didn't complete (citationHistory's FAILED reads this): its Sync history row, history point and that week's
 // mentions are null on Gemini, never estimated. The All-engines score that day averages the engines that answered.

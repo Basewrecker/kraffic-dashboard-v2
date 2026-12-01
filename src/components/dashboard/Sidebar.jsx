@@ -337,7 +337,8 @@ export function PlanCard({ onNavigate }) {
       </span>
       {/* the price sits on the name's line: "152 of 200 prompts · $3,500/mo" doesn't fit the 232px sidebar on one line */}
       <span className="mt-2.5 flex items-baseline justify-between gap-2">
-        <span className="min-w-0 truncate text-[14px] leading-5 font-semibold text-stone-900">{shown.name}</span>
+        {/* as the app (owner, 2026-11-30, app 29d9f974): the row reads "Usage" (the plan's name stays in its accessible name) */}
+        <span className="min-w-0 truncate text-[14px] leading-5 font-semibold text-stone-900" data-plan-row-label>Usage</span>
         {priced && <span className="shrink-0 text-[12px] leading-4 text-stone-500 tabular-nums"><span className="font-semibold text-stone-700">{money(b.price)}</span>/mo</span>}
       </span>
       <span className="block truncate text-[12px] leading-4 text-stone-500 tabular-nums">

@@ -416,24 +416,13 @@ export function RowAction({ children, icon: Icon, onClick }) {
   )
 }
 
-// Topic label (neutral tint), used as the sub-label in prompt rows.
-// a prompt with no topic draws nothing (no empty tag)
-export function TopicTag({ topic }) {
-  if (!topic) return null
-  return <span className="inline-flex h-[18px] items-center rounded bg-tint px-1.5 text-[12px] leading-none font-medium text-stone-600">{topic}</span>
-}
+// as the app (owner, 2026-11-30): a prompt's topic and its "New" are the shared chips now (prompts/TopicChip.jsx,
+// ui/Chip.jsx NewChip), not tags of their own.
 
 // "Recovered": a missed prompt we published content for, now visible again.
 export function RecoveredTag() {
   return (
     <span className="ml-2 inline-flex h-5 shrink-0 items-center rounded-full bg-tint px-2 text-[12px] leading-none font-medium text-stone-600">Recovered</span>
-  )
-}
-
-// "New" tag for prompts first seen on the latest sync.
-export function NewTag() {
-  return (
-    <span className="ml-2 inline-flex h-5 shrink-0 items-center rounded-full bg-tint px-2 text-[12px] leading-none font-medium text-ink">New</span>
   )
 }
 

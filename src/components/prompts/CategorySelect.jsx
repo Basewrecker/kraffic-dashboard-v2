@@ -14,6 +14,9 @@ import { promptActions } from '../../data/mock'
 //   allLabel                    adds an "All topics" option (filter mode)
 //   placeholder                 the trigger's text while nothing is picked (bulk "Set topic")
 //   onCreated(name) / onRenamed(from, to) / onDeleted(name, moved)   the page updates prompts + toasts
+// as the app (owner, 2026-11-30): for the "Uncategorized" chip's "+ Add topic" (TopicChip.jsx):
+//   triggerContent / triggerLabel   the trigger's own content and name instead of the picked topic and the chevron
+//   manage={false}                  pick or create only: no rename / delete in the list (that caller saves neither)
 // The menu renders in a portal (tables clip), marked data-popover so open inline edits ignore its clicks.
 // ↑/↓ move, Enter picks / creates, Esc closes.
 const row = 'flex h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-[13px] leading-[18px] text-stone-900 outline-none'
@@ -21,6 +24,7 @@ const iconBtn = 'grid h-6 w-6 shrink-0 place-items-center rounded text-stone-500
 
 export default function CategorySelect({
   value, onChange, counts = {}, usage, allLabel = null, label = 'Topic', placeholder = null, triggerClassName, onCreated, onRenamed, onDeleted,
+  triggerContent = null, triggerLabel = null, manage = true,
 }) {
   const { all } = useCategories()
   const [open, setOpen] = useState(false)
@@ -124,13 +128,17 @@ export default function CategorySelect({
         data-popover
         aria-haspopup="listbox"
         aria-expanded={open}
-        aria-label={`${label}: ${shown}`}
+        aria-label={triggerLabel ?? `${label}: ${shown}`}
         onClick={() => setOpen((o) => !o)}
         onKeyDown={(e) => { if ((e.key === 'ArrowDown' || e.key === 'Enter') && !open) { e.preventDefault(); e.stopPropagation(); setOpen(true) } }}
         className={triggerClassName ?? 'inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-md border border-line bg-raised px-2.5 text-small font-medium text-stone-900 outline-none focus-visible:ring-2 focus-visible:ring-focus'}
       >
-        <span className="min-w-0 truncate">{shown}</span>
-        <ChevronDown size={14} className="ml-auto shrink-0 text-ink-3" aria-hidden />
+        {triggerContent ?? (
+          <>
+            <span className="min-w-0 truncate">{shown}</span>
+            <ChevronDown size={14} className="ml-auto shrink-0 text-ink-3" aria-hidden />
+          </>
+        )}
       </button>
 
       {open && createPortal(
@@ -155,7 +163,7 @@ export default function CategorySelect({
             {items.slice(0, -1).map((it, i) => {
               const on = it === value
               // rename / delete: custom categories, where the app can save those changes
-              const custom = it !== 'all' && isCustom(it) && promptActions.canManageCategories
+              const custom = manage && it !== 'all' && isCustom(it) && promptActions.canManageCategories
               if (renaming?.name === it) {
                 return (
                   <div key={it} className="px-1 py-0.5">
