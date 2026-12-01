@@ -12,6 +12,7 @@ import { PlatformIcon } from '../../components/dashboard/icons'
 import HeaderBell from '../../notifications/NotificationsBell'
 import { account } from '../../data/mock'
 import { PLAN, activePlan, isSuperadmin, promptUsage } from '../../plan/plan.js'
+import { planCols, withPreviewPlans } from '../../plan/planCols.js'
 import { setMoment, useMoment } from '../../billing/moment.js'
 import { reducedMotion } from '../../lib/motionTokens'
 import { FOOT_NOTE, GROUPS, PLANS, SECTIONS, TRUSTED, planAction, planNote } from '../../plan/catalog.js'
@@ -21,7 +22,8 @@ import { FOOT_NOTE, GROUPS, PLANS, SECTIONS, TRUSTED, planAction, planNote } fro
 // switch (no counts), one row of whole, equal plan cards, then the compare table (no heading). No prices anywhere. A click on a card's
 // button sends a request email; it never changes the plan.
 // Previews: ?plan=none (an account with no package of its own: every card reads "Talk to us") · ?request=sending|sent|
-// failed (the button's slot) · ?userId=… (an admin's View as: buttons off, with the reason) · ?group=self.
+// failed (the button's slot) · ?userId=… (an admin's View as: buttons off, with the reason) · ?group=self · ?more=N (N
+// extra sample plans in the tab on show, to see how a tab of more than 4 wraps).
 
 // the small icon before a list item: an engine mark, a site's logo, or a plain file / server / mail glyph
 function Mark({ item, size = 14 }) {
@@ -153,7 +155,7 @@ function PlanCard({ plan, b, current, req, onAct, slot = true, picked = false, g
     // border (owner, 2026-11-24, as the app): the light border at rest on EVERY card, the current plan included; ink only
     // on hover or keyboard focus. The current plan is marked by "Your plan" in the note slot, not by an outline
     <article aria-label={`${plan.name} plan`} data-plan={plan.id} data-picked={picked ? '' : undefined} data-gone={gone ? '' : undefined} data-landed={landed ? '' : undefined} data-lead={yours || a.look === 'ink' ? '' : undefined}
-      className="flex min-w-[240px] flex-1 snap-start flex-col rounded-xl border border-line bg-surface p-5 transition-[border-color] duration-200 hover:border-ink has-[:focus-visible]:border-ink">
+      className="flex min-w-[240px] flex-1 snap-start flex-col rounded-xl md:min-w-0 border border-line bg-surface p-5 transition-[border-color] duration-200 hover:border-ink has-[:focus-visible]:border-ink">
       <div className="flex items-center gap-2">
         <h3 data-card-name className="truncate text-title font-medium text-stone-900">{plan.name}</h3>
         {/* beside the name: only the plan's own tag ("Most chosen"); "Your plan" sits in the note slot (owner, 2026-11-25 / 28) */}
@@ -242,10 +244,13 @@ export default function PlansPage() {
   const tab = tabFor(b)
   const [group, setGroup] = useState(params.get('group') === 'self' ? 'self' : current?.group ?? 'dfy')
   const empty = show === 'empty'
-  const shown = empty ? [] : PLANS.filter((p) => p.group === group)
+  const more = params.get('more')
+  const shown = empty ? [] : withPreviewPlans(PLANS.filter((p) => p.group === group), more)
   // the note slot (owner, 2026-11-28, as the app): only when some card of the tab has a note; then every card keeps it
   const slot = shown.some((p) => Boolean(noteOf(p, b.status === 'ended' || b.status === 'demo-ended' ? null : current, cardAction(p, b, current)) || cardAction(p, b, current).helper))
   const counts = Object.fromEntries(GROUPS.map((g) => [g.id, PLANS.filter((p) => p.group === g.id).length]))
+  // from 1280px: the shared card width, from the largest tab (the preview's extra plans count), at most 4 across
+  const across = planCols([...GROUPS.map((g) => counts[g.id]), shown.length])
   // request / opening state per plan; ?request= previews it on the first plan with an action
   const preview = params.get('request')
   const [req, setReq] = useState({})
@@ -361,8 +366,9 @@ export default function PlansPage() {
       ) : (
         <>
           <div className="mt-2"><GroupSwitch id="plans-top" value={group} onChange={setGroup} counts={counts} /></div>
-          {/* phones: one row that scrolls; 768–1279px: a 2 × 2 grid, nothing scrolls sideways (owner, 2026-11-30); from 1280px: four across */}
-          <div ref={row} data-picking={mo.pick ? mo.pick.planId : undefined} className="plan-row no-scrollbar -mx-1 flex snap-x snap-mandatory scroll-px-1 items-stretch gap-3 overflow-x-auto px-1 py-1.5 md:grid md:grid-cols-2 md:overflow-visible xl:flex xl:overflow-x-auto" style={{ maskImage: mask, WebkitMaskImage: mask }}>
+          {/* phones: one row that scrolls; 768–1279px: 2 per row, nothing scrolls sideways (owner, 2026-11-30); from 1280px: the
+              shared width of the largest tab, at most 4 per row, more plans wrap onto the next row (owner, 2026-12-01) */}
+          <div ref={row} data-picking={mo.pick ? mo.pick.planId : undefined} className="plan-row no-scrollbar -mx-1 flex snap-x snap-mandatory scroll-px-1 items-stretch gap-3 overflow-x-auto px-1 py-1.5 md:grid md:grid-cols-2 md:overflow-visible xl:grid-cols-[repeat(var(--plan-cols),minmax(0,1fr))]" style={{ maskImage: mask, WebkitMaskImage: mask, '--plan-cols': across }}>
             {shown.map((p) => <PlanCard key={p.id} plan={p} b={b} current={current} req={stateOf(p)} onAct={onAct} slot={slot}
               picked={mo.pick?.planId === p.id} gone={false} landed={mo.landed === p.id} />)}
           </div>
