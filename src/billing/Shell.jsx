@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { pastDueBannerFor, dismissPastDue } from './pastDueBanner.js'
 import { LogOut } from 'lucide-react'
 import { navigate, usePath } from '../router'
 import { setParams, useParams } from '../components/audit/parts'
@@ -20,12 +21,16 @@ export function ShellNotices() {
   const path = usePath()
   const b = billingState()
   const [opening, setOpening] = useState(null)
+  const [shown, setShown] = useState(() => pastDueBannerFor(b))
   const onPlans = path.startsWith('/plans')
   const here = path + window.location.search
   const leave = (kind) => { setOpening(kind); setTimeout(() => { setOpening(null); navigate(`/plans/pay?kind=${kind}&plan=${b.plan.id}&back=${encodeURIComponent(here)}`) }, 700) }
 
   if (b.live && b.status === 'pastdue') {
     if (path.startsWith('/plans/return') || path.startsWith('/plans/pay') || (path === '/plans' && tabFor(b) === 'billing')) return null
+    // owner, 2026-12-01: only the account owner and billing admins (an admin viewing the account) see it, and a close
+    // hides it until the viewer's next calendar day (billing/pastDueBanner.js, tested)
+    if (!shown) return null
     const paused = b.seller === 'paused'
     const month = monthName(b.failedOn)
     // ruling A (owner, 2026-12-01): the plan stays fully active until the grace period ends, and the banner says so in
@@ -34,8 +39,8 @@ export function ShellNotices() {
     const link = 'rounded font-semibold text-stone-900 underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-focus'
     const toBilling = (e) => { e.preventDefault(); navigate('/plans?tab=billing') }
     return (
-      <ShellBanner alert data-past-due
-        actions={paused || b.who === 'member' ? null : (
+      <ShellBanner alert data-past-due onClose={() => { dismissPastDue(); setShown(false) }} closeLabel="Dismiss for today"
+        actions={paused ? null : (
           <>
             <SplitBtn busy={Boolean(opening)} off={b.who === 'viewas' ? 'Can’t change plans from this view' : null} onClick={() => leave('invoice')} menuLabel="More ways to pay"
               items={[{ label: 'Update card', onClick: () => leave('card') }]}>Pay now</SplitBtn>
@@ -50,7 +55,6 @@ export function ShellNotices() {
           <p className="text-stone-700">
             <a href="/plans?tab=billing" onClick={toBilling} className={link}>Your payment of {money(b.due.amount)} didn’t go through.</a>
             {b.retryOn && <> We’ll try again on <B>{shortDate(b.retryOn)}</B>.</>} Your plan stays active until <B>{shortDate(b.graceEnd)}</B>.
-            {b.who === 'member' && ' Ask the account owner to pay the invoice.'}
           </p>
         )}
       </ShellBanner>

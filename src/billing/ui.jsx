@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { AlertCircle, Loader2 } from 'lucide-react'
+import { AlertCircle, Loader2, X } from 'lucide-react'
 import { fullDate, money, shortDate } from './format.js'
 import { WORKSPACE } from './state.js'
 
@@ -94,14 +94,21 @@ export function Tabs({ tabs, value, onChange, label, id, slide = false }) {
 
 // The shell banner pattern: one rounded card above the page content, surface fill, hairline border, small text,
 // role="status". alert: a red 14px alert icon before the text (the banner itself stays neutral: no red or amber fill)
-export function ShellBanner({ alert = false, children, actions, className = '', ...rest }) {
+// onClose: a close control at the end (the past-due banner, dismissed for the day)
+export function ShellBanner({ alert = false, children, actions, onClose = null, closeLabel = 'Dismiss', className = '', ...rest }) {
   return (
-    <div role="status" className={`flex flex-col gap-3 rounded-xl border border-line bg-surface px-4 py-3 text-[13px] leading-[18px] text-stone-600 md:flex-row md:items-center md:gap-4 ${className}`} {...rest}>
+    <div role="status" className={`relative flex flex-col gap-3 rounded-xl border border-line bg-surface px-4 py-3 ${onClose ? 'max-md:pr-11' : ''} text-[13px] leading-[18px] text-stone-600 md:flex-row md:items-center md:gap-4 ${className}`} {...rest}>
       <div className="flex min-w-0 flex-1 items-start gap-2.5">
         {alert && <AlertCircle size={14} className="mt-0.5 shrink-0 text-negative" aria-hidden />}
         <div className="min-w-0 flex-1 text-pretty">{children}</div>
       </div>
       {actions && <div className="flex shrink-0 flex-col gap-1.5 md:items-end">{actions}</div>}
+      {onClose && (
+        <button type="button" onClick={onClose} aria-label={closeLabel} data-banner-close
+          className="grid size-8 shrink-0 place-items-center self-end rounded-lg text-stone-500 outline-none transition-colors duration-150 hover:bg-tint hover:text-stone-900 focus-visible:ring-2 focus-visible:ring-focus max-md:absolute max-md:right-2 max-md:top-2 md:self-center">
+          <X size={16} aria-hidden />
+        </button>
+      )}
     </div>
   )
 }

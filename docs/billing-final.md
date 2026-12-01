@@ -332,6 +332,10 @@ in the email's words: the dashboard banner "Your payment of {amount} didn't go t
 plan stays active until {date}."; the Billing banner "We couldn't take your payment. [We'll try again on {date}.] Your
 plan stays active until {date}." (no amount: the hero shows it). The retry sentence shows only when a retry date is
 known. Still blocked while past due, as in the app: changing plans ("Pay the overdue invoice to switch plans.").
+The dashboard banner (owner, confirmed 2026-12-01): shown only to the account owner and billing admins (an agency admin
+or superadmin viewing the account; in the mock `?userId=`), never to a plain team member; a close ("Dismiss for today")
+hides it until the viewer's next calendar day (`billing/pastDueBanner.js`, tested; the mock keeps it in this browser's
+storage).
 
 ## Open for the owner
 
