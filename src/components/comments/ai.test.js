@@ -53,6 +53,7 @@ test('suggestions: clearer, rewrite and brand guidelines', () => {
   assert.equal(r.after, 'Choose a mild cleanser and leave the rest simple.')
   const b = suggest('brand', 'Most people fix damaged skin with a miracle cream.')
   assert.equal(b.after, 'You repair stressed skin with a reliable cream.')
+  assert.equal(suggest('brand', 'Most people see results when they use it.').after, 'You see results when you use it.')
   assert.match(b.note, /“repair” for “fix”/)
   const own = suggest('brand', 'Our cream will cure it.', { never: 'cure', tone: '' })
   assert.equal(own.after, 'Our cream will calm it.')

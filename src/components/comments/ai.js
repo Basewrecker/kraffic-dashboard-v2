@@ -21,7 +21,7 @@ const sentence = (s) => (s ? s.replace(/\s+/g, ' ').trim().replace(/([^.!?])$/, 
 // "Explain this": what the number is, when, and what it means here
 export function explainAnswer(fact) {
   if (!fact) return { title: 'Explain this', body: 'There’s no number in this selection to explain. Select a value, a table cell or a chart point.', basis: null }
-  const at = fact.at ? ` on ${fact.at}` : ''
+  const at = fact.at ? `${/^(the|this) /.test(fact.at) ? ' in' : ' on'} ${fact.at}` : ''
   const parts = [`${fact.label} is ${withUnit(fact.value, fact.unit)}${at}.`, sentence(fact.what)]
   if (fact.prev != null && fact.prevLabel) parts.push(`It was ${withUnit(fact.prev, fact.unit)} on ${fact.prevLabel}.`)
   return { title: 'Explain this', body: parts.filter(Boolean).join(' '), basis: basisOf(fact) }
@@ -102,6 +102,7 @@ export function suggest(kind, text, guidelines = null) {
     if (/second person/i.test(g.tone ?? '')) {
       const before = out
       out = out.replace(/\bmost people\b/gi, 'you').replace(/\bpeople\b/gi, 'you').replace(/\bone should\b/gi, 'you should')
+      if (out !== before) out = out.replace(/\bthey\b/g, 'you').replace(/\bthem\b/g, 'you').replace(/\btheir\b/g, 'your')
       if (out !== before) changed.push('speaks to “you”')
     }
     out = cap(endLike(src, tidy(out)))

@@ -230,7 +230,7 @@ Screenshots: `tb-*.png` in `/Volumes/Files/kraffic-design/comments/`, sheet `too
 ### More decisions for the owner to confirm
 
 12. **Accent exception:** Ask AI uses the Reports send blue (`--ai` = `--send`), and the live selection its soft tint
-    (`--ai-soft`: 16% light, 38% dark). This is a third use of colour outside the documented exceptions. — default, confirm
+    (`--ai-soft`: 16% light, 30% dark). This is a third use of colour outside the documented exceptions. — default, confirm
 13. The soft accent is for the **live selection only**; saved comment highlights stay ink grey. — default, confirm
 14. On the content draft the comments **replace the draft checks column** while shown (a toggle), rather than a third
     column. — default, confirm

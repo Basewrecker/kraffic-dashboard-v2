@@ -6,9 +6,9 @@ const parseNum = (s) => { const m = /−?-?\d[\d,]*(\.\d+)?/.exec(String(s ?? ''
 
 // ---- reports ----------------------------------------------------------------------------------------------------------
 const PANEL_WHAT = {
-  engines: { Named: 'How many of your tracked prompts this engine named you on, in the latest sync', Share: 'Your share of the brands this engine named, in the latest sync' },
-  brands: { Share: 'This brand’s share of the brands named across the engines that ran, in the latest sync' },
-  pages: { Cited: 'How many answers linked to this page of yours, in the latest sync' },
+  engines: { Named: 'How many of your tracked prompts this engine named you on', Share: 'Your share of the brands this engine named' },
+  brands: { Share: 'This brand’s share of the brands named across the engines that ran' },
+  pages: { Cited: 'How many answers linked to this page of yours' },
 }
 const LATEST_ONLY = 'This table shows the latest sync only, so there’s no earlier value to compare with. The trend is in the chart above'
 const cellValue = (v) => (!v ? null : v.v ?? (v.text != null ? parseNum(v.text) : null))

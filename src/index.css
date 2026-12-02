@@ -1162,12 +1162,12 @@ html[data-theme="dark"] {
 }
 html[data-theme="dark"] {
   --ai-ink: color-mix(in srgb, var(--send) 55%, #FFFFFF);
-  --ai-soft: color-mix(in srgb, var(--send) 38%, transparent);
+  --ai-soft: color-mix(in srgb, var(--send) 30%, transparent);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --ai-ink: color-mix(in srgb, var(--send) 55%, #FFFFFF);
-    --ai-soft: color-mix(in srgb, var(--send) 38%, transparent);
+    --ai-soft: color-mix(in srgb, var(--send) 30%, transparent);
   }
 }
 [data-cm-root] ::selection { background-color: var(--ai-soft); }

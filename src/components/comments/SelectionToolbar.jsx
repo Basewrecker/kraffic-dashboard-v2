@@ -214,6 +214,9 @@ export default function SelectionToolbar({ rootRef }) {
   if (offscreen) return null
   return createPortal(
     <>
+      {/* a cell or chart point being acted on: the soft accent with a ring (text has the selection itself) */}
+      {!cand.range && <span aria-hidden className={`pointer-events-none fixed z-[74] ${cand.anchor.kind === 'chart-point' ? 'rounded-full' : 'rounded-[10px]'} bg-[var(--ai-soft)] ring-2 ring-[var(--ai)]`}
+        style={{ left: rect.left - 3, top: rect.top - 3, width: rect.width + 6, height: rect.height + 6 }} />}
       {(mode === 'bar' || mode === 'menu' || mode === 'link') && (
         <div ref={bar} data-cm-keep data-cm-toolbar onMouseDown={(e) => { if (e.target.tagName !== 'INPUT') e.preventDefault() }}
           onMouseEnter={() => clearTimeout(hideT.current)}
