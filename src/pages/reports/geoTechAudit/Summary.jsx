@@ -16,7 +16,7 @@ export default function Summary({ a, statuses, go, print = false }) {
   const first = fixFirst(a.findings)
   const done = [sc.fixed && `${sc.fixed} marked fixed`, sc.ignored && `${sc.ignored} ignored`].filter(Boolean).join(' · ')
   return (
-    <Card id="summary" className={`scroll-mt-6 overflow-hidden ${print ? '!rounded-xl' : ''}`}>
+    <Card id="summary" className={`scroll-mt-20 lg:scroll-mt-6 overflow-hidden ${print ? '!rounded-xl' : ''}`}>
       <div className={`grid gap-6 p-5 max-md:p-4 ${print ? 'grid-cols-[minmax(0,5fr)_minmax(0,6fr)]' : 'lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-8 lg:p-6'}`}>
         <div className="min-w-0">
           {/* by priority */}
@@ -47,7 +47,7 @@ export default function Summary({ a, statuses, go, print = false }) {
               <li key={x.id} {...anchor(`summary:area:${x.id}`)}>
                 <button type="button" onClick={() => go(`area-${x.id}`)} disabled={print}
                   className="-mx-2 grid h-8 w-[calc(100%+16px)] grid-cols-[minmax(0,1fr)_72px_20px] items-center gap-3 rounded-md px-2 text-left outline-none transition-colors duration-150 enabled:hover:bg-tint focus-visible:ring-2 focus-visible:ring-focus">
-                  <span className="truncate text-[14px] leading-5 text-stone-700">{x.label}</span>
+                  <span className="truncate text-[14px] leading-5 text-stone-700">{x.short}</span>
                   <span className="flex h-1.5 overflow-hidden rounded-full bg-[var(--data-track)]" aria-hidden>
                     <span className="h-full rounded-full bg-[var(--data-c1)]" style={{ width: `${(x.open / maxArea) * 100}%` }} />
                   </span>

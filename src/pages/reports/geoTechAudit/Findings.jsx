@@ -18,7 +18,7 @@ export function FindingRow({ f, open, onToggle, status, onStatus, isNew }) {
   const ignored = status === 'ignored'
   const bodyId = `${findingDomId(f.id)}-body`
   return (
-    <li id={findingDomId(f.id)} {...anchor(`finding:${f.id}`)} data-finding={f.id} data-open={open || undefined} className="scroll-mt-6">
+    <li id={findingDomId(f.id)} {...anchor(`finding:${f.id}`)} data-finding={f.id} data-open={open || undefined} className="scroll-mt-20 lg:scroll-mt-6">
       {/* the whole row toggles; the status menu stops its own clicks */}
       <div onClick={onToggle}
         className="group grid cursor-pointer grid-cols-[20px_minmax(0,1fr)] items-start gap-x-3 px-5 py-3.5 transition-colors duration-150 hover:bg-tint max-md:px-4 md:grid-cols-[20px_minmax(0,1fr)_120px_80px_124px] md:items-center">
@@ -92,7 +92,7 @@ export function FindingBody({ f, id, print = false }) {
 export function AreaSection({ group, openIds, toggle, statuses, setStatus, isNew }) {
   const open = group.findings.filter((f) => statusOf(f, statuses) === 'open').length
   return (
-    <section id={sectionId(group.id)} {...anchor(`area:${group.id}`)} className="scroll-mt-6" aria-labelledby={`${sectionId(group.id)}-h`}>
+    <section id={sectionId(group.id)} {...anchor(`area:${group.id}`)} className="scroll-mt-20 lg:scroll-mt-6" aria-labelledby={`${sectionId(group.id)}-h`}>
       <div className="flex flex-wrap items-baseline gap-x-2">
         <h2 id={`${sectionId(group.id)}-h`} className="text-title text-stone-900">{group.heading}</h2>
         <span className={`text-[13px] leading-[18px] tabular-nums ${t3}`}>{group.findings.length ? `${open} open of ${group.findings.length}` : 'No findings'}</span>
@@ -192,7 +192,7 @@ export function JumpMenu({ areas, go, passedCount }) {
 // the checks that passed, collapsed: the count; open: one row each (tick, title, area, detail)
 export function PassedChecks({ passed, open, setOpen }) {
   return (
-    <section id="passed" className="scroll-mt-6" aria-labelledby="passed-h">
+    <section id="passed" className="scroll-mt-20 lg:scroll-mt-6" aria-labelledby="passed-h">
       <Card className="overflow-hidden">
         <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls="passed-list"
           className="flex min-h-14 w-full items-center gap-3 px-5 py-3 text-left outline-none transition-colors duration-150 hover:bg-tint focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus max-md:px-4">

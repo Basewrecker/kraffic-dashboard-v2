@@ -2,8 +2,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, Check, Printer } from 'lucide-react'
 import SiteLogo from '../../../components/ui/SiteLogo'
 import Summary from './Summary'
-import { FindingBody } from './Findings'
-import { PriorityPill, affectedLabel, anchor, inkBtn, t2, t3 } from './parts'
+
+import { FixSteps, PagesTable, PriorityPill, ReportTable, RichText, affectedLabel, anchor, h3, inkBtn, t2, t3 } from './parts'
 import { useParams } from '../../../components/audit/parts'
 import { AREA, getGeoTechAudit, plural } from '../../../data/geoTechAudit'
 import { agency } from '../../../store/workspace'
@@ -50,8 +50,9 @@ export default function GeoTechAuditPdf() {
       const out = [[]]
       let used = 0
       blocks.forEach((b, i) => {
-        // a heading moves with the block after it
-        const need = hs[i] + (b.keepWithNext && hs[i + 1] != null ? gap + hs[i + 1] : 0)
+        // a heading moves with what follows it (a chain: Findings → the area → its first finding's head)
+        let need = hs[i]
+        for (let j = i; blocks[j]?.keepWithNext && hs[j + 1] != null; j++) need += gap + hs[j + 1]
         if (used && used + gap + need > room) { out.push([]); used = 0 }
         out.at(-1).push(i)
         used = (used ? used + gap : 0) + hs[i]
@@ -123,7 +124,7 @@ function buildBlocks(a, site, ws) {
   add('findings-h', (
     <div className="pt-2">
       <h2 className="text-title text-stone-900">Findings</h2>
-      <p className={`text-[13px] leading-[18px] ${t2}`}>Grouped by area, highest priority first.</p>
+      <p className={`text-[13px] leading-[18px] ${t2}`}>By area, numbered as on the page.</p>
     </div>
   ), true)
   for (const g of a.areas) {
@@ -136,9 +137,12 @@ function buildBlocks(a, site, ws) {
         <p className={`text-[13px] leading-[18px] ${t2}`}>{g.about}</p>
       </div>
     ), true)
+    // a finding in parts that can fall on different sheets: its head with What we found (kept with the next part),
+    // the tables, Why it matters, How to fix; indented under the number
+    const part = (node) => <div className="pl-9">{node}</div>
     for (const f of g.findings) {
       add(`f-${f.id}`, (
-        <div {...anchor(`finding:${f.id}`)} className="rounded-xl border border-line p-4">
+        <div {...anchor(`finding:${f.id}`)} className="border-t border-line pt-4">
           <div className="flex items-start gap-3">
             <span className={`w-6 shrink-0 pt-px text-[13px] leading-5 tabular-nums ${t3}`}>{f.n}</span>
             <div className="min-w-0 flex-1">
@@ -147,11 +151,16 @@ function buildBlocks(a, site, ws) {
                 <PriorityPill priority={f.priority} verify={f.verify} />
               </div>
               <p className={`text-[13px] leading-[18px] ${t3}`}>{AREA[f.area].short} · {affectedLabel(f)}{a.isNew(f.id) ? ' · New' : ''}</p>
-              <div className="mt-3"><FindingBody f={f} print /></div>
+              <h4 className={`mt-3 ${h3}`}>What we found</h4>
+              {f.found.map((x, i) => <p key={i} {...anchor(`finding:${f.id}:found`)} className="mt-1 text-[14px] leading-[22px] text-stone-700"><RichText text={x} /></p>)}
             </div>
           </div>
         </div>
-      ))
+      ), true)
+      if (f.table) add(`f-${f.id}-table`, part(<><h4 className={h3}>Details</h4><ReportTable finding={f} /></>))
+      if (f.pages.length) add(`f-${f.id}-pages`, part(<><h4 className={h3}>{f.pages.every((x) => !x.sampled) ? 'Addresses' : 'Affected pages'} · {f.pages.length}</h4><PagesTable finding={f} limit={null} print /></>))
+      add(`f-${f.id}-why`, part(<><h4 className={h3}>Why it matters</h4><p {...anchor(`finding:${f.id}:why`)} className="mt-1 text-[14px] leading-[22px] text-stone-700"><RichText text={f.why} /></p></>))
+      add(`f-${f.id}-fix`, part(<><h4 className={h3}>How to fix</h4><FixSteps finding={f} print /></>))
     }
   }
   add('passed', (

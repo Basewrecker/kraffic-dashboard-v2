@@ -92,7 +92,7 @@ export function PagesTable({ finding: f, limit = 5, print = false }) {
   const cols = spec ? 'md:grid-cols-[minmax(0,1fr)_minmax(88px,auto)_32px]' : 'md:grid-cols-[minmax(0,1fr)_32px]'
   return (
     <div className="mt-2 overflow-hidden rounded-lg border border-line">
-      <div className={`hidden h-9 items-center gap-4 border-b border-line bg-tint px-3 text-[13px] leading-[18px] font-medium ${t3} ${print ? 'grid' : 'md:grid'} ${print ? cols.replaceAll('md:', '') : cols}`}>
+      <div className={`h-9 items-center gap-4 border-b border-line bg-tint px-3 text-[13px] leading-[18px] font-medium ${t3} ${print ? 'grid' : 'hidden md:grid'} ${print ? cols.replaceAll('md:', '') : cols}`}>
         <span>Page</span>{spec && <span className="text-right">{spec.label}</span>}<span className="sr-only">Open</span>
       </div>
       <ul className="divide-y divide-[var(--div)]">
