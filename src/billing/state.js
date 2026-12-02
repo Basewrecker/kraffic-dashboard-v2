@@ -19,7 +19,7 @@ import { PERIOD_START, TODAY, addDays, addMonths } from './format.js'
 // The billing switches stick for the browser tab's session, so a state survives moving between pages (the past-due
 // banner on every page, the click-through). ?billing=off clears them. ?userId= (View as) is never sticky: the app
 // carries it in the address.
-const STICKY = ['billing', 'sub', 'first', 'ended', 'kept', 'who', 'seller', 'days', 'as', 'now', 'to'] // now: the plan after a checkout change (plan/plan.js) · to: the plan a downgrade is booked for (with sub=scheduled)
+const STICKY = ['billing', 'sub', 'first', 'ended', 'kept', 'who', 'seller', 'days', 'as', 'now', 'to', 'paused', 'tracked'] // now: the plan after a checkout change (plan/plan.js) · to: the plan a downgrade is booked for (with sub=scheduled) · paused / tracked: Choose what to keep (plan/keepState.js)
 const KEY = 'auden:billing:preview'
 const q = () => {
   if (typeof window === 'undefined') return new URLSearchParams('')
