@@ -107,3 +107,12 @@ export function activeNote({ prompts = { active: 0, paused: 0 }, engines = { act
   if (p) return `Based on ${prompts.active} active ${word('prompts', prompts.active)}`
   return `Based on ${engines.active} active ${word('engines', engines.active)}`
 }
+
+// Pending invites over a lower login limit (owner, 2026-12-02): they are cancelled at the renewal and the owner can send
+// them again later. Only on a downgrade that has pending invites; the words for the Logins tab.
+export function inviteNote(pending, day) {
+  if (!pending) return null
+  return pending === 1
+    ? `Your pending invite is cancelled on ${day}. You can send it again later.`
+    : `Your ${pending} pending invites are cancelled on ${day}. You can send them again later.`
+}

@@ -37,12 +37,22 @@ the tab, like the other billing switches. The choice and the paused items are ke
   (its catalogue list), then the rest in Tracking's order; competitors: the most mentioned first; logins: the owner first,
   then the most recently active.
 - The owner's login can't be unticked or paused.
+- Pending invites aren't logins and aren't in the picker. On a downgrade they're cancelled at the renewal; the owner can
+  send them again later (owner, 2026-12-02; keep.js `inviteNote`).
 - Ticking past a limit is allowed; Continue waits until every tab is at its limit or under.
 - After the change: active = everything not paused. "Turn on" only while the plan has room; at the limit the action is
   "Swap" (opens "Choose what's active" on that tab).
 - Upgrade: "Turn paused items back on" lists only paused items, pre-ticked in the same order, up to the room the new
   plan gives (new limit − active).
 - The note: only while something is paused. Engines are named only on pages whose numbers average the engines.
+
+## Owner rulings (2026-12-02)
+
+- The engine limit is a count: the client keeps any engines, up to the plan's number. With no choice made, the
+  pre-selection is the first N in the plan's listed order. (As built.)
+- Prompts: the longest tracked first, even when that keeps prompts with 0% visibility. (As built.)
+- Pending invites over the limit are cancelled at the renewal; the owner can send them again later. (Built: the Logins
+  note, `inviteNote`.)
 
 ## Every state's words
 
@@ -59,6 +69,7 @@ the tab, like the other billing switches. The choice and the paused items are ke
 | Competitors line | panel | Your new plan includes {1} competitor per brand. {Northfield} has {3}. Choose the {1} to keep tracking. |
 | Logins line | panel | Your new plan includes {1} login. Your team has {2}. Choose who keeps access. |
 | Logins note | under it, muted | The account owner always keeps access. People you don’t keep lose access from {Dec 27}; nothing they made is removed. |
+| Pending invites (downgrade, when any) | appended to the Logins note | Your pending invite is cancelled on {Dec 27}. You can send it again later. · {n}: Your {3} pending invites are cancelled on {Dec 27}. You can send them again later. |
 | Owner lock tip | dark tip on the owner's box | The account owner always keeps access. |
 | Counter | panel (bottom bar on phones) | {8} of {10} selected · over: {12} of {10} selected · {2} over (red) |
 | Shortcut | prompts toolbar | Select top {10} by visibility |

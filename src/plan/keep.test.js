@@ -5,6 +5,7 @@ import {
   activeCount, activeNote, canContinue, limitsOf, lockedIds, overKinds, pause, pausedFrom, preselect, preselectAll, ranked,
   restorePreselect, roomLeft, swap, toggle, topByVisibility, turnOn, withLocked,
 } from './keep.js'
+import { inviteNote } from './keep.js'
 
 const plan = (id) => PLANS.find((p) => p.id === id)
 const prompts = [
@@ -115,4 +116,10 @@ test('the note: only while something is paused; engines only where the page depe
   assert.equal(activeNote({ prompts: { active: 10, paused: 142 }, engines: { active: 2, paused: 3 } }, { withEngines: true }), 'Based on 10 active prompts and 2 engines')
   assert.equal(activeNote({ prompts: { active: 10, paused: 142 }, engines: { active: 2, paused: 3 } }), 'Based on 10 active prompts')
   assert.equal(activeNote({ prompts: { active: 152, paused: 0 }, engines: { active: 4, paused: 1 } }, { withEngines: true }), 'Based on 4 active engines')
+})
+
+test('pending invites are cancelled at the renewal and can be sent again (owner, 2026-12-02)', () => {
+  assert.equal(inviteNote(0, 'Dec 27'), null)
+  assert.equal(inviteNote(1, 'Dec 27'), 'Your pending invite is cancelled on Dec 27. You can send it again later.')
+  assert.equal(inviteNote(3, 'Dec 27'), 'Your 3 pending invites are cancelled on Dec 27. You can send them again later.')
 })

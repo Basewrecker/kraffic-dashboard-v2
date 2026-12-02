@@ -13,7 +13,7 @@ import { Btn, Tabs, TextLink } from '../../../billing/ui.jsx'
 import { shortDate } from '../../../billing/format.js'
 import { billingState } from '../../../billing/state.js'
 import { activePlan } from '../../../plan/plan.js'
-import { canContinue, lockedIds, overBy, preselect, ranked, restorePreselect, toggle, topByVisibility, withLocked, withinLimit, word } from '../../../plan/keep.js'
+import { canContinue, inviteNote, lockedIds, overBy, preselect, ranked, restorePreselect, toggle, topByVisibility, withLocked, withinLimit, word } from '../../../plan/keep.js'
 import { keepFor, pausedState, planById, saveChoice, setPaused } from '../../../plan/keepState.js'
 import { initials, lastActive } from '../../team/team'
 import { Shell } from '../checkout/parts'
@@ -222,7 +222,7 @@ export default function KeepStep() {
     const k = keepFor(plan)
     // each list in the pre-selection's order, so what is ticked comes first
     const lists = Object.fromEntries(k.over.map((kind) => [kind, ranked(kind, k.items[kind], plan)]))
-    return { plan, kinds: k.over, lists, limits: k.limits, pre: k.pre, start: k.choice }
+    return { plan, kinds: k.over, lists, limits: k.limits, pre: k.pre, start: k.choice, invites: k.items.invites ?? [] }
   }, [mode]) // eslint-disable-line react-hooks/exhaustive-deps
   const [sel, setSel] = useState(() => model?.start ?? {})
   const [tab, setTab] = useState(() => (model?.kinds.includes(params.get('tab')) ? params.get('tab') : model?.kinds[0]))
@@ -301,7 +301,7 @@ export default function KeepStep() {
         {kinds.map((k) => (
           <div key={k} id={k === tab ? 'keep-panel' : undefined} role="tabpanel" aria-labelledby={`keep-tab-${k}`} hidden={k !== tab} className="pt-5">
             <p className="text-[15px] leading-[22px] text-stone-900 text-pretty" data-keep-line>{lineFor(mode, k, { limit: limits[k], have: lists[k].length, brand })}</p>
-            {k === 'logins' && mode !== 'restore' && <p className="mt-1 text-[13px] leading-[18px] text-stone-500">{OWNER_LOCK} People you don’t keep lose access from {mode === 'swap' ? 'now' : day}; nothing they made is removed.</p>}
+            {k === 'logins' && mode !== 'restore' && <p className="mt-1 text-[13px] leading-[18px] text-stone-500">{OWNER_LOCK} People you don’t keep lose access from {mode === 'swap' ? 'now' : day}; nothing they made is removed.{mode === 'downgrade' && inviteNote(model?.invites?.length ?? 0, day) ? ` ${inviteNote(model.invites.length, day)}` : ''}</p>}
             <div className="mt-3 mb-4 flex flex-wrap items-center gap-x-4 gap-y-1">
               {/* phones: the counter is in the bottom bar */}
               <Counter kind={k} count={sel[k].length} limit={limits[k]} className="max-md:hidden" />

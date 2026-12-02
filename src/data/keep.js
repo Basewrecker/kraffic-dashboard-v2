@@ -6,7 +6,8 @@
 //   engines      the engines that are on (Tracking), in Tracking's order
 //   competitors  the busiest brand's competitors (Brand Setup) and how many answers named each in the latest sync
 //                (the Citations & mentions card's counts, summed over engines)
-//   logins       the team's active members (Team; pending invites aren't counted: see docs/downgrade-choice.md)
+//   logins       the team's active members (Team). invites: the pending invites, not counted as logins; on a downgrade
+//                they're cancelled at the renewal (owner, 2026-12-02)
 // The engine ids are Tracking's and the plans catalogue's (aio, aimode, gemini, chatgpt, claude, grok, perplexity).
 import { account, appInitialTracking, citationsMentions, platforms, setupBrands, trackedPrompts } from './mock.js'
 import { seedMembers } from '../pages/team/team.js'
@@ -27,5 +28,6 @@ export function keepItems({ enginesOn = null } = {}) {
   const competitors = brand.competitors.map((c) => ({ id: c.id, label: c.name, domain: c.domain, mentions: mentions(c.domain), brand: account.name }))
   const logins = seedMembers('normal', NOW).filter((m) => m.status === 'active')
     .map((m) => ({ id: m.id, label: m.name, email: m.email, owner: m.role === 'owner', you: Boolean(m.you), lastActiveAt: m.lastActiveAt ?? null }))
-  return { prompts, engines, competitors, logins }
+  const invites = seedMembers('normal', NOW).filter((m) => m.status === 'pending').map((m) => ({ id: m.id, label: m.name, email: m.email }))
+  return { prompts, engines, competitors, logins, invites }
 }
