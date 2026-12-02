@@ -89,16 +89,19 @@ export function PagesTable({ finding: f, limit = 5, print = false }) {
   const [all, setAll] = useState(false)
   const rows = all || limit == null ? f.pages : f.pages.slice(0, limit)
   const spec = f.countSpec
-  const cols = spec ? 'md:grid-cols-[minmax(0,1fr)_minmax(88px,auto)_32px]' : 'md:grid-cols-[minmax(0,1fr)_32px]'
+  // written out in full (Tailwind only builds classes it finds in the source): screen from md, print always
+  const cols = spec
+    ? (print ? 'grid-cols-[minmax(0,1fr)_minmax(88px,auto)_32px]' : 'md:grid-cols-[minmax(0,1fr)_minmax(88px,auto)_32px]')
+    : (print ? 'grid-cols-[minmax(0,1fr)_32px]' : 'md:grid-cols-[minmax(0,1fr)_32px]')
   return (
     <div className="mt-2 overflow-hidden rounded-lg border border-line">
-      <div className={`h-9 items-center gap-4 border-b border-line bg-tint px-3 text-[13px] leading-[18px] font-medium ${t3} ${print ? 'grid' : 'hidden md:grid'} ${print ? cols.replaceAll('md:', '') : cols}`}>
+      <div className={`h-9 items-center gap-4 border-b border-line bg-tint px-3 text-[13px] leading-[18px] font-medium ${t3} ${print ? 'grid' : 'hidden md:grid'} ${cols}`}>
         <span>Page</span>{spec && <span className="text-right">{spec.label}</span>}<span className="sr-only">Open</span>
       </div>
       <ul className="divide-y divide-[var(--div)]">
         {rows.map((p) => (
           <li key={p.key} {...anchor(`finding:${f.id}:page:${p.key}`)}
-            className={`grid min-h-12 grid-cols-[minmax(0,1fr)_32px] items-center gap-x-4 px-3 py-2 ${print ? cols.replaceAll('md:', '') : cols}`}>
+            className={`grid min-h-12 grid-cols-[minmax(0,1fr)_32px] items-center gap-x-4 px-3 py-2 ${cols}`}>
             <span className="min-w-0">
               <span className="block truncate text-[14px] leading-5 text-stone-900">{p.title ?? p.path}</span>
               {p.title && <span className={`block truncate text-[13px] leading-[18px] ${t3}`}>{p.path}</span>}
