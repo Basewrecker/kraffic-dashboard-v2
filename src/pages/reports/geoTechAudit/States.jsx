@@ -10,14 +10,14 @@ export function EmptyAudit({ site }) {
   return (
     <Card className="p-6 max-md:p-4">
       <h2 className="text-[15px] leading-5 font-semibold text-stone-900">No GEO Tech Audit for {site.name} yet</h2>
-      <p className={`mt-1 max-w-[62ch] text-[14px] leading-[22px] ${t2}`}>
+      <p className={`mt-1 max-w-[72ch] text-[14px] leading-[22px] ${t2}`}>
         It reads the homepage, the sitemap and {geoAuditRun.pagesPlanned - 1} more pages of {site.domain}, and checks five areas:
       </p>
-      <ul className="mt-4 grid max-w-[880px] gap-x-8 border-t border-[var(--div)] md:grid-cols-2">
+      <ul className="mt-4 max-w-[760px] divide-y divide-[var(--div)] border-y border-[var(--div)]">
         {AREAS.map((a) => (
-          <li key={a.id} className="border-b border-[var(--div)] py-2.5">
-            <span className="block text-[14px] leading-5 font-medium text-stone-900">{a.heading}</span>
-            <span className={`block text-[13px] leading-[18px] ${t2}`}>{a.about}</span>
+          <li key={a.id} className="grid gap-x-6 py-2.5 md:grid-cols-[260px_minmax(0,1fr)]">
+            <span className="text-[14px] leading-5 font-medium text-stone-900">{a.heading}</span>
+            <span className={`text-[13px] leading-5 ${t2}`}>{a.about}</span>
           </li>
         ))}
       </ul>

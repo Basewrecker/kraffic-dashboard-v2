@@ -38,8 +38,8 @@ const areaOfShort = (short) => AREAS.find((a) => a.short === short || a.heading 
 // priority: High = the red of a failure, Medium = t2, Low = t3. Text and a 6px dot, never a fill.
 export const PRIORITIES = [
   { id: 'high', label: 'High', rank: 0, text: 'text-negative', dot: 'var(--negative)' },
-  { id: 'medium', label: 'Medium', rank: 1, text: 'text-stone-600', dot: 'var(--color-stone-600)' },
-  { id: 'low', label: 'Low', rank: 2, text: 'text-stone-500', dot: 'var(--color-stone-400)' },
+  { id: 'medium', label: 'Medium', rank: 1, text: 'text-stone-600', dot: 'var(--data-c1)' },
+  { id: 'low', label: 'Low', rank: 2, text: 'text-stone-500', dot: 'var(--data-c3)' },
 ]
 export const PRIORITY = Object.fromEntries(PRIORITIES.map((p) => [p.id, p]))
 // the builder's priority strings → { id, verify }: "High (verify)" is High, flagged to confirm by hand

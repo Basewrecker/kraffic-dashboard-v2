@@ -130,9 +130,9 @@ function Report({ a, q, toast }) {
   const openParam = q.get('open')
   useEffect(() => {
     if (!openParam || opened.current === openParam) return
-    opened.current = openParam
     setOpenIds((prev) => new Set(prev).add(openParam))
-    const t = setTimeout(() => document.getElementById(findingDomId(openParam))?.scrollIntoView({ block: 'start' }), 120)
+    // marked done only once it has scrolled (StrictMode runs the effect twice, clearing the first timer)
+    const t = setTimeout(() => { opened.current = openParam; document.getElementById(findingDomId(openParam))?.scrollIntoView({ block: 'start' }) }, 120)
     return () => clearTimeout(t)
   }, [openParam])
 
