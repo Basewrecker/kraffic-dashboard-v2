@@ -60,9 +60,10 @@ export default function CommentsSurface({ children, className = '', contentClass
     ro.observe(r)
     const onResize = () => setTick((t) => t + 1)
     window.addEventListener('resize', onResize)
+    r.addEventListener('scroll', onResize, true)
     // charts and lists draw in after mount
     const ts = [120, 450, 1200, 2400].map((ms) => setTimeout(onResize, ms))
-    return () => { ro.disconnect(); window.removeEventListener('resize', onResize); ts.forEach(clearTimeout) }
+    return () => { ro.disconnect(); window.removeEventListener('resize', onResize); r.removeEventListener('scroll', onResize, true); ts.forEach(clearTimeout) }
   }, [])
   useEffect(() => () => { try { window.CSS?.highlights?.delete('cm'); window.CSS?.highlights?.delete('cm-active') } catch { /* no highlight API */ } }, [])
   // the cards' heights, for the layout
@@ -88,7 +89,7 @@ export default function CommentsSurface({ children, className = '', contentClass
   return (
     <div ref={wrap} className={`flex flex-col gap-3 ${className}`}>
       <VersionNote />
-      <div className={showMargin ? 'grid items-start gap-6' : ''} style={showMargin ? { gridTemplateColumns: `minmax(0,1fr) ${MARGIN}px` } : undefined}>
+      <div data-cm-margin={showMargin || undefined} className={showMargin ? 'grid items-start gap-6' : ''} style={showMargin ? { gridTemplateColumns: `minmax(0,1fr) ${MARGIN}px` } : undefined}>
         <div ref={root} className={`relative min-w-0 ${contentClassName}`} onClick={onClick}>
           {children}
           <Marks geo={geo} open={open} activeId={activeId} onOpen={(id) => (cm.wide ? cm.setActive(id) : cm.openPanel(id))} />
@@ -131,7 +132,7 @@ function paint(ranges, activeId) {
 function Marks({ geo, open, activeId, onOpen }) {
   const ids = [...open.map((t) => t.id), ...(geo.__draft ? ['__draft'] : [])]
   return (
-    <div aria-hidden={false} className="pointer-events-none absolute inset-0 z-[5]" data-cm-ignore>
+    <div className="pointer-events-none absolute -inset-3 z-[5] overflow-hidden" data-cm-ignore>
       {ids.map((id) => {
         const g = geo[id]
         if (!g || g.kind === 'text') return null
@@ -143,11 +144,11 @@ function Marks({ geo, open, activeId, onOpen }) {
         return (
           <div key={id}>
             <span className={`cm-ring absolute ${pt ? 'rounded-full' : 'rounded-[10px]'} ${active ? 'cm-ring-active' : ''}`}
-              style={{ left: r.x - pad, top: r.y - pad, width: r.w + pad * 2, height: r.h + pad * 2 }} />
+              style={{ left: r.x - pad + 12, top: r.y - pad + 12, width: r.w + pad * 2, height: r.h + pad * 2 }} />
             {id !== '__draft' && (
               <button type="button" onClick={(e) => { e.stopPropagation(); onOpen(id) }} aria-label={`Open the comment on this ${pt ? 'point' : 'cell'}`} title={`${n} ${n === 1 ? 'comment' : 'comments'}`}
                 className={`cm-mark pointer-events-auto absolute grid h-[18px] min-w-[18px] place-items-center rounded-full px-1 outline-none focus-visible:ring-2 focus-visible:ring-focus ${active ? 'cm-mark-active' : ''}`}
-                style={{ left: r.x + r.w - 6, top: r.y - 10 }}>
+                style={{ left: r.x + r.w + 6, top: r.y + 2 }}>
                 <MessageSquare size={10} strokeWidth={2.25} aria-hidden />
               </button>
             )}

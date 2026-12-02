@@ -105,7 +105,7 @@ export function commentScenario(docId, name = 'many') {
     case 'empty': return { ...base, threads: [] }
     case 'one': return { ...base, threads: seeds.slice(0, 1), activeId: first }
     case 'resolved': return { ...base, threads: seeds.map((t, i) => (i === 0 || t.anchor.kind === 'cell' ? { ...t, status: 'resolved', resolvedBy: ME, resolvedAt: '2026-11-03T12:30:00Z' } : t)) }
-    case 'mention': return { ...base, draft: DRAFTS[docId] ?? null, draftText: 'Worth a brief for the team? @ha' }
+    case 'mention': return { ...base, draft: DRAFTS[docId] ?? null, draftText: 'Worth a brief for the team? @' }
     case 'compose': return { ...base, draft: DRAFTS[docId] ?? null }
     case 'other': return { ...base, activeId: other }
     case 'rerun': return { ...base, versions: RERUN[docId] ? [RERUN[docId], ...versions] : versions }

@@ -1,6 +1,7 @@
 // The header's count and the side panel. The panel is the site's right drawer (DrawerShell: a bottom sheet on phones):
 // Open / Resolved / Mine, every thread on this version, a new comment's box when there's no margin, the version note.
 // ?panel=1 opens it; &thread=<id> (phones and narrow screens: a tap on a highlight) opens one thread, with All comments.
+import { useEffect, useState } from 'react'
 import { ArrowLeft, ArrowRight, MessageSquare } from 'lucide-react'
 import DrawerShell, { useDrawer } from '../audit/DrawerShell'
 import Segmented from '../dashboard/Segmented'
@@ -35,6 +36,13 @@ export default function CommentsPanel() {
   const cm = useComments()
   const q = useParams()
   const drawer = useDrawer('panel', findPanel)
+  // the page's charts draw in after it loads: read the anchors' places again shortly after the panel opens
+  const [, setTick] = useState(0)
+  useEffect(() => {
+    if (!drawer.open) return undefined
+    const ts = [300, 1200, 2500].map((ms) => setTimeout(() => setTick((t) => t + 1), ms))
+    return () => ts.forEach(clearTimeout)
+  }, [drawer.open])
   if (!drawer.item) return null
   const one = q.get('thread') && !cm.wide ? cm.here.find((t) => t.id === q.get('thread')) : null
   const c = cm.counts
