@@ -1,30 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Check } from 'lucide-react'
 import Card from '../../../components/dashboard/Card'
-import { AREAS, geoTechAuditRun as geoAuditRun, plural } from '../../../data/geoTechAudit'
+import { geoTechAuditRun as geoAuditRun, plural } from '../../../data/geoTechAudit'
 import { t2, t3 } from './parts'
-
-// Before the first audit: what it checks (the five areas), how long it takes, where the results go. The only action is
-// the header's Run GEO Tech Audit.
-export function EmptyAudit({ site }) {
-  return (
-    <Card className="p-6 max-md:p-4">
-      <h2 className="text-[15px] leading-5 font-semibold text-stone-900">No GEO Tech Audit for {site.name} yet</h2>
-      <p className={`mt-1 max-w-[72ch] text-[14px] leading-[22px] ${t2}`}>
-        It reads the homepage, the sitemap and {geoAuditRun.pagesPlanned - 1} more pages of {site.domain}, and checks five areas:
-      </p>
-      <ul className="mt-4 max-w-[760px] divide-y divide-[var(--div)] border-y border-[var(--div)]">
-        {AREAS.map((a) => (
-          <li key={a.id} className="grid gap-x-6 py-2.5 md:grid-cols-[260px_minmax(0,1fr)]">
-            <span className="text-[14px] leading-5 font-medium text-stone-900">{a.heading}</span>
-            <span className={`text-[13px] leading-5 ${t2}`}>{a.about}</span>
-          </li>
-        ))}
-      </ul>
-      <p className={`mt-4 text-[13px] leading-[18px] ${t3}`}>Takes about {geoAuditRun.minutes} minutes · Results stay on this page and download as a PDF.</p>
-    </Card>
-  )
-}
 
 // While the audit runs: pages checked so far, the one being checked, and a bar. ?at=<n> holds it at n pages (for the
 // screenshots); otherwise it moves a page every 0.7s and lands on the report (onDone).

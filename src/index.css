@@ -1105,3 +1105,27 @@ html[data-theme="dark"] { --nc-unread: #3CCB7F; }
   .nc-item { animation: wc-in 200ms ease-out both; animation-delay: calc(80ms + var(--i, 0) * 30ms); }
 }
 .nc-scroll { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 56px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 56px), transparent); }
+
+/* ---- GEO Tech Audit (src/pages/reports/geoTechAudit), round 2 (owner, 2026-12-02) ----------------------------------
+   Each area's own muted accent, for its icon tile and its dot in the side nav only. Green (--rep-up-*) only for
+   Passed / Fixed / improving; red (--rep-down-*) for a worsening area; amber (--caution) for Medium findings. */
+:root { --area-crawlability: #5B63C9; --area-structure: #3A86BA; --area-onpage: #7A62C9; --area-social: #2B8F89; --area-performance: #6B7A90; }
+html[data-theme="dark"] { --area-crawlability: #8C92E6; --area-structure: #6FB0DD; --area-onpage: #A592E6; --area-social: #5CBFB9; --area-performance: #9AA8BC; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --area-crawlability: #8C92E6; --area-structure: #6FB0DD; --area-onpage: #A592E6; --area-social: #5CBFB9; --area-performance: #9AA8BC; } }
+/* first load only (the page adds .gta-first once): parts rise in sequence, lines draw, rings fill; reduced motion: none */
+@keyframes gta-rise { from { opacity: 0; transform: translateY(8px); } }
+@keyframes gta-draw { from { stroke-dashoffset: var(--len, 100); } }
+@keyframes gta-fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  .gta-first .gta-rise { animation: gta-rise 420ms cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * 90ms); }
+  .gta-first .gta-draw { stroke-dasharray: var(--len, 100); animation: gta-draw 800ms cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(200ms + var(--i, 0) * 60ms); }
+  .gta-fade { animation: gta-fade 240ms ease-out both; }
+  .gta-collapse { transition: grid-template-rows 260ms cubic-bezier(.2,.8,.2,1); }
+  .gta-spring { transition: transform 460ms cubic-bezier(.34,1.36,.64,1), opacity 240ms ease-out; }
+  .gta-slide { transition: transform 260ms cubic-bezier(.2,.8,.2,1), height 260ms cubic-bezier(.2,.8,.2,1); }
+  .gta-fill { transition: width 700ms cubic-bezier(.2,.8,.2,1), stroke-dashoffset 900ms cubic-bezier(.2,.8,.2,1); }
+}
+/* smooth height: a one-row grid whose row goes 0fr → 1fr */
+.gta-collapse { display: grid; grid-template-rows: 0fr; }
+.gta-collapse[data-open] { grid-template-rows: 1fr; }
+.gta-collapse > * { min-height: 0; overflow: hidden; }

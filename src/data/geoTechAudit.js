@@ -35,11 +35,12 @@ export const AREA = Object.fromEntries(AREAS.map((a) => [a.id, a]))
 const areaOfShort = (short) => AREAS.find((a) => a.short === short || a.heading === short)?.id ?? 'onpage'
 
 // Fact Check's status tokens (pages/insights/FactCheckPage.jsx: Wrong text-negative · Missing t3 · Correct t2), one per
-// priority: High = the red of a failure, Medium = t2, Low = t3. Text and a 6px dot, never a fill.
+// priority. Round 2 (owner, 2026-12-02): High red, Medium amber (--caution), Low grey, as the row's thin left bar and
+// the pill's dot; the pill's text stays red / ink / t3. Never a fill.
 export const PRIORITIES = [
   { id: 'high', label: 'High', rank: 0, text: 'text-negative', dot: 'var(--negative)' },
-  { id: 'medium', label: 'Medium', rank: 1, text: 'text-stone-600', dot: 'var(--data-c1)' },
-  { id: 'low', label: 'Low', rank: 2, text: 'text-stone-500', dot: 'var(--data-c3)' },
+  { id: 'medium', label: 'Medium', rank: 1, text: 'text-stone-700', dot: 'var(--caution)' },
+  { id: 'low', label: 'Low', rank: 2, text: 'text-stone-500', dot: 'var(--color-stone-400)' },
 ]
 export const PRIORITY = Object.fromEntries(PRIORITIES.map((p) => [p.id, p]))
 // the builder's priority strings → { id, verify }: "High (verify)" is High, flagged to confirm by hand
@@ -67,6 +68,9 @@ const PAGES = [
   { url: `${W}/contact-us`, title: 'Contact Us' },
 ]
 const inner = PAGES.slice(1)
+// the two schema snippets the recommendations give (also what the search previews are drawn from)
+const BREADCRUMB_JSON = '{\n  "@context": "https://schema.org",\n  "@type": "BreadcrumbList",\n  "itemListElement": [\n    { "@type": "ListItem", "position": 1, "name": "Reverse mortgage", "item": "https://www.financeofamerica.com/reverse-mortgage" },\n    { "@type": "ListItem", "position": 2, "name": "HECM" }\n  ]\n}'
+const FAQ_JSON = '{\n  "@context": "https://schema.org",\n  "@type": "FAQPage",\n  "mainEntity": [\n    { "@type": "Question", "name": "Who qualifies for a HECM?",\n      "acceptedAnswer": { "@type": "Answer", "text": "Homeowners 62 or older who live in the home as their main residence." } },\n    { "@type": "Question", "name": "Do I still own my home?",\n      "acceptedAnswer": { "@type": "Answer", "text": "Yes. You keep the title and stay responsible for taxes, insurance and upkeep." } }\n  ]\n}'
 
 const REPORT = {
   brand: 'Finance of America',
@@ -89,13 +93,14 @@ const REPORT = {
         recommendation: [
           { text: 'Link to the canonical `https://www.` URL everywhere; fix the menu and footer templates first.', code: { lang: 'HTML', text: '<a href="https://www.financeofamerica.com/reverse-mortgage">Reverse mortgages</a>' } },
         ],
-      },
-      {
-        title: 'XML sitemap lists URLs that should not be there', priority: 'Medium',
-        whatWeFound: 'The XML sitemap includes non-content or utility URLs.',
-        examples: [`${W}/test-landing-page`, `${W}/sample-rates.json`, `${W}/untitled-2`],
-        whyItMatters: 'Non-indexable or non-content URLs in the sitemap dilute crawl priority for core commercial and editorial pages.',
-        recommendation: 'List only useful, canonical URLs that return HTTP 200 in the XML sitemap.',
+        // EXT: each link's chain as the crawl followed it, one hop at a time (the builder records hops for its redirect
+        // finding; here per non-canonical link): status 200 + canonical = no redirect, the page names another URL
+        visual: { kind: 'chain', chains: [
+          { on: `${W}/`, from: 'http://www.financeofamerica.com/reverse-mortgage', hops: [{ status: 301, to: `${W}/reverse-mortgage` }, { status: 200 }] },
+          { on: `${W}/learning-center`, from: 'http://financeofamerica.com/learning-center', hops: [{ status: 301, to: 'https://financeofamerica.com/learning-center' }, { status: 301, to: `${W}/learning-center` }, { status: 200 }] },
+          { on: `${W}/reverse-mortgage`, from: `${W}/learning-center/?utm_source=nav`, hops: [{ status: 200, canonical: `${W}/learning-center` }] },
+        ] },
+        owner: null,
       },
     ] },
     { areaShort: 'Site structure', heading: 'Site structure and internal linking', findings: [
@@ -106,8 +111,11 @@ const REPORT = {
         whyItMatters: 'Clear hierarchical breadcrumbs with `BreadcrumbList` schema help search engines and AI systems understand how products, guides, and categories relate.',
         recommendation: [
           'Add category-aware breadcrumbs on inner pages.',
-          { text: 'Mark them up with `BreadcrumbList` JSON-LD:', code: { lang: 'JSON-LD', text: '{\n  "@context": "https://schema.org",\n  "@type": "BreadcrumbList",\n  "itemListElement": [\n    { "@type": "ListItem", "position": 1, "name": "Reverse mortgage", "item": "https://www.financeofamerica.com/reverse-mortgage" },\n    { "@type": "ListItem", "position": 2, "name": "HECM" }\n  ]\n}' } },
+          { text: 'Mark them up with `BreadcrumbList` JSON-LD:', code: { lang: 'JSON-LD', text: BREADCRUMB_JSON } },
         ],
+        // EXT: the page the preview shows (the JSON-LD is the step's own snippet, parsed)
+        visual: { kind: 'schema', schema: 'BreadcrumbList', url: `${W}/reverse-mortgage/hecm`, title: 'HECM Reverse Mortgage', description: 'Learn how a Home Equity Conversion Mortgage works, who qualifies, and what it costs.', jsonld: BREADCRUMB_JSON },
+        owner: null,
       },
       {
         title: 'Navigation duplicated in page markup', priority: 'Low',
@@ -116,6 +124,7 @@ const REPORT = {
         count: { label: 'Nav blocks', unit: 'nav block', agg: 'max' },
         whyItMatters: 'Repeated navigation blocks inflate DOM size and repeat dozens of identical links on every page.',
         recommendation: 'Consolidate desktop and mobile navigation into a single responsive menu where the theme allows.',
+        owner: null,
       },
     ] },
     { areaShort: 'On-page', heading: 'On-page content and metadata', findings: [
@@ -127,6 +136,15 @@ const REPORT = {
         recommendation: [
           { text: 'Write a unique 140–160 character meta description for every indexable page.', code: { lang: 'HTML', text: '<meta name="description"\n  content="Estimate how much you could borrow with a reverse mortgage, based on your age, home value and today’s rates.">' } },
         ],
+        // EXT: each page's <title> and description as crawled; description null = none, and `fallback` is the page
+        // text a search engine shows instead (its first paragraph)
+        visual: { kind: 'serp', field: 'description', results: [
+          { url: `${W}/reverse-mortgage-calculator`, title: 'Reverse Mortgage Calculator | Finance of America', description: null, fallback: 'Cookie settings. We use cookies to improve your experience. By continuing to use this site, you agree to our use of cookies and our privacy policy. Calculate…' },
+          { url: `${W}/about-us`, title: 'Finance of America', description: null, fallback: 'Finance of America Reverse LLC NMLS ID 2285. Licensed in all 50 states. Equal Housing Opportunity. Our story began with a simple idea: help homeowners…' },
+          { url: `${W}/learning-center`, title: 'Finance of America', description: null, fallback: 'Learning Center. Browse articles. Filter by topic: Reverse mortgage, Home equity, Retirement planning, Calculators and tools…' },
+          { url: `${W}/contact-us`, title: 'Finance of America', description: null, fallback: 'Contact us. Call 1-800 Monday to Friday. Send us a message and a loan officer will get back to you within one business day.' },
+        ] },
+        owner: null,
       },
       {
         title: 'Meta title issues', priority: 'High',
@@ -138,6 +156,13 @@ const REPORT = {
           'Ensure every page has exactly one unique `<title>` tag defined inside the `<head>` section.',
           { text: 'Name the page’s subject first, then the brand:', code: { lang: 'HTML', text: '<title>Reverse Mortgage Learning Center | Finance of America</title>' } },
         ],
+        // EXT: the pages' titles and descriptions as crawled (the duplicate is the point), and the suggested title
+        visual: { kind: 'serp', field: 'title', suggested: 'Reverse Mortgage Learning Center | Finance of America', results: [
+          { url: `${W}/learning-center`, title: 'Finance of America', description: null, fallback: 'Learning Center. Browse articles. Filter by topic: Reverse mortgage, Home equity, Retirement planning, Calculators and tools…' },
+          { url: `${W}/about-us`, title: 'Finance of America', description: null, fallback: 'Finance of America Reverse LLC NMLS ID 2285. Licensed in all 50 states. Equal Housing Opportunity. Our story began with a simple idea: help homeowners…' },
+          { url: `${W}/contact-us`, title: 'Finance of America', description: null, fallback: 'Contact us. Call 1-800 Monday to Friday. Send us a message and a loan officer will get back to you within one business day.' },
+        ] },
+        owner: 'u2',
       },
       {
         title: 'Heading tag issues', priority: 'Medium',
@@ -150,6 +175,40 @@ const REPORT = {
           'Give every page exactly one unique `<h1>`.',
           { text: 'Use heading levels in sequential order (`H1` → `H2` → `H3`) without skipping levels.', code: { lang: 'Outline', text: 'H1  Reverse mortgage loans\n├ H2  How a reverse mortgage works\n│ └ H3  Who qualifies\n├ H2  Costs and fees\n└ H2  Questions to ask' } },
         ],
+        // EXT: each page's H1–H3 outline in document order (the builder reads every heading tag; it keeps only counts)
+        visual: { kind: 'outline', pages: [
+          { url: `${W}/reverse-mortgage`, headings: [[1, 'Reverse mortgage loans'], [1, 'Unlock your home’s equity'], [3, 'Who qualifies'], [2, 'How a reverse mortgage works'], [1, 'Talk to a loan officer'], [2, 'Costs and fees']] },
+          { url: `${W}/`, headings: [[1, 'Finance of America'], [1, 'Retire on your terms'], [2, 'Reverse mortgages'], [2, 'Home equity'], [3, 'Calculators']] },
+          { url: `${W}/reverse-mortgage/homesafe`, headings: [[1, 'HomeSafe reverse mortgage'], [2, 'Who it’s for'], [1, 'Get started']] },
+          { url: `${W}/home-equity`, headings: [[1, 'Home equity solutions'], [3, 'HomeSafe Second'], [1, 'Compare options']] },
+        ].map((p) => ({ url: p.url, headings: p.headings.map(([level, text]) => ({ level, text })) })) },
+        owner: null,
+      },
+      {
+        title: 'Missing alt text, alt attributes and size attributes', priority: 'Medium',
+        whatWeFound: 'Multiple images across sampled pages are missing descriptive `alt` text or explicit `width`/`height` attributes.',
+        table: {
+          headers: ['Page', 'Image with no alt text'],
+          rows: [
+            [`${W}/`, `${W}/images/hero-couple-porch.jpg`],
+            [`${W}/`, `${W}/images/icon-calculator.svg`],
+            [`${W}/learning-center`, `${W}/images/learning/retirement-planning.jpg`],
+            [`${W}/learning-center`, `${W}/images/learning/hecm-basics.jpg`],
+            [`${W}/about-us`, `${W}/images/about/leadership-team.jpg`],
+          ],
+        },
+        affected: [`${W}/`, `${W}/learning-center`, `${W}/about-us`].map((url) => ({ url })),
+        whyItMatters: 'Missing alt text hurts accessibility and image understanding; missing dimensions can cause Cumulative Layout Shift (CLS).',
+        recommendation: 'Add unique, descriptive `alt` text and explicit `width` and `height` attributes on every content image.',
+        // EXT: the images' sizes as fetched (thumbnails are the images themselves, from their URLs)
+        visual: { kind: 'images', images: [
+          { page: `${W}/`, src: `${W}/images/hero-couple-porch.jpg`, width: null, height: null },
+          { page: `${W}/`, src: `${W}/images/icon-calculator.svg`, width: 48, height: 48 },
+          { page: `${W}/learning-center`, src: `${W}/images/learning/retirement-planning.jpg`, width: 640, height: 360 },
+          { page: `${W}/learning-center`, src: `${W}/images/learning/hecm-basics.jpg`, width: null, height: null },
+          { page: `${W}/about-us`, src: `${W}/images/about/leadership-team.jpg`, width: 1200, height: 600 },
+        ] },
+        owner: null,
       },
       {
         title: 'No FAQs or FAQ schema on key pages', priority: 'Medium',
@@ -158,8 +217,10 @@ const REPORT = {
         whyItMatters: 'Concise buyer FAQs paired with `FAQPage` schema make it significantly easier for AI answer engines to cite your pages directly.',
         recommendation: [
           'Add 5–8 specific buyer FAQs to core product/service pages.',
-          { text: 'Mark them up with `FAQPage` JSON-LD:', code: { lang: 'JSON-LD', text: '{\n  "@context": "https://schema.org",\n  "@type": "FAQPage",\n  "mainEntity": [{\n    "@type": "Question",\n    "name": "Who qualifies for a HECM?",\n    "acceptedAnswer": { "@type": "Answer", "text": "Homeowners 62 or older who live in the home…" }\n  }]\n}' } },
+          { text: 'Mark them up with `FAQPage` JSON-LD:', code: { lang: 'JSON-LD', text: FAQ_JSON } },
         ],
+        visual: { kind: 'schema', schema: 'FAQPage', url: `${W}/reverse-mortgage/hecm`, title: 'HECM Reverse Mortgage', description: 'Learn how a Home Equity Conversion Mortgage works, who qualifies, and what it costs.', jsonld: FAQ_JSON },
+        owner: null,
       },
     ] },
     { areaShort: 'Social sharing', heading: 'Social sharing metadata', findings: [
@@ -173,6 +234,13 @@ const REPORT = {
           { text: 'Set a branded `1200 × 630` default `og:image` across the site.', code: { lang: 'HTML', text: '<meta property="og:image" content="https://www.financeofamerica.com/og/default-1200x630.png">\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">' } },
           'Populate `og:image:width` and `og:image:height` on key pages.',
         ],
+        // EXT: each page's og:title / og:description / og:image as crawled (null: no tag; a placeholder file name)
+        visual: { kind: 'og', suggested: `${W}/og/default-1200x630.png`, cards: [
+          { url: `${W}/reverse-mortgage-calculator`, title: 'Reverse Mortgage Calculator | Finance of America', description: 'See how much you could get from a reverse mortgage.', image: null },
+          { url: `${W}/learning-center`, title: 'Finance of America', description: null, image: `${W}/images/no-image.png` },
+          { url: `${W}/learning-center/how-does-a-reverse-mortgage-work`, title: 'How Does a Reverse Mortgage Work?', description: 'A plain-English guide to how reverse mortgages work.', image: null },
+        ] },
+        owner: 'u1',
       },
     ] },
     { areaShort: 'Performance', heading: 'Performance', findings: [
@@ -187,6 +255,9 @@ const REPORT = {
           { text: 'Load only the hero/first image eagerly (`fetchpriority="high"`) and add `loading="lazy"` to below-the-fold images.', code: { lang: 'HTML', text: '<img src="hero.webp" fetchpriority="high" width="1200" height="600" alt="…">\n<img src="article-1.webp" loading="lazy" width="400" height="240" alt="…">' } },
           'Serve responsive image sizes (`srcset`) in WebP/AVIF.',
         ],
+        // EXT: images per page by loading (the builder counts the eager ones; lazy counted alongside)
+        visual: { kind: 'media', pages: [{ url: `${W}/learning-center`, eager: 22, lazy: 0 }, { url: `${W}/`, eager: 14, lazy: 3 }] },
+        owner: null,
       },
     ] },
   ],
@@ -198,8 +269,8 @@ const REPORT = {
     { areaShort: 'Crawlability', title: 'No 429 responses', detail: 'Every sampled URL answered without rate limiting.' },
     { areaShort: 'Crawlability', title: 'No internal links to redirecting URLs', detail: 'Every sampled internal URL answered 200 at its own address.' },
     { areaShort: 'Crawlability', title: 'XML sitemap found', detail: 'Served at /sitemap.xml and listed in robots.txt.' },
+    { areaShort: 'Crawlability', title: 'XML sitemap lists only useful URLs', detail: 'No test, utility or non-content URLs in the sitemap.' },
     { areaShort: 'Site structure', title: 'Social profiles linked in the footer', detail: 'LinkedIn, Facebook and YouTube are all linked.' },
-    { areaShort: 'On-page', title: 'Images have alt text and sizes', detail: 'No content image is missing alt text, width or height.' },
     { areaShort: 'Social sharing', title: 'Social card tags in order', detail: 'HTTPS images and large-image Twitter cards throughout.' },
     { areaShort: 'Performance', title: 'Core Web Vitals on target', detail: 'PageSpeed Insights: mobile 74, desktop 91 on the homepage.' },
   ],
@@ -214,14 +285,19 @@ const PREVIOUS = {
     ['Internal links to redirecting URLs', 'Low'], ['Low Core Web Vitals scores', 'High'],
   ].map(([title, priority]) => ({ title, priority })),
 }
+// EXT: each audit's counts, newest first: findings by priority and by area, and the checks it ran (the health score
+// and the area sparklines are drawn from these). The newest equals the report above (a test holds them together).
 const HISTORY = [
-  { finishedAt: '2026-12-02T14:08:12Z', totalFindings: 10 },
-  { finishedAt: '2026-11-18T14:07:40Z', totalFindings: 9 },
-  { finishedAt: '2026-11-04T14:06:00Z', totalFindings: 11 },
-  { finishedAt: '2026-10-21T14:05:00Z', totalFindings: 12 },
+  { finishedAt: '2026-12-02T14:08:12Z', totalFindings: 10, checksRun: 18, byPriority: { high: 2, medium: 7, low: 1 }, byArea: { crawlability: 1, structure: 2, onpage: 5, social: 1, performance: 1 } },
+  { finishedAt: '2026-11-18T14:07:40Z', totalFindings: 9, checksRun: 18, byPriority: { high: 3, medium: 4, low: 2 }, byArea: { crawlability: 2, structure: 2, onpage: 3, social: 1, performance: 1 } },
+  { finishedAt: '2026-11-04T14:06:00Z', totalFindings: 11, checksRun: 18, byPriority: { high: 3, medium: 6, low: 2 }, byArea: { crawlability: 3, structure: 2, onpage: 4, social: 1, performance: 1 } },
+  { finishedAt: '2026-10-21T14:05:00Z', totalFindings: 12, checksRun: 18, byPriority: { high: 4, medium: 6, low: 2 }, byArea: { crawlability: 3, structure: 3, onpage: 4, social: 1, performance: 1 } },
 ]
 
 export const geoTechAuditSample = { report: REPORT, previous: PREVIOUS, history: HISTORY }
+// EXT: how long each area's checks take (the empty state's starter cards); the builder fetches in parallel, so the
+// whole audit takes about as long as the longest (PageSpeed Insights)
+export const AREA_TIME = { crawlability: '20 sec', structure: '10 sec', onpage: '30 sec', social: '10 sec', performance: '1 min' }
 // Run: the builder fetches the homepage and sitemap, then the sampled pages; the page shows them as they finish
 // (EXT: GET …/progress → { pagesPlanned, checked: [url…] }). minutes: what the empty state promises.
 export const geoTechAuditRun = { pagesPlanned: PAGES.length, order: PAGES.map((p) => p.url), minutes: 2 }
@@ -274,6 +350,7 @@ export function buildFindings(report) {
       why: f.whyItMatters ?? '', steps: stepsOf(f.recommendation), countSpec: f.count ?? null, pages,
       // no page list at all (a site-level check): "Site-wide"
       siteWide: pages.length === 0,
+      visual: f.visual ?? null, owner: f.owner ?? null,
     }
   }))
 }
@@ -316,12 +393,154 @@ export function sinceLastAudit(findings, previous) {
 export const buildPassed = (report) => (report.passed ?? []).map((p) => ({ ...p, id: slug(p.title), area: areaOfShort(p.areaShort) }))
   .sort((a, b) => AREAS.findIndex((x) => x.id === a.area) - AREAS.findIndex((x) => x.id === b.area))
 
+// ---- round 2: health score, area sparklines, the summary, review, the fixed group, undo, the visuals' helpers
+
+// Health score (default — confirm): every check can cost up to a High's weight (3); a finding costs its priority's
+// weight (High 3 · Medium 2 · Low 1). Score = 100 × (1 − weight lost ÷ (3 × checks run)), rounded. 18 checks with
+// High 2 · Medium 7 · Low 1 lose 21 of 54 → 61. null without the checks run (no number we can't explain).
+export const PRIORITY_WEIGHT = { high: 3, medium: 2, low: 1 }
+export function healthScore({ byPriority, checksRun }) {
+  if (!checksRun) return null
+  const lost = Object.entries(byPriority ?? {}).reduce((n, [p, c]) => n + (PRIORITY_WEIGHT[p] ?? 0) * c, 0)
+  return Math.max(0, Math.round(100 * (1 - lost / (3 * checksRun))))
+}
+// the score now and its change since the audit before (null on a first audit)
+export function scoreTrend(history) {
+  const [now, prev] = history
+  if (!now) return { score: null, change: null }
+  const score = healthScore(now)
+  const before = prev ? healthScore(prev) : null
+  return { score, change: before == null ? null : score - before, since: prev ? fmtDay(prev.finishedAt) : null }
+}
+
+// one row per area: its findings in each audit, oldest first (the sparkline), the change since the audit before
+// (fewer = good), and the open count now (the team's statuses taken off)
+export function areaRows(findings, history, statuses = {}) {
+  const old = [...history].reverse()
+  return AREAS.map((a) => {
+    const series = old.map((h) => h.byArea?.[a.id] ?? 0)
+    const now = findings.filter((f) => f.area === a.id)
+    if (series.length) series[series.length - 1] = now.length
+    else series.push(now.length)
+    const change = series.length > 1 ? series.at(-1) - series.at(-2) : null
+    return { ...a, series, change, total: now.length, open: now.filter((f) => statusOf(f, statuses) === 'open').length }
+  })
+}
+// sort by 'change' (most improved first, then the rest) or 'open' (most open first); dir 'desc' | 'asc'; ties keep
+// the builder's area order
+export function sortAreas(rows, key = 'order', dir = 'desc') {
+  if (key === 'order') return rows
+  const k = (r) => (key === 'change' ? (r.change ?? 0) : r.open)
+  const order = new Map(AREAS.map((a, i) => [a.id, i]))
+  return [...rows].sort((x, y) => (dir === 'asc' ? k(x) - k(y) : k(y) - k(x)) || order.get(x.id) - order.get(y.id))
+}
+
+const WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten']
+const word = (n) => WORDS[n] ?? String(n)
+const listJoin = (xs) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`)
+// a finding's title inside a sentence: first letter lowered unless it starts a capitalised term ("Open Graph")
+const inSentence = (t) => (/^[A-Z][a-z]/.test(t) && !/^(Open Graph|Core Web|XML|FAQ)/.test(t) ? t[0].toLowerCase() + t.slice(1) : t)
+const cap = (s) => s[0].toUpperCase() + s.slice(1)
+
+// The AI summary, written from the audit only (in the app the model writes it, grounded in the same fields):
+// a headline about the High findings, one supporting line, then key points (new, fixed, the busiest area, the page
+// in the most findings, how many fixes come with a snippet).
+export function summarize(a) {
+  const high = a.findings.filter((f) => f.priority === 'high')
+  const pc = priorityCounts(a.findings)
+  const headline = high.length === 0 ? 'No High issues in this audit'
+    : high.length === 1 ? 'One fix clears the High issue'
+      : high.length === 2 ? 'Two fixes clear both High issues'
+        : `${word(high.length)} fixes clear every High issue`
+  const firsts = high.map((f) => `${inSentence(f.title)} on ${plural(f.pages.length, 'page')}`)
+  const rest = [pc.medium && `${pc.medium} Medium`, pc.low && `${pc.low} Low`].filter(Boolean)
+  const line = high.length
+    ? `${cap(listJoin(firsts))} ${high.length === 1 ? 'comes' : 'come'} first${rest.length ? `; ${listJoin(rest)} after that` : ''}.`
+    : `${listJoin(rest) || 'Nothing'} to work through, none urgent.`
+  const points = []
+  const byId = new Map(a.findings.map((f) => [f.id, f]))
+  if (a.since?.added.length) points.push({ id: 'new', text: `New since ${a.since.date}: ${listJoin(a.since.added.map((id) => inSentence(byId.get(id).title)))}.` })
+  if (a.since?.fixed.length) points.push({ id: 'fixed', text: `Fixed since ${a.since.date}: ${listJoin(a.since.fixed.map((f) => inSentence(f.title)))}.` })
+  const busiest = groupByArea(a.findings).sort((x, y) => y.findings.length - x.findings.length)[0]
+  if (busiest?.findings.length > 1) {
+    const share = busiest.findings.length * 2 === a.findings.length ? 'half the findings' : `${busiest.findings.length} of the ${a.findings.length} findings`
+    points.push({ id: 'area', text: `${busiest.heading} holds ${share}.` })
+  }
+  const pageHits = new Map()
+  for (const f of a.findings) for (const p of f.pages) if (p.sampled) pageHits.set(p.key, { p, n: (pageHits.get(p.key)?.n ?? 0) + 1 })
+  const top = [...pageHits.values()].sort((x, y) => y.n - x.n)[0]
+  if (top?.n > 1) points.push({ id: 'page', text: `${top.p.path === '/' ? 'The homepage' : top.p.title} shows up in ${top.n} findings, more than any other page.` })
+  const snippets = a.findings.filter((f) => f.steps.some((s) => s.code)).length
+  if (snippets) points.push({ id: 'snippets', text: `${snippets} of the fixes come with a snippet to copy.` })
+  return { headline, line, points }
+}
+
+// review: findings in the order to review them (High first, then the page's numbers); progress = the ones decided
+export const reviewOrder = (findings) => [...findings].sort((x, y) => PRIORITY[x.priority].rank - PRIORITY[y.priority].rank || x.n - y.n)
+export function reviewProgress(findings, statuses = {}) {
+  const order = reviewOrder(findings)
+  const segments = order.map((f) => statusOf(f, statuses))
+  const reviewed = segments.filter((s) => s !== 'open').length
+  return { reviewed, total: order.length, segments, next: order.find((f) => statusOf(f, statuses) === 'open') ?? null }
+}
+
+// a section's rows: the open and ignored ones in place, the fixed ones in a collapsed group at its end
+export function splitFixed(findings, statuses = {}) {
+  return { active: findings.filter((f) => statusOf(f, statuses) !== 'fixed'), fixed: findings.filter((f) => statusOf(f, statuses) === 'fixed') }
+}
+
+// statuses with undo: every change keeps what it replaced, so "Undo" restores it. key: a finding id, or
+// "<finding id>|<page key>" for a page of a finding. { statuses, past: [{ key, was }] }
+export const initialReview = () => ({ statuses: {}, past: [] })
+export function reviewReducer(state, action) {
+  if (action.type === 'set') {
+    const was = state.statuses[action.key]
+    if (was === action.status) return state
+    return { statuses: { ...state.statuses, [action.key]: action.status }, past: [...state.past, { key: action.key, was }] }
+  }
+  if (action.type === 'undo') {
+    const last = state.past.at(-1)
+    if (!last) return state
+    const statuses = { ...state.statuses }
+    if (last.was === undefined) delete statuses[last.key]
+    else statuses[last.key] = last.was
+    return { statuses, past: state.past.slice(0, -1) }
+  }
+  return state
+}
+
+// search snippets: where a title (60) or description (158) gets cut, by characters (the common display limits)
+export const LIMITS = { title: 60, description: 158 }
+export function cutText(text, limit) {
+  const s = String(text ?? '')
+  if (s.length <= limit) return { shown: s, cut: '', length: s.length, over: false }
+  const at = s.lastIndexOf(' ', limit - 1)
+  const end = at > limit * 0.6 ? at : limit - 1
+  return { shown: `${s.slice(0, end)}…`, cut: s.slice(end), length: s.length, over: true }
+}
+// headings in order, each marked: 'extra-h1' (an H1 after the first), 'skip' (more than one level below the one before)
+export function headingIssues(headings) {
+  let h1 = 0
+  return headings.map((h, i) => {
+    if (h.level === 1) h1 += 1
+    const prev = headings[i - 1]?.level ?? 0
+    const issue = h.level === 1 && h1 > 1 ? 'extra-h1' : h.level > prev + 1 ? 'skip' : null
+    return { ...h, issue }
+  })
+}
+// the schema previews, from the JSON-LD itself
+export function parseJsonLd(text) { try { return JSON.parse(text) } catch { return null } }
+export const breadcrumbTrail = (ld) => (ld?.itemListElement ?? []).slice().sort((x, y) => x.position - y.position).map((x) => x.name)
+export const faqItems = (ld) => (ld?.mainEntity ?? []).map((q) => ({ q: q.name, a: q.acceptedAnswer?.text ?? '' }))
+
 // the page's view model. first: show it as the first audit (no audit before it)
 export function buildGeoTechAudit(sample = geoTechAuditSample, { first = false } = {}) {
   const r = sample.report
   const findings = buildFindings(r)
   const since = first ? null : sinceLastAudit(findings, sample.previous)
   const finishedAt = r.finishedAt ?? new Date(`${r.date} 12:00 UTC`).toISOString()
+  const hist = first ? (sample.history ?? []).slice(0, 1) : (sample.history ?? [])
+  const passed = buildPassed(r)
   return {
     site: { name: r.brand, domain: r.domain },
     author: r.author,
@@ -330,10 +549,12 @@ export function buildGeoTechAudit(sample = geoTechAuditSample, { first = false }
     pagesSampled: r.pagesSampled,
     findings,
     areas: groupByArea(findings),
-    passed: buildPassed(r),
+    passed,
+    checksRun: hist[0]?.checksRun ?? findings.length + passed.length,
     since,
     isNew: (id) => !!since?.added.includes(id),
-    history: first ? [] : (sample.history ?? []).map((h) => ({ finishedAt: h.finishedAt, count: h.totalFindings })),
+    history: hist.map((h) => ({ ...h, count: h.totalFindings })),
+    trend: scoreTrend(hist),
   }
 }
 

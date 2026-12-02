@@ -74,7 +74,7 @@ test('status counts follow the team’s changes; priority and area counts count 
   assert.deepEqual(statusCounts(findings, statuses), { open: 8, fixed: 1, ignored: 1 })
   assert.deepEqual(priorityCounts(findings, statuses), { high: 1, medium: 7, low: 0 })
   const onpage = areaCounts(findings, statuses).find((x) => x.id === 'onpage')
-  assert.deepEqual([onpage.open, onpage.total], [3, 4])
+  assert.deepEqual([onpage.open, onpage.total], [4, 5])
 })
 
 test('fixFirst: the High findings, in page order', () => {
@@ -86,9 +86,117 @@ test('sinceLastAudit: new, fixed and still open, matched by title; none on a fir
   const { findings } = buildGeoTechAudit(geoTechAuditSample)
   const s = sinceLastAudit(findings, geoTechAuditSample.previous)
   assert.equal(s.date, 'Nov 18')
-  assert.deepEqual([...s.added].sort(), ['heavy-eager-loaded-media-on-key-pages', 'no-faqs-or-faq-schema-on-key-pages', 'xml-sitemap-lists-urls-that-should-not-be-there'])
+  assert.deepEqual([...s.added].sort(), ['heavy-eager-loaded-media-on-key-pages', 'missing-alt-text-alt-attributes-and-size-attributes', 'no-faqs-or-faq-schema-on-key-pages'])
   assert.deepEqual(s.fixed.map((f) => f.title).sort(), ['Internal links to redirecting URLs', 'Low Core Web Vitals scores'])
   assert.equal(s.stillOpen.length, 7)
   assert.equal(sinceLastAudit(findings, null), null)
   assert.equal(buildGeoTechAudit(geoTechAuditSample, { first: true }).since, null)
+})
+
+// ---- round 2
+import {
+  areaRows, breadcrumbTrail, cutText, faqItems, getGeoTechAudit, headingIssues, healthScore, initialReview, parseJsonLd,
+  reviewProgress, reviewReducer, scoreTrend, sortAreas, splitFixed, summarize,
+} from './geoTechAudit.js'
+
+test('healthScore: weight lost over the worst case (3 per check), explained in one line', () => {
+  assert.equal(healthScore({ byPriority: { high: 2, medium: 7, low: 1 }, checksRun: 18 }), 61) // 1 − 21/54
+  assert.equal(healthScore({ byPriority: { high: 0, medium: 0, low: 0 }, checksRun: 18 }), 100)
+  assert.equal(healthScore({ byPriority: { high: 18 }, checksRun: 18 }), 0)
+  assert.equal(healthScore({ byPriority: { high: 1 } }), null) // no checks run: no number
+})
+
+test('scoreTrend: the score now and its change since the audit before', () => {
+  const t = scoreTrend(geoTechAuditSample.history)
+  assert.deepEqual([t.score, t.change, t.since], [61, -4, 'Nov 18']) // Nov 18: 1 − 19/54 = 65
+  assert.equal(scoreTrend(geoTechAuditSample.history.slice(0, 1)).change, null)
+})
+
+test('the newest history entry matches the report', () => {
+  const a = getGeoTechAudit()
+  const [h] = geoTechAuditSample.history
+  assert.equal(h.totalFindings, a.findings.length)
+  assert.deepEqual(h.byPriority, priorityCounts(a.findings))
+  for (const g of a.areas) assert.equal(h.byArea[g.id], g.findings.length)
+  assert.equal(h.checksRun, a.findings.length + a.passed.length)
+})
+
+test('areaRows: a series per area, oldest first; the change since the audit before; open counts follow statuses', () => {
+  const a = getGeoTechAudit()
+  const rows = areaRows(a.findings, a.history)
+  const crawl = rows.find((r) => r.id === 'crawlability')
+  assert.deepEqual(crawl.series, [3, 3, 2, 1])
+  assert.equal(crawl.change, -1)
+  assert.equal(rows.find((r) => r.id === 'onpage').change, 2)
+  const after = areaRows(a.findings, a.history, { 'meta-title-issues': 'fixed' })
+  assert.equal(after.find((r) => r.id === 'onpage').open, 4)
+})
+
+test('sortAreas: by change or open count, either way; ties keep the area order', () => {
+  const a = getGeoTechAudit()
+  const rows = areaRows(a.findings, a.history)
+  assert.deepEqual(sortAreas(rows, 'change', 'asc').map((r) => r.id), ['crawlability', 'structure', 'social', 'performance', 'onpage'])
+  assert.deepEqual(sortAreas(rows, 'open', 'desc').map((r) => r.id).slice(0, 2), ['onpage', 'structure'])
+  assert.equal(sortAreas(rows), rows)
+})
+
+test('summarize: written from the audit only', () => {
+  const s = summarize(getGeoTechAudit())
+  assert.equal(s.headline, 'Two fixes clear both High issues')
+  assert.equal(s.line, 'Meta title issues on 3 pages and missing or placeholder Open Graph share image on 7 pages come first; 7 Medium and 1 Low after that.')
+  assert.deepEqual(s.points.map((p) => p.id), ['new', 'fixed', 'area', 'page', 'snippets'])
+  assert.match(s.points[2].text, /^On-page content and metadata holds half the findings\.$/)
+  assert.equal(s.points[3].text, 'Learning Center shows up in 8 findings, more than any other page.')
+  const first = summarize(getGeoTechAudit(true))
+  assert.ok(!first.points.some((p) => p.id === 'new' || p.id === 'fixed')) // a first audit has nothing to compare
+})
+
+test('reviewProgress: High first; reviewed = fixed or ignored; next = the first still open', () => {
+  const { findings } = getGeoTechAudit()
+  const p0 = reviewProgress(findings)
+  assert.deepEqual([p0.reviewed, p0.total, p0.next.id], [0, 10, 'meta-title-issues'])
+  const p1 = reviewProgress(findings, { 'meta-title-issues': 'fixed', 'missing-or-placeholder-open-graph-share-image': 'ignored' })
+  assert.equal(p1.reviewed, 2)
+  assert.deepEqual(p1.segments.slice(0, 3), ['fixed', 'ignored', 'open'])
+  assert.equal(p1.next.priority, 'medium')
+})
+
+test('splitFixed: fixed rows leave their place for the group at the end; ignored ones stay', () => {
+  const { areas } = getGeoTechAudit()
+  const onpage = areas.find((g) => g.id === 'onpage').findings
+  const { active, fixed } = splitFixed(onpage, { 'meta-title-issues': 'fixed', 'heading-tag-issues': 'ignored' })
+  assert.deepEqual(fixed.map((f) => f.id), ['meta-title-issues'])
+  assert.equal(active.length, 4)
+  assert.ok(active.some((f) => f.id === 'heading-tag-issues'))
+})
+
+test('reviewReducer: every change can be undone, in reverse order, back to nothing set', () => {
+  let s = initialReview()
+  s = reviewReducer(s, { type: 'set', key: 'a', status: 'fixed' })
+  s = reviewReducer(s, { type: 'set', key: 'a', status: 'ignored' })
+  s = reviewReducer(s, { type: 'set', key: 'a|/x', status: 'fixed' })
+  assert.deepEqual(s.statuses, { a: 'ignored', 'a|/x': 'fixed' })
+  s = reviewReducer(s, { type: 'undo' })
+  assert.deepEqual(s.statuses, { a: 'ignored' })
+  s = reviewReducer(s, { type: 'undo' })
+  assert.deepEqual(s.statuses, { a: 'fixed' })
+  s = reviewReducer(s, { type: 'undo' })
+  assert.deepEqual(s.statuses, {})
+  assert.equal(reviewReducer(s, { type: 'undo' }), s) // nothing left to undo
+  assert.equal(reviewReducer(s, { type: 'set', key: 'b', status: undefined }), s)
+})
+
+test('visual helpers: snippet cut, heading issues, schema previews', () => {
+  assert.deepEqual(cutText('Short', 60), { shown: 'Short', cut: '', length: 5, over: false })
+  const c = cutText('a'.repeat(30) + ' ' + 'b'.repeat(40), 60)
+  assert.equal(c.over, true)
+  assert.equal(c.length, 71)
+  const h = headingIssues([{ level: 1, text: 'A' }, { level: 1, text: 'B' }, { level: 3, text: 'C' }, { level: 2, text: 'D' }])
+  assert.deepEqual(h.map((x) => x.issue), [null, 'extra-h1', 'skip', null])
+  const { findings } = getGeoTechAudit()
+  const bc = findings.find((f) => f.id === 'pages-lack-breadcrumblist-structured-data').visual
+  assert.deepEqual(breadcrumbTrail(parseJsonLd(bc.jsonld)), ['Reverse mortgage', 'HECM'])
+  const faq = findings.find((f) => f.id === 'no-faqs-or-faq-schema-on-key-pages').visual
+  assert.equal(faqItems(parseJsonLd(faq.jsonld))[0].q, 'Who qualifies for a HECM?')
+  assert.equal(parseJsonLd('{nope'), null)
 })
