@@ -183,5 +183,15 @@ export function diffWords(a, b) {
   }
   while (i < n) push('del', A[i++])
   while (j < m) push('add', B[j++])
-  return out
+  // a replaced word (or a change of case) is one replacement: the old word struck through, a space, the new word. Never
+  // glue deleted and inserted text together ("aA", "gentlemild")
+  const spaced = []
+  for (const p of out) {
+    const prev = spaced.at(-1)
+    if (prev && ((prev.t === 'del' && p.t === 'add') || (prev.t === 'add' && p.t === 'del')) && !/\s$/.test(prev.v) && !/^\s/.test(p.v)) spaced.push({ t: 'gap', v: ' ' })
+    spaced.push(p)
+  }
+  return spaced
 }
+// the suggestion as a reader sees it in the card: struck words, then the new ones (for tests and screen readers)
+export const diffReading = (parts) => parts.map((p) => (p.t === 'del' ? `[-${p.v}-]` : p.t === 'add' ? `{+${p.v}+}` : p.v)).join('')

@@ -227,13 +227,13 @@ provider.
 Screenshots: `tb-*.png` in `/Volumes/Files/kraffic-design/comments/`, sheet `toolbar-contact-sheet.png`
 (`node comments-shots.mjs tb sheet`).
 
-### More decisions for the owner to confirm
+### Decisions 12–16: approved by the owner (2026-12-02)
 
 12. **Accent exception:** Ask AI uses the Reports send blue (`--ai` = `--send`), and the live selection its soft tint
-    (`--ai-soft`: 16% light, 30% dark). This is a third use of colour outside the documented exceptions. — default, confirm
-13. The soft accent is for the **live selection only**; saved comment highlights stay ink grey. — default, confirm
+    (`--ai-soft`: 16% light, 30% dark). A new use of colour outside the documented exceptions, approved for Ask AI and the live selection only. — **approved** (owner, 2026-12-02)
+13. The soft accent is for the **live selection only**; saved comment highlights stay ink grey. — **approved** (owner, 2026-12-02)
 14. On the content draft the comments **replace the draft checks column** while shown (a toggle), rather than a third
-    column. — default, confirm
-15. Formatting writes Markdown and saves as a hand edit (like Edit draft); there's no separate "suggest edits" mode. — default, confirm
+    column. — **approved** (owner, 2026-12-02)
+15. Formatting writes Markdown and saves as a hand edit (like Edit draft); there's no separate "suggest edits" mode. — **approved** (owner, 2026-12-02)
 16. Ask AI answers on the read-only pages are short (2–3 sentences) and only use the page's own numbers; with no earlier
-    value they say so instead of guessing. — default, confirm
+    value they say so instead of guessing. — **approved** (owner, 2026-12-02)

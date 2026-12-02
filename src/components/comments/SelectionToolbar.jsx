@@ -260,7 +260,7 @@ export default function SelectionToolbar({ rootRef }) {
           ) : (
             <>
               <p className="mt-2 text-[14px] leading-[22px] text-stone-800" aria-label={`Suggested: ${result.after}`}>
-                {diffWords(result.before, result.after).map((p, i) => (p.t === 'same' ? <span key={i}>{p.v}</span>
+                {diffWords(result.before, result.after).map((p, i) => (p.t === 'same' || p.t === 'gap' ? <span key={i}>{p.v}</span>
                   : p.t === 'del' ? <del key={i} className="text-stone-500 decoration-[var(--color-stone-500)]">{p.v}</del>
                     : <ins key={i} className="rounded-[3px] bg-[var(--ai-soft)] px-0.5 text-stone-900 no-underline">{p.v}</ins>))}
               </p>

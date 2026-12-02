@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { applyMark, diffWords, explainAnswer, findInMarkdown, plainMap, replaceText, safeUrl, suggest, whyAnswer } from './ai.js'
+import { applyMark, diffReading, diffWords, explainAnswer, findInMarkdown, plainMap, replaceText, safeUrl, suggest, whyAnswer } from './ai.js'
 import { benchFact, reportFact } from './facts.js'
 
 const MD = '# How to fix damaged skin barrier\n\nUse a **gentle** cleanser twice a day. Keep the rest simple.\n\n- Look for ceramides.\n- Use a gentle cleanser.\n'
@@ -60,8 +60,21 @@ test('suggestions: clearer, rewrite and brand guidelines', () => {
   assert.equal(suggest('brand', 'Plain words.', { never: 'cure' }).note, 'Already matches your guidelines')
   assert.equal(suggest('rewrite', '').after, '')
 })
-test('a word diff marks what goes and what comes', () => {
-  assert.deepEqual(diffWords('use a gentle cleanser', 'use a mild cleanser'), [{ t: 'same', v: 'use a ' }, { t: 'del', v: 'gentle' }, { t: 'add', v: 'mild' }, { t: 'same', v: ' cleanser' }])
+test('a word diff marks what goes and what comes, with a space between a struck word and its replacement', () => {
+  assert.deepEqual(diffWords('use a gentle cleanser', 'use a mild cleanser'), [{ t: 'same', v: 'use a ' }, { t: 'del', v: 'gentle' }, { t: 'gap', v: ' ' }, { t: 'add', v: 'mild' }, { t: 'same', v: ' cleanser' }])
+})
+// owner, 2026-12-02: Shorten showed "aA gentle cleanser" (the struck "a" glued to the inserted "A")
+test('no suggestion kind glues deleted and inserted text together', () => {
+  const glued = (parts) => parts.some((p, i) => i > 0 && ['del', 'add'].includes(p.t) && ['del', 'add'].includes(parts[i - 1].t) && p.t !== parts[i - 1].t && !/\s$/.test(parts[i - 1].v) && !/^\s/.test(p.v))
+  const LONG = 'Most people see the best results when they use it consistently rather than heavily: a gentle cleanser and a ceramide moisturiser twice a day.'
+  const shorten = suggest('shorten', LONG)
+  const parts = diffWords(LONG, shorten.after)
+  assert.equal(glued(parts), false)
+  assert.ok(diffReading(parts).includes('-] {+A+} gentle cleanser'), diffReading(parts))
+  for (const [kind, text] of [['rewrite', 'Use a gentle cleanser and keep the rest simple.'], ['clearer', 'Utilise a cleanser in order to remove irritants; then moisturise.'], ['brand', LONG], ['brand', 'Most people fix damaged skin with a miracle cream.'], ['shorten', LONG]]) {
+    const d = diffWords(text, suggest(kind, text).after)
+    assert.equal(glued(d), false, `${kind}: ${diffReading(d)}`)
+  }
 })
 
 test('Explain this and Why did this change? read the page’s own numbers', () => {
