@@ -161,3 +161,79 @@ Benchmarking at 390 light and dark; the states index at 1440.
 Beside the margin the report is 700–870px wide, so it takes its narrower layout there (`[data-cm-margin]` rules at the end
 of `report5.css`): rows of three panels become two, What moved drops its Engines column, step-card tags go under the
 title and their links wrap.
+
+## Selection toolbar (owner, 2026-12-02)
+
+One floating toolbar (`src/components/comments/SelectionToolbar.jsx`, after UI Stacks' "Floating toolbar", rebuilt with
+our tokens) replaces the lone "Comment" button on every page that has the comments layer.
+
+- **Where it shows:** select text (or point at / click a commentable cell or chart point) → just above the selection,
+  centred on it, 8px off; under it when there's no room above. It follows the selection while the page (or a panel)
+  scrolls, and hides while the selection is scrolled out of view. Esc or a click away closes it.
+- **Read-only pages** (reports, Benchmarking, later the GEO Tech Audit): **Copy | Comment | Ask AI**. Ask AI → "Explain
+  this", "Why did this change?". The answer opens in a card under the selection (Ask AI's sparkle, the answer, "From
+  the … chart / table", **Comment on this**, Copy).
+- **The content draft** (Opportunities → Content → the Draft step, editable): **Bold · Italic · Link | Comment | Ask AI**.
+  Bold / Italic toggle on the selected words and Link opens a small URL field in the bar (http/https only); each edits the
+  draft's Markdown and saves it as a hand edit (the same store as Edit draft; "Restore the generated draft" undoes all).
+  ⌘/Ctrl + B / I do the same. Ask AI → Rewrite, Shorten, Make it clearer, Match brand guidelines: the suggestion shows
+  inline (the old words struck through in place, the new words in a card under them with a word diff and a one-line
+  note), **Accept** replaces the text (toast with Undo), **Discard** leaves it (toast with Undo to bring it back).
+- **Comment** opens the margin card lined up with the selection, as before. On the draft, the right column switches from
+  the draft checks to the comments (the footer's **Comments n** button switches back; it's pressed while comments show).
+- **Look:** the menus' surface and size: a `rounded-lg` raised box, 4px padding, 32px buttons, hairline separators.
+  **Ask AI is the one accent button** (`--ai`, the Reports send blue); the live selection is the soft accent
+  (`--ai-soft`, light and dark), also kept on the text while a menu, the link field or a card has focus. Saved comment
+  highlights stay ink grey.
+- **Keyboard:** Tab from a selection moves into the bar; ← → (Home / End) move between buttons; Enter acts; Esc closes the
+  Ask AI menu or the link field first, then the bar; ↑ ↓ in the Ask AI menu. ⌘/Ctrl + Alt + M comments.
+- **Motion:** 140ms fade-up (`.cm-pop`); none under reduced motion.
+
+**Mock AI.** `src/components/comments/ai.js` and `facts.js` are pure and tested (`ai.test.js`): the answers are built
+only from what the page already has (a chart point's value and the sync before, the report's What moved topics as the
+drivers, the Benchmarking crossings and failed scans; a table that keeps only the latest sync says so instead of
+guessing). The draft's suggestions are rule-based (filler words, plain words, the brand's "never say" list: the brand's
+saved guidelines, else the sample in `ai.js`). **In the app these come from the model**, with the same inputs (the
+selection, the page's facts, the guidelines); the formatting stays as built here.
+
+**States** (also on `/comments-states`):
+
+| Placement | State | URL |
+|---|---|---|
+| Draft | Toolbar | `/opportunities/content/5?select=a%20ceramide%20moisturiser%20twice%20a%20day` |
+| Draft | Ask AI menu | same `&ask=menu` |
+| Draft | Suggestion (Shorten / Match brand guidelines) | `/opportunities/content/5?select=<the "Most people see…" sentence>&ask=shorten` (`&ask=brand`) |
+| Draft | Link field | `…&ask=link` |
+| Draft | Comment card open | `/opportunities/content/5?comments=compose` |
+| Report | Toolbar on a chart point | `/reports/r-ds-week?select=point%3Areport.history.named.you.Oct%2026` |
+| Report | Ask AI menu / Why did this change? | same `&ask=menu` / `&ask=why` |
+| Report | Explain this on a table cell | `/reports/r-ds-week?select=cell%3Areport.panel.engines.engines.ChatGPT.Share&ask=explain` |
+| Benchmarking | Toolbar on a cell / Ask AI menu | `/benchmarking?select=cell%3Abench.engine.cerave.gemini` (`&ask=menu`) |
+| Benchmarking | Why did this change? (Over time) | `/benchmarking?select=point%3Abench.rank.ordinary.2026-09-21&ask=why` |
+
+`?select=` takes a quote (text), `cell:<key>`, `point:<key>` or `text:<key>|<quote>`; `&ask=` takes `menu`, `link`,
+`explain`, `why`, `rewrite`, `shorten`, `clearer`, `brand`.
+
+**Dropping it onto a page** (the GEO Tech Audit, once its branch and this one are combined): it comes with the layer.
+Pass the page's Ask AI adapter to the provider and mark the anchors:
+```jsx
+<CommentsProvider docId="geo-audit" title="GEO Tech Audit" ai={{ variant: 'read', fact: (anchor) => auditFact(audit, anchor) }}>
+```
+`auditFact` is a pure function like `reportFact` / `benchFact` (facts.js): anchor → `{ label, value, unit, at, prev,
+prevLabel, what, drivers, note, none, source }`. An editable page passes `{ variant: 'edit', format, suggest, apply }`
+(DraftStep.jsx). A page with its own right column passes `aside={…}` to `CommentsSurface` and `side="aside"` to the
+provider.
+
+Screenshots: `tb-*.png` in `/Volumes/Files/kraffic-design/comments/`, sheet `toolbar-contact-sheet.png`
+(`node comments-shots.mjs tb sheet`).
+
+### More decisions for the owner to confirm
+
+12. **Accent exception:** Ask AI uses the Reports send blue (`--ai` = `--send`), and the live selection its soft tint
+    (`--ai-soft`: 16% light, 38% dark). This is a third use of colour outside the documented exceptions. — default, confirm
+13. The soft accent is for the **live selection only**; saved comment highlights stay ink grey. — default, confirm
+14. On the content draft the comments **replace the draft checks column** while shown (a toggle), rather than a third
+    column. — default, confirm
+15. Formatting writes Markdown and saves as a hand edit (like Edit draft); there's no separate "suggest edits" mode. — default, confirm
+16. Ask AI answers on the read-only pages are short (2–3 sentences) and only use the page's own numbers; with no earlier
+    value they say so instead of guessing. — default, confirm
