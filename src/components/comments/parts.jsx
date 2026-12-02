@@ -54,7 +54,7 @@ function CommentRow({ c, thread, isFirst, expanded, showResolve }) {
           </span>
           <span className="-mr-1 flex shrink-0 items-center gap-0.5">
             {isFirst && showResolve && (thread.status === 'resolved'
-              ? <button type="button" onClick={(e) => { e.stopPropagation(); cm.reopen(thread.id) }} className={`${iconBtn} w-auto gap-1 px-1.5 text-[12px] font-medium`} title="Reopen"><RotateCcw size={13} aria-hidden />Reopen</button>
+              ? <button type="button" onClick={(e) => { e.stopPropagation(); cm.reopen(thread.id) }} className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md px-1.5 text-[12px] font-medium text-stone-600 outline-none transition-colors duration-150 hover:bg-tint hover:text-stone-900 focus-visible:ring-2 focus-visible:ring-focus" title="Reopen this thread"><RotateCcw size={13} aria-hidden />Reopen</button>
               : <button type="button" onClick={(e) => { e.stopPropagation(); cm.resolve(thread.id) }} className={iconBtn} aria-label="Resolve" title="Resolve"><Check size={15} aria-hidden /></button>)}
             {own && (expanded || isFirst) && (
               <span ref={setMenuEl} onClick={(e) => e.stopPropagation()}>
