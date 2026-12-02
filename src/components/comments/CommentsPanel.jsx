@@ -21,6 +21,10 @@ export function CommentsButton({ className }) {
   )
 }
 
+// one stable item, so the drawer hook doesn't see a new one every render
+const PANEL = { id: 'comments' }
+const findPanel = (id) => (id ? PANEL : null)
+
 const EMPTY = {
   open: ['No open comments', 'Select any text, a table cell or a chart point, then Comment.'],
   resolved: ['Nothing resolved yet', 'Resolved comments move here. You can reopen them.'],
@@ -30,7 +34,7 @@ const EMPTY = {
 export default function CommentsPanel() {
   const cm = useComments()
   const q = useParams()
-  const drawer = useDrawer('panel', (id) => (id ? { id } : null))
+  const drawer = useDrawer('panel', findPanel)
   if (!drawer.item) return null
   const one = q.get('thread') && !cm.wide ? cm.here.find((t) => t.id === q.get('thread')) : null
   const c = cm.counts
