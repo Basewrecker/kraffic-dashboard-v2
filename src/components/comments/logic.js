@@ -1,0 +1,172 @@
+// Comments: the pure rules (no DOM, no React), so they can be tested and ported as they are.
+//   layoutCards     where the margin cards sit: at their anchor's top, pushed apart so none overlap (Google Docs' rule)
+//   mentions        "@[Harsh Mehta](u2)" in a stored body ↔ the text you type; the @query under the caret; who matches
+//   filters         Open / Resolved / Mine, and the counts
+//   versions        a thread belongs to the report version it was written on; a re-run leaves it there, with a note
+//   textOffsets     a quote's place in an element's text, mapped back to its text nodes (the highlight's range)
+//   when            "Today, 4:10 PM" · "Yesterday, 9:00 AM" · "Oct 27"
+
+// ---- the margin -------------------------------------------------------------------------------------------------------
+// items: [{ id, top (the anchor's top, px from the margin's top), height }], in any order. The active card sits exactly
+// at its anchor and the others make room around it: the ones above move up, the ones below move down. With no active
+// card, each card sits at its anchor or just under the one before. Nothing goes above 0. Returns { [id]: top }.
+export function layoutCards(items, { gap = 8, activeId = null } = {}) {
+  const list = [...items].sort((a, b) => a.top - b.top || String(a.id).localeCompare(String(b.id)))
+  const tops = list.map((x) => x.top)
+  const down = (from) => { for (let j = from; j < list.length; j++) if (j > 0) tops[j] = Math.max(list[j].top, tops[j - 1] + list[j - 1].height + gap) }
+  const ai = list.findIndex((x) => x.id === activeId)
+  if (ai < 0) {
+    tops[0] = Math.max(0, list[0]?.top ?? 0)
+    down(1)
+  } else {
+    tops[ai] = Math.max(0, list[ai].top)
+    down(ai + 1)
+    for (let j = ai - 1; j >= 0; j--) tops[j] = Math.min(list[j].top, tops[j + 1] - gap - list[j].height)
+    // pushed above the top: start again from 0 going down (the active card then sits as close to its anchor as it can)
+    if (list.length && tops[0] < 0) { tops[0] = 0; down(1) }
+  }
+  return Object.fromEntries(list.map((x, i) => [x.id, Math.round(tops[i])]))
+}
+
+// ---- mentions ---------------------------------------------------------------------------------------------------------
+const TOKEN = /@\[([^\]]+)\]\(([^)\s]+)\)/g
+// a stored body → [{ text } | { mention: { id, name } }]
+export function parseMentions(body) {
+  const out = []
+  let last = 0
+  for (const m of String(body ?? '').matchAll(TOKEN)) {
+    if (m.index > last) out.push({ text: body.slice(last, m.index) })
+    out.push({ mention: { id: m[2], name: m[1] } })
+    last = m.index + m[0].length
+  }
+  if (last < String(body ?? '').length) out.push({ text: body.slice(last) })
+  return out
+}
+// the ids mentioned in a stored body, once each, in order
+export const mentionIds = (body) => [...new Set(parseMentions(body).filter((p) => p.mention).map((p) => p.mention.id))]
+// a stored body as plain text ("@Harsh Mehta can you check this?"), for editing, previews and emails
+export const plainBody = (body) => parseMentions(body).map((p) => (p.mention ? `@${p.mention.name}` : p.text)).join('')
+// the text you typed + the people you picked from the list → a stored body. "@Name" becomes a mention only for a person
+// you picked (a typed "@Harsh" that you didn't pick stays text); longer names first, so "@Ana Ruiz" isn't read as "@Ana".
+export function serializeMentions(text, picked = []) {
+  let out = String(text ?? '')
+  const people = [...new Map(picked.map((p) => [p.id, p])).values()].sort((a, b) => b.name.length - a.name.length)
+  for (const p of people) {
+    const esc = p.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    out = out.replace(new RegExp(`(^|[^\\w\\]])@${esc}(?![\\w])`, 'g'), (_, pre) => `${pre}@[${p.name}](${p.id})`)
+  }
+  return out.trim()
+}
+// the "@query" being typed just before the caret, or null: "@" at the start or after a space, then letters (a space is
+// allowed once the query has a letter, so "@harsh m" still matches Harsh Mehta), at most 30 characters
+export function mentionQuery(text, caret = String(text ?? '').length) {
+  const before = String(text ?? '').slice(0, caret)
+  const m = before.match(/(^|\s)@([^\s@][^@\n]{0,29}|)$/)
+  if (!m) return null
+  const query = m[2]
+  if (query.split(/\s+/).length > 2) return null // past a first and last name: not a mention any more
+  return { start: before.length - query.length - 1, query }
+}
+// the people who match a query: a word of the name or the email starts with it (case-insensitive); the signed-in user
+// last; pending invites after the active people
+export function matchMembers(members, query, { meId = null, limit = 6 } = {}) {
+  const q = String(query ?? '').trim().toLowerCase()
+  const hit = (m) => !q || [m.name, ...(m.name || '').split(/\s+/), m.email].some((w) => String(w || '').toLowerCase().startsWith(q))
+  const rank = (m) => (m.id === meId ? 2 : m.status === 'pending' ? 1 : 0)
+  return members.filter(hit).sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name)).slice(0, limit)
+}
+// put a picked person in place of the @query: returns the new text and where the caret goes
+export function insertMention(text, q, person) {
+  const s = String(text ?? '')
+  const end = q.start + 1 + q.query.length
+  const after = s.slice(end)
+  const ins = `@${person.name}${after.startsWith(' ') ? '' : ' '}`
+  return { text: s.slice(0, q.start) + ins + after, caret: q.start + ins.length }
+}
+
+// ---- filters ----------------------------------------------------------------------------------------------------------
+// Mine: threads you started, replied to, or were mentioned in
+export const involves = (t, meId) => t.comments.some((c) => c.authorId === meId || mentionIds(c.body).includes(meId))
+export function filterThreads(threads, filter, meId) {
+  if (filter === 'resolved') return threads.filter((t) => t.status === 'resolved')
+  if (filter === 'mine') return threads.filter((t) => involves(t, meId))
+  return threads.filter((t) => t.status !== 'resolved')
+}
+export const counts = (threads, meId) => ({ open: filterThreads(threads, 'open').length, resolved: filterThreads(threads, 'resolved').length, mine: filterThreads(threads, 'mine', meId).length })
+// a thread's comments, oldest first; the newest activity, for sorting the panel (newest first)
+export const lastActivity = (t) => t.comments.reduce((a, c) => ((c.editedAt ?? c.createdAt) > a ? c.editedAt ?? c.createdAt : a), t.resolvedAt ?? '')
+// the panel's order: by place on the page (the anchor's order), else newest activity
+export const byPlace = (order) => (a, b) => (order[a.id] ?? 1e9) - (order[b.id] ?? 1e9) || lastActivity(b).localeCompare(lastActivity(a))
+
+// ---- versions ---------------------------------------------------------------------------------------------------------
+// versions: the report's versions, newest first [{ id, label }]. viewing: the version on screen (null: the newest).
+// Returns the threads on the version shown, and a note for threads that sit on another version:
+//   viewingOld  you're on an older version ("This report was re-run on {latest}. These comments are on the {this} version.")
+//   elsewhere   [{ version, label, count }]: open threads kept on other versions (shown as a line with "Open that version")
+export function versionView(threads, versions, viewing = null) {
+  const latest = versions[0] ?? null
+  const shownId = viewing && versions.some((v) => v.id === viewing) ? viewing : latest?.id ?? null
+  const shown = versions.find((v) => v.id === shownId) ?? null
+  const here = threads.filter((t) => !t.version || t.version === shownId)
+  const other = new Map()
+  for (const t of threads) {
+    if (!t.version || t.version === shownId || t.status === 'resolved') continue
+    other.set(t.version, (other.get(t.version) ?? 0) + 1)
+  }
+  const elsewhere = versions.filter((v) => other.has(v.id)).map((v) => ({ version: v.id, label: v.label, count: other.get(v.id) }))
+  const viewingOld = !!(latest && shown && shown.id !== latest.id)
+  return { latest, shown, here, elsewhere, viewingOld, note: viewingOld ? `This report was re-run on ${latest.label}. These comments are on the ${shown.label} version.` : null }
+}
+
+// ---- text anchors -----------------------------------------------------------------------------------------------------
+// the n-th place (0-based) a quote appears in a text, or -1. Whitespace runs match any whitespace run, so a quote taken
+// across a line break or two cells still finds its place.
+export function findQuote(text, quote, occurrence = 0) {
+  const q = String(quote ?? '').trim()
+  if (!q) return { start: -1, end: -1 }
+  const re = new RegExp(q.split(/\s+/).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\s+'), 'g')
+  let m, n = 0
+  while ((m = re.exec(String(text ?? '')))) {
+    if (n === occurrence) return { start: m.index, end: m.index + m[0].length }
+    n++
+    re.lastIndex = m.index + 1
+  }
+  return { start: -1, end: -1 }
+}
+// which occurrence of a quote starts at a given offset (for a new selection: the quote + its occurrence is the anchor)
+export function occurrenceAt(text, quote, start) {
+  for (let n = 0; ; n++) {
+    const hit = findQuote(text, quote, n)
+    if (hit.start < 0 || hit.start >= start) return n
+  }
+}
+// global offsets in a concatenated text → { node, offset } for each end, given each text node's length in order
+export function mapOffsets(lengths, start, end) {
+  let acc = 0, a = null, b = null
+  for (let i = 0; i < lengths.length; i++) {
+    const next = acc + lengths[i]
+    if (a == null && start < next) a = { node: i, offset: start - acc }
+    if (b == null && end <= next) { b = { node: i, offset: end - acc }; break }
+    acc = next
+  }
+  return a && b ? { start: a, end: b } : null
+}
+
+// ---- dates ------------------------------------------------------------------------------------------------------------
+const MO = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+export function when(iso, now) {
+  const d = new Date(iso), n = new Date(now)
+  const day = (x) => Date.UTC(x.getUTCFullYear(), x.getUTCMonth(), x.getUTCDate())
+  const diff = Math.round((day(n) - day(d)) / 864e5)
+  const h = d.getUTCHours(), time = `${h % 12 || 12}:${String(d.getUTCMinutes()).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`
+  if (diff === 0) {
+    const mins = Math.round((n - d) / 6e4)
+    return mins < 1 ? 'Just now' : mins < 60 ? `${mins} min ago` : `Today, ${time}`
+  }
+  if (diff === 1) return `Yesterday, ${time}`
+  return `${MO[d.getUTCMonth()]} ${d.getUTCDate()}${d.getUTCFullYear() === n.getUTCFullYear() ? '' : `, ${d.getUTCFullYear()}`}`
+}
+// "Alex Morgan" → AM
+export const initialsOf = (name = '') => { const w = String(name).trim().split(/\s+/).filter(Boolean); return w.length ? (w[0][0] + (w.length > 1 ? w.at(-1)[0] : '')).toUpperCase() : '?' }
+// "Harsh Mehta, Jordan Lee and Priya Shah"
+export const namesLine = (names) => (names.length < 2 ? names[0] ?? '' : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`)

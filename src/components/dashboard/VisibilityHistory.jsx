@@ -571,7 +571,7 @@ export function fit4(values) {
 
 // rivals (Benchmarking): the competitors to draw, all of them (the top three by share in indigo, red and green, the rest
 // grey); the page's own header picks them and the range, so the card's Brands and range menus are left out
-export default function VisibilityHistory({ dataset: given = null, syncUrl = true, initial = null, bare = false, title = 'Visibility history', subtitle = null, plotClass = null, note = null, compact = false, rivals = null } = {}) {
+export default function VisibilityHistory({ dataset: given = null, syncUrl = true, initial = null, bare = false, title = 'Visibility history', subtitle = null, plotClass = null, note = null, compact = false, rivals = null, commentKey = null } = {}) {
   const mobile = useIsMobile()
   const view0 = useBrandView()
   // ?history=many: the 6-competitor preview brand (data/historyMany.js) in place of the dashboard's brand, this card only
@@ -814,7 +814,15 @@ export default function VisibilityHistory({ dataset: given = null, syncUrl = tru
             const lone = lonePoints[s.key]
             // compact (Reports): a 3px dot on every sync; the Overview: the last point (and a lone point) only
             const dot = (p) => (compact
-              ? (p.value != null ? <circle key={`d${p.index}`} cx={p.cx} cy={p.cy} r={3} fill={c} opacity={dim(s.key)} /> : <g key={`d${p.index}`} />)
+              ? (p.value != null
+                // comments (design/comments): with a commentKey, each dot is a chart point you can comment on (a 9px hit area)
+                ? (commentKey
+                  ? <g key={`d${p.index}`} data-ck={`${commentKey}.${s.key}.${p.payload?.date ?? p.index}`} data-ck-kind="chart-point" data-ck-label={`${title} · ${p.payload?.date ?? ''} · ${p.value}`}>
+                      <circle cx={p.cx} cy={p.cy} r={9} fill="transparent" style={{ pointerEvents: 'all' }} />
+                      <circle cx={p.cx} cy={p.cy} r={3} fill={c} opacity={dim(s.key)} />
+                    </g>
+                  : <circle key={`d${p.index}`} cx={p.cx} cy={p.cy} r={3} fill={c} opacity={dim(s.key)} />)
+                : <g key={`d${p.index}`} />)
               : p.value != null && p.index === lone?.index && lone.index !== lastRealOf(s) // as the app: a line's last point is its end dot (EndLabels)
                 ? <g key={`d${p.index}`} opacity={dim(s.key)}>
                     <circle cx={p.cx} cy={p.cy} r={4} fill={c} stroke="var(--color-surface)" strokeWidth={2} />

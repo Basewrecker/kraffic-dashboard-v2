@@ -20,6 +20,7 @@ import { sampleFacts } from '../../data/live-facts-sample'
 import { proposedFacts } from '../../data/live-facts-proposed'
 import { KIND_NAME, buildReport5 } from './v5/model'
 import Report5 from './v5/Report5'
+import { CommentsButton, CommentsPanel, CommentsProvider, CommentsSurface } from '../../components/comments'
 
 // Reports as a chat thread, ChatGPT-style. /reports is the empty state: a greeting and the box at the centre. Sending
 // turns the page into a thread in one motion: the greeting fades up and out, the box glides to the bottom and docks
@@ -402,7 +403,7 @@ function Thread({ rest, mock, greeting, inter }) {
                 const n = versions.indexOf(t) + 1
                 const isLatest = t === latest
                 return (
-                  <Turn key={t.id} t={t} n={n} isLatest={isLatest} many={versions.length > 1} heroRef={isLatest ? heroRef : null}
+                  <Turn key={t.id} t={t} n={n} isLatest={isLatest} docId={own.current ?? rest} many={versions.length > 1} heroRef={isLatest ? heroRef : null}
                     open={isLatest || !!open[t.id]} onToggle={() => setOpen((o) => ({ ...o, [t.id]: !o[t.id] }))}
                     onRetry={() => run(t)} onCancel={() => { clearTimeout(timers.current[t.id]); patch(t.id, { status: 'cancelled' }) }}
                     explain={explain} setExplain={setExplain} move={(bid, d) => move(t, bid, d)} remove={(bid) => remove(t, bid)} actions={actionsFor(t)} onFollowUp={ask}
@@ -453,7 +454,7 @@ function useInterFont(on) {
 }
 
 // ---- one turn: the user's message on the right, then the reply
-function Turn({ t, n, isLatest, many, heroRef, open, onToggle, onRetry, onCancel, explain, setExplain, move, remove, actions, onFollowUp, frameActions }) {
+function Turn({ t, docId, n, isLatest, many, heroRef, open, onToggle, onRetry, onCancel, explain, setExplain, move, remove, actions, onFollowUp, frameActions }) {
   const enter = (delay) => (t.live ? { animation: `bubble-in 200ms ${EASE} ${delay}ms both` } : undefined)
   return (
     <section aria-label={n ? `Version ${n}` : 'Message'} className="flex flex-col gap-5">
@@ -461,13 +462,13 @@ function Turn({ t, n, isLatest, many, heroRef, open, onToggle, onRetry, onCancel
         <p className="max-w-[70%] rounded-[18px] px-4 py-2.5 text-[15px] leading-6 text-stone-900 [text-wrap:pretty]" style={{ background: 'var(--bubble)' }}>{t.ask}</p>
         {t.built?.ok && <span className={`px-1 text-[12px] leading-4 ${t3}`}>{optsLine(t.opts)}{many ? ` · v${n}` : ''}</span>}
       </div>}
-      <Reply t={t} n={n} isLatest={isLatest} many={many} heroRef={heroRef} open={open} onToggle={onToggle} onRetry={onRetry} onCancel={onCancel}
+      <Reply t={t} docId={docId} n={n} isLatest={isLatest} many={many} heroRef={heroRef} open={open} onToggle={onToggle} onRetry={onRetry} onCancel={onCancel}
         explain={explain} setExplain={setExplain} move={move} remove={remove} actions={actions} onFollowUp={onFollowUp} frameActions={frameActions} />
     </section>
   )
 }
 
-function Reply({ t, n, isLatest, many, heroRef, open, onToggle, onRetry, onCancel, explain, setExplain, move, remove, actions, onFollowUp, frameActions }) {
+function Reply({ t, docId, n, isLatest, many, heroRef, open, onToggle, onRetry, onCancel, explain, setExplain, move, remove, actions, onFollowUp, frameActions }) {
   const col = 'mx-auto w-full max-w-[760px]'
   const article = useRef(null)
   if (t.status === 'thin') return <div className={col}><NotEnough r={t.built} /></div>
@@ -533,11 +534,16 @@ function Reply({ t, n, isLatest, many, heroRef, open, onToggle, onRetry, onCance
               <button type="button" onClick={onToggle} className="h-8 rounded-full px-3 text-[13px] font-medium text-stone-600 outline-none hover:bg-tint hover:text-stone-900 focus-visible:ring-2 focus-visible:ring-focus">Hide v{n}</button>
             </div>
           )}
-          {t.built.v4 ? (
-            <Report5 view={t.built.view} isos={t.built.isos} exportActions={actions} onPeriod={isLatest ? (id) => frameActions.period(id, periodLabel(id)) : undefined}
-              onChangeRead={() => document.querySelector('textarea')?.focus()} onOpenHub={() => navigate('/tracker')}
-              onCopyBrief={(s) => { try { navigator.clipboard?.writeText([s.t, s.why, ...s.prompts.map((p) => `- ${p}`)].join('\n')) } catch { /* no clipboard */ } }} />
-          ) : t.built.v3 ? (
+          {t.built.v4 ? (() => {
+            const report = (
+              <Report5 view={t.built.view} isos={t.built.isos} exportActions={actions} onPeriod={isLatest ? (id) => frameActions.period(id, periodLabel(id)) : undefined}
+                onChangeRead={() => document.querySelector('textarea')?.focus()} onOpenHub={() => navigate('/tracker')}
+                headerExtra={isLatest ? <CommentsButton className="btn" /> : null}
+                onCopyBrief={(s) => { try { navigator.clipboard?.writeText([s.t, s.why, ...s.prompts.map((p) => `- ${p}`)].join('\n')) } catch { /* no clipboard */ } }} />
+            )
+            // comments (design/comments): on the latest version shown in the thread; each report run is a version
+            return isLatest ? <CommentsProvider docId={docId} title={t.built.title}><CommentsSurface>{report}</CommentsSurface><CommentsPanel /></CommentsProvider> : report
+          })() : t.built.v3 ? (
             <div className="mx-auto w-full max-w-[1264px] px-2"><ReportFrame built={t.built} live={t.live} onPeriod={isLatest ? frameActions.period : undefined} actions={actions} onSchedule={frameActions.schedule} /></div>
           ) : (
           <article ref={article} aria-label={t.built.title} className={t.built.v2 ? ARTICLE2 : ARTICLE}>

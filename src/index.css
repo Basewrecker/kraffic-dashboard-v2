@@ -1105,3 +1105,47 @@ html[data-theme="dark"] { --nc-unread: #3CCB7F; }
   .nc-item { animation: wc-in 200ms ease-out both; animation-delay: calc(80ms + var(--i, 0) * 30ms); }
 }
 .nc-scroll { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 56px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 56px), transparent); }
+
+/* Comments (design/comments): the highlight on a commented selection, the ring on a commented cell / chart point, and
+   the margin card's edge. Ink only (no hue), stronger when the thread is active. Cards use the popover surface
+   (--color-raised, the hairline, a soft lift in light; a border only in dark). */
+:root {
+  --cm-hl: color-mix(in srgb, var(--ink) 9%, transparent);
+  --cm-hl-active: color-mix(in srgb, var(--ink) 17%, transparent);
+  --cm-ring: color-mix(in srgb, var(--ink) 35%, transparent);
+  --cm-ring-active: var(--ink);
+  --cm-edge: var(--color-line);
+  --cm-edge-active: color-mix(in srgb, var(--ink) 32%, transparent);
+  --cm-lift: 0 1px 2px rgb(16 24 40 / .05);
+  --cm-lift-active: 0 6px 20px rgb(16 24 40 / .10), 0 1px 2px rgb(16 24 40 / .06);
+}
+html[data-theme="dark"] {
+  --cm-hl: color-mix(in srgb, var(--ink) 14%, transparent);
+  --cm-hl-active: color-mix(in srgb, var(--ink) 26%, transparent);
+  --cm-ring: color-mix(in srgb, var(--ink) 45%, transparent);
+  --cm-edge-active: color-mix(in srgb, var(--ink) 42%, transparent);
+  --cm-lift: none;
+  --cm-lift-active: none;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --cm-hl: color-mix(in srgb, var(--ink) 14%, transparent);
+    --cm-hl-active: color-mix(in srgb, var(--ink) 26%, transparent);
+    --cm-ring: color-mix(in srgb, var(--ink) 45%, transparent);
+    --cm-edge-active: color-mix(in srgb, var(--ink) 42%, transparent);
+    --cm-lift: none;
+    --cm-lift-active: none;
+  }
+}
+::highlight(cm) { background-color: var(--cm-hl); }
+::highlight(cm-active) { background-color: var(--cm-hl-active); text-decoration: underline 1.5px var(--ink); text-underline-offset: 3px; }
+.cm-card { border-color: var(--cm-edge); box-shadow: var(--cm-lift); transition: top 200ms var(--fc-ease-out), transform 200ms var(--fc-ease-out), border-color 150ms ease-out, box-shadow 150ms ease-out; }
+.cm-card:hover { border-color: var(--color-line-strong); }
+.cm-card-active, .cm-card-active:hover { border-color: var(--cm-edge-active); box-shadow: var(--cm-lift-active); transform: translateX(-12px); }
+.cm-ring { box-shadow: 0 0 0 1.5px var(--cm-ring); background: var(--cm-hl); transition: box-shadow 150ms ease-out; }
+.cm-ring-active { box-shadow: 0 0 0 2px var(--cm-ring-active); }
+.cm-mark { background: var(--color-raised); color: var(--color-stone-700); box-shadow: 0 0 0 1px var(--color-line-strong); transition: background-color 150ms ease-out, color 150ms ease-out; }
+.cm-mark:hover, .cm-mark-active { background: var(--ink); color: var(--on-ink); box-shadow: none; }
+.cm-pop { animation: cm-pop 140ms var(--fc-ease-out) both; }
+@keyframes cm-pop { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .cm-card, .cm-ring, .cm-mark { transition: none; } .cm-pop { animation: none; } }

@@ -11,6 +11,7 @@ import { navigate } from '../router'
 import { account, workspaceUser } from '../data/mock'
 import { NOW, dayLabel, feed } from './feed'
 import { TYPES } from './samples'
+import { initialsOf } from '../components/comments/logic'
 
 // Notification centre (owner, 2026-11-20, after a Dribbble reference). The trigger is the sidebar footer's
 // "Notifications" row (Sidebar.jsx NotificationsRow), with a red unread pill. It opens a card to the right of the
@@ -91,7 +92,8 @@ const soft = 'bg-[color-mix(in_srgb,var(--ink)_7%,transparent)]' // the tile and
 // (updates). A green dot on its corner while unread.
 function Tile({ item, mark = item.mark, unread }) {
   let inner
-  if (item.kind === 'update') inner = <Logo size={22} />
+  if (item.person) inner = <span aria-hidden className="text-[12px] leading-none font-semibold text-stone-700">{initialsOf(item.person.name)}</span> // a comment mention: the author's initials
+  else if (item.kind === 'update') inner = <Logo size={22} />
   else if (item.kind === 'system') {
     const Icon = item.urgent || item.icon === 'warn' ? AlertTriangle : item.icon === 'done' ? Check : Info
     inner = <Icon size={18} strokeWidth={2} aria-hidden className={item.urgent ? 'text-negative' : 'text-stone-600'} />
@@ -130,6 +132,7 @@ const ACTIONS = {
   'run-failed': [{ label: 'Run again' }],
   limit: [{ label: 'See plan' }],
   'getting-started': [{ label: 'Continue' }],
+  mention: [{ label: 'Reply' }],
 }
 const btn = 'inline-flex h-9 items-center rounded-lg px-3.5 text-[14px] leading-5 font-medium outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-focus active:scale-[.98]'
 const primaryBtn = `${btn} bg-ink text-on-ink hover:bg-ink-hover`

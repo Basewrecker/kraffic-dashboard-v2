@@ -18,6 +18,7 @@ import { PlatformIcon } from '../../components/dashboard/icons'
 import { useWidth } from '../../components/ui/motion'
 import DrawerShell, { Dot, SectionTitle, useDrawer } from '../../components/audit/DrawerShell'
 import { openDrawer } from '../../components/audit/parts'
+import { CommentsButton, CommentsPanel, CommentsProvider, CommentsSurface, anchorProps } from '../../components/comments'
 import SiteLogo from '../../components/ui/SiteLogo'
 import { NoResultLine } from '../../components/ui/NoResult'
 import { DashboardViewProvider, useDashboardView } from '../../hooks/useBrandView'
@@ -102,7 +103,7 @@ function BrandsFilter({ all, value, onChange }) {
   )
 }
 
-function Header({ empty, engine, setEngine, range, setRange, rivals, setRivals, allRivals, onDownload, p }) {
+function Header({ empty, engine, setEngine, range, setRange, rivals, setRivals, allRivals, onDownload, p, extra = null }) {
   const meta = (e) => ({ never: 'Never ran', missed: 'Didn’t run' }[engineStatus(e, p)] ?? null)
   const engineGroups = [{ items: [{ id: 'all', label: 'All engines' }, ...ENGINES.map((e) => ({ id: e.id, label: e.full, short: e.name, icon: <PlatformIcon id={e.id} size={16} />, meta: meta(e.id) }))] }]
   const rangeGroups = [{ items: historyRanges.weekly.map((r) => ({ id: r.id, label: r.label })) }]
@@ -117,6 +118,7 @@ function Header({ empty, engine, setEngine, range, setRange, rivals, setRivals, 
           <MenuSelect prefix="Engine" value={engine} onChange={setEngine} groups={engineGroups} listLabel="Filter by engine" footer="Filters every section to answers from this engine." className="max-lg:w-full" triggerClassName={MOBILE_TRIGGER} />
           <MenuSelect prefix="Range" value={range} onChange={setRange} groups={rangeGroups} listLabel="Date range" footer="The period Over time shows." className="max-lg:w-full" triggerClassName={MOBILE_TRIGGER} />
           <BrandsFilter all={allRivals} value={rivals} onChange={setRivals} />
+          {extra}
           <PrimaryButton size="sm" icon={Download} type="button" onClick={onDownload} data-bench-download>Download</PrimaryButton>
           {/* What changed: the header's right end, the selects' height */}
           <WhatChangedButton config={benchChanges} size="sm" className="max-lg:self-start" />
@@ -181,7 +183,7 @@ function WhereYouRank({ line, rows, colours, engine, status }) {
   const bx0 = Math.min(x(you.visibility), x(other.visibility)), bx1 = Math.max(x(you.visibility), x(other.visibility))
   return (
     <Card className="px-5 pb-3 pt-4" data-rank-line>
-      <p className="text-[17px] leading-6 font-semibold text-stone-900">{line.text}</p>
+      <p className="text-[17px] leading-6 font-semibold text-stone-900" {...anchorProps('text', 'bench.rankline')}>{line.text}</p>
       <div ref={ref} className="relative mt-3 w-full" style={{ height }} aria-hidden>
         {w > 0 && (
           <>
@@ -343,6 +345,7 @@ function ByEngine({ grid, brands }) {
                 const ink = Math.round(5 + 80 * (v / top))
                 return (
                   <span key={g.engine} role="cell" data-cell={`${b.key}|${g.engine}`} data-best={best || undefined} data-ink={ink}
+                    {...anchorProps('cell', `bench.engine.${b.key}.${g.engine}`, `${b.name} · ${engineName(g.engine)} · ${v}%`)}
                     className={`grid h-11 place-items-center rounded-lg text-[14px] leading-5 tabular-nums ${ink > 45 ? 'text-on-ink' : 'text-stone-900'} ${best ? 'font-semibold' : 'font-medium'}`}
                     style={{ background: `color-mix(in srgb, var(--ink) ${ink}%, transparent)`, ...(best ? { outline: '1.5px solid var(--ink)', outlineOffset: 2 } : {}) }}>
                     {v}%{best && <span className="sr-only">, best on {engineName(g.engine)}</span>}
@@ -401,7 +404,8 @@ function OverTime({ oneSync, range, brands, colours }) {
             {keys.map((_, i) => <span key={i} className="absolute -translate-y-1/2 text-[12px] leading-4 text-stone-500 tabular-nums" style={{ left: 0, top: yAt(i + 1) }}>#{i + 1}</span>)}
             {/* the logos, each week */}
             {weeks.map((wk, i) => keys.map((k) => wk.ranks[k] && (
-              <span key={`${k}-${i}`} className="absolute -translate-x-1/2 -translate-y-1/2" style={{ left: xAt(i), top: yAt(wk.ranks[k]) }} title={`${name(k)} · #${wk.ranks[k]} · ${wk.values[k]}% on ${wk.date}`}>
+              <span key={`${k}-${i}`} className="absolute -translate-x-1/2 -translate-y-1/2" style={{ left: xAt(i), top: yAt(wk.ranks[k]) }} title={`${name(k)} · #${wk.ranks[k]} · ${wk.values[k]}% on ${wk.date}`}
+                {...anchorProps('chart-point', `bench.rank.${k}.${wk.iso}`, `${name(k)} · #${wk.ranks[k]} · ${wk.date}`)}>
                 <Badge b={byKey[k]} colour={colours[byKey[k].domain]} size={22} big={byKey[k].you} />
               </span>
             )))}
@@ -663,22 +667,25 @@ function Benchmarking() {
     setTimeout(() => URL.revokeObjectURL(a.href), 1000)
   }
   return (
-    <>
-      <Header empty={p.none} engine={engine} setEngine={setEngine} range={range} setRange={setRange} rivals={rivals} setRivals={setRivals} allRivals={allRivals} onDownload={download} p={p} />
+    // comments (design/comments): threads on this page's latest sync; the header's count opens the panel
+    <CommentsProvider docId="benchmarking" title="Benchmarking">
+      <Header empty={p.none} engine={engine} setEngine={setEngine} range={range} setRange={setRange} rivals={rivals} setRivals={setRivals} allRivals={allRivals} onDownload={download} p={p}
+        extra={<CommentsButton className="inline-flex h-9 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-line bg-raised px-3 text-[13px] leading-[18px] font-medium text-stone-900 outline-none transition-colors duration-150 hover:bg-tint focus-visible:ring-2 focus-visible:ring-focus max-lg:w-full" />} />
       {p.none ? <NoCompetitors /> : (
-        <>
+        <CommentsSurface className="md:gap-4" contentClassName="flex flex-col gap-3 md:gap-4">
           <WhereYouRank line={rankLine(all)} rows={all.filter(keep)} colours={colours} engine={engine} status={status} />
           <Leaderboard rows={all.filter(keep)} colours={colours} engine={engine} status={status} oneSync={p.oneSync} sort={sort} setSort={setSort} />
           <ByEngine grid={engineGrid(p)} brands={all.filter(keep)} />
           <OverTime oneSync={p.oneSync} range={range} brands={all.filter(keep)} colours={colours} />
           <WhereTheyBeatYou rows={lostPrompts(engine, p, rivals)} chips={beats(engine, p).filter((c) => rivals.includes(c.key)).map((c) => ({ ...c, count: c.prompts.length }))} colours={colours} />
           <WhoGetsCited list={citedBrands(engine, p).filter(keep).map((b) => ({ ...b, prompts: all.find((r) => r.domain === b.domain)?.prompts ?? null }))} colours={colours} />
-        </>
+        </CommentsSurface>
       )}
       <VersusDrawer engine={engine} p={p} />
       <CitedDrawer engine={engine} p={p} />
       {!p.none && <WhatChangedPanel config={benchChanges} />}
-    </>
+      <CommentsPanel />
+    </CommentsProvider>
   )
 }
 

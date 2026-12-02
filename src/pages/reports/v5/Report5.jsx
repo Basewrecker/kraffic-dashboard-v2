@@ -10,6 +10,7 @@ import { ENGINE_DOMAIN, NO_HISTORY } from './model'
 import { PlatformIcon } from '../../../components/dashboard/icons'
 import VisibilityHistory from '../../../components/dashboard/VisibilityHistory'
 import Marker from '../../../components/ui/Marker'
+import { anchorProps } from '../../../components/comments/anchors'
 
 const reduce = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const ICON_EXP = <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.3"><path d="M7 1.5h3.5V5M10.5 1.5 6.5 5.5M5 10.5H1.5V7M1.5 10.5l4-4" /></svg>
@@ -48,7 +49,7 @@ function Snapshot({ snap, note }) {
         {snap.shares.map((x) => (
           <div key={x.domain} className="sn-row">
             <span className="t"><Fav icon={{ domain: x.domain, name: x.name }} /><span className="x">{x.name}{x.you ? <em> · you</em> : null}</span></span>
-            <span className="sn-bar"><i style={{ width: `${(x.share / max) * 100}%`, background: x.color }} /></span>
+            <span className="sn-bar"><i style={{ width: `${(x.share / max) * 100}%`, background: x.color }} {...anchorProps('chart-point', `report.snapshot.${x.domain}`, `${x.name} · ${x.share}% this sync`)} /></span>
             <b className="num">{x.share}%</b>
           </div>
         ))}
@@ -89,7 +90,7 @@ function KpiCard({ kpis, selected, onSelect, history, snapshot, syncs }) {
       {snapshot && (syncs < 3 || (k.ds && k.ds.weekly.length < 3))
         ? <Snapshot snap={snapshot} note={syncs < 3 ? 'History starts with the next sync' : k.note ?? 'History starts with the next sync'} />
         : k.ds && history
-        ? <div className="vh" key={k.id}><VisibilityHistory dataset={k.ds} syncUrl={false} bare compact title={k.title} subtitle={k.subtitle} plotClass="h-[240px]" note={k.note}
+        ? <div className="vh" key={k.id}><VisibilityHistory dataset={k.ds} syncUrl={false} bare compact commentKey={`report.history.${k.id}`} title={k.title} subtitle={k.subtitle} plotClass="h-[240px]" note={k.note}
           initial={{ compare: k.compare !== false && k.ds.series.length > 1, chart: 'line', picks: k.picks?.filter((p) => k.ds.series.some((s) => s.key === p)) ?? null }} /></div>
         : <div className="plot"><div className="state">{history ? `Not in your data: ${k.label.charAt(0).toLowerCase()}${k.label.slice(1)} by sync` : NO_HISTORY}</div></div>}
     </section>
@@ -141,21 +142,23 @@ function Pie({ v, size = 16 }) {
 }
 // a column's own look (the divider before Prompts in Who's named instead); its width comes from the panel's grid
 const colStyle = (c) => (c.divider ? { borderLeft: '1px solid var(--line)', alignSelf: 'stretch', display: 'flex', alignItems: 'center', justifyContent: 'flex-end', paddingLeft: 16 } : undefined)
-function Cell({ v, c }) {
+function Cell({ v, c, ck }) {
   if (!v) return <span className="cell" style={colStyle(c)} />
-  if (v.logos) return <span className="cell lg" style={colStyle(c)}><Favs list={v.logos.list} />{v.logos.more > 0 && <span className="more num">+{v.logos.more}</span>}{v.engines?.length > 0 && <span className="lg-eng"><Favs list={v.engines.map(engineIcon)} /></span>}</span>
+  const a = ck && (v.text != null || v.v != null || v.pie != null) ? anchorProps('cell', ck.key, ck.label) : {}
+  if (v.logos) return <span {...a} className="cell lg" style={colStyle(c)}><Favs list={v.logos.list} />{v.logos.more > 0 && <span className="more num">+{v.logos.more}</span>}{v.engines?.length > 0 && <span className="lg-eng"><Favs list={v.engines.map(engineIcon)} /></span>}</span>
   if (v.split) {
     const total = v.split.parts.reduce((a, x) => a + x.v, 0) || 1
     const tip = v.split.parts.map((x) => `${x.label} ${x.v}`).join(' · ')
-    return <span className="cell sp" style={colStyle(c)} title={tip} aria-label={tip}><span className="split">{v.split.parts.filter((x) => x.v > 0).map((x) => <i key={x.label} className={x.hatched ? 'hatch' : ''} style={{ flex: `${x.v} 1 0`, background: x.hatched ? undefined : x.color, opacity: x.alpha ?? 1 }} />)}</span></span>
+    return <span {...a} className="cell sp" style={colStyle(c)} title={tip} aria-label={tip}><span className="split">{v.split.parts.filter((x) => x.v > 0).map((x) => <i key={x.label} className={x.hatched ? 'hatch' : ''} style={{ flex: `${x.v} 1 0`, background: x.hatched ? undefined : x.color, opacity: x.alpha ?? 1 }} />)}</span></span>
   }
-  if (v.mini) return <span className="cell mini num" style={colStyle(c)}><b>{v.v}</b><span className="mtrack"><i className={v.mini.hatched ? 'hatch' : ''} style={{ width: `${Math.max(3, v.mini.w)}px`, background: v.mini.hatched ? undefined : v.mini.color }} /></span></span>
-  if (v.mk) return <span className={`cell mk ${v.text ? 'num' : ''}`} style={colStyle(c)}><Marker size={18} found={v.mk.found} applies={v.mk.applies} tone={v.mk.tone} cross={v.mk.cross} />{v.text && <span className={v.mk.cross ? 'dn' : v.mk.found ? '' : 'muted'}>{v.text}</span>}</span>
-  if (v.pie != null) return <span className="cell mk num" style={colStyle(c)}><Pie v={v.pie} /><b>{v.v}%</b></span>
-  if (v.text != null) return <span className={`cell txt ${v.tone ?? ''}`} style={colStyle(c)}>{v.text}</span>
-  return <span className={`cell n num ${v.tone ?? ''}`} style={colStyle(c)}>{v.pre ?? ''}{v.v.toLocaleString()}{v.suf ?? ''}</span>
+  if (v.mini) return <span {...a} className="cell mini num" style={colStyle(c)}><b>{v.v}</b><span className="mtrack"><i className={v.mini.hatched ? 'hatch' : ''} style={{ width: `${Math.max(3, v.mini.w)}px`, background: v.mini.hatched ? undefined : v.mini.color }} /></span></span>
+  if (v.mk) return <span {...a} className={`cell mk ${v.text ? 'num' : ''}`} style={colStyle(c)}><Marker size={18} found={v.mk.found} applies={v.mk.applies} tone={v.mk.tone} cross={v.mk.cross} />{v.text && <span className={v.mk.cross ? 'dn' : v.mk.found ? '' : 'muted'}>{v.text}</span>}</span>
+  if (v.pie != null) return <span {...a} className="cell mk num" style={colStyle(c)}><Pie v={v.pie} /><b>{v.v}%</b></span>
+  if (v.text != null) return <span {...a} className={`cell txt ${v.tone ?? ''}`} style={colStyle(c)}>{v.text}</span>
+  return <span {...a} className={`cell n num ${v.tone ?? ''}`} style={colStyle(c)}>{v.pre ?? ''}{v.v.toLocaleString()}{v.suf ?? ''}</span>
 }
-function Row({ r, i, tab, max, onClick, anim }) {
+const cellText = (v) => (!v ? '' : v.text ?? (v.pie != null ? `${v.v}%` : `${v.pre ?? ''}${v.v?.toLocaleString?.() ?? ''}${v.suf ?? ''}`))
+function Row({ r, i, tab, max, onClick, anim, ckey }) {
   const total = r.split ? r.split.reduce((a, x) => a + x.v, 0) : r.bar
   return (
     <button type="button" className={`row sg ${anim ? 'grow' : ''} ${r.group ? 'grp' : ''} ${r.sub ? 'sub' : ''} ${r.muted ? 'muted' : ''}`} style={{ '--i': i }} onClick={onClick} title={r.sub && r.topic ? `Topic: ${r.topic}` : undefined}>
@@ -165,7 +168,7 @@ function Row({ r, i, tab, max, onClick, anim }) {
       <span className="t" title={r.title ?? r.t}>{r.glyph === 'none' ? <Marker size={18} found={0} applies={1} /> : <Fav icon={r.icon} />}<span className="x">{r.mid ? <><span className="mid-long">{midCut(r.t)}</span><span className="mid-short">{midCut(r.t, 16)}</span></> : r.t}</span></span>
       {r.span
         ? <span className="cell mk span"><Marker size={18} found={0} applies={1} /><span className="muted">{r.span.text}</span></span>
-        : <>{tab.cols.map((c, k) => <Cell key={c.label} v={r.vals?.[k]} c={c} />)}{tab.spark && <Spark spark={r.spark} />}</>}
+        : <>{tab.cols.map((c, k) => <Cell key={c.label} v={r.vals?.[k]} c={c} ck={ckey && { key: `${ckey}.${r.t}.${c.label}`, label: `${r.t} · ${c.label} · ${cellText(r.vals?.[k])}` }} />)}{tab.spark && <Spark spark={r.spark} />}</>}
     </button>
   )
 }
@@ -228,14 +231,14 @@ export function Panel({ def }) {
     })
   }
   return (
-    <section ref={ref} className={`panel ${def.full ? 'full' : ''} ${open ? 'open' : ''}`} aria-label={tab.label}>
+    <section ref={ref} className={`panel ${def.full ? 'full' : ''} ${open ? 'open' : ''}`} aria-label={tab.label} {...anchorProps('text', `report.panel.${def.id}`)}>
       <div className={`pgrid ${def.id === 'engines' ? 'engines' : ''}`} style={{ gridTemplateColumns: `minmax(0,1fr) repeat(${tab.cols.length + (tab.spark ? 1 : 0)}, auto)` }}>
         <Head def={def} tab={tab} onTab={(k) => setSt({ tab: k, filter: null })} />
         {st.filter && <div className="filter">Filtered to <button type="button" onClick={() => setSt((s) => ({ ...s, filter: null }))}>{st.filter} <span aria-hidden="true">×</span></button></div>}
         <div ref={list} className={`rows sg ${more && !open ? 'clip seven' : ''} ${open && rows.length > CAP ? 'capped' : ''} ${def.plain ? 'plain' : ''}`}>
           {rows.map((r, i) => (
             <div key={`${tab.key}-${st.filter}-${r.t}-${i}`} className={`sg ${entering && i >= VISIBLE ? 'rise' : ''}`} style={{ '--k': i - VISIBLE }}>
-              <Row r={r} i={i} tab={tab} max={def.plain ? null : max} anim={!open}
+              <Row r={r} i={i} tab={tab} max={def.plain ? null : max} anim={!open} ckey={`report.panel.${def.id}.${tab.key}`}
                 onClick={prompts && r.click ? () => { setSt({ tab: 'prompts', filter: r.click }) } : undefined} />
             </div>
           ))}
@@ -321,7 +324,7 @@ function CompetitorsTable({ table }) {
         <div key={b.domain} className="ct-row" style={{ gridTemplateColumns: cols }}>
           <span className="t"><Fav icon={{ domain: b.domain, name: b.name }} /><span className="x">{b.name}{b.you ? <em> · you</em> : null}</span></span>
           {h.named && <span className="r num">{b.named ?? <i className="muted">—</i>}</span>}
-          <span className="ct-share"><span className="track"><i style={{ width: `${b.share}%`, background: b.color }} /></span><b className="num">{b.share}%</b></span>
+          <span className="ct-share" {...anchorProps('cell', `report.competitors.${b.domain}.share`, `${b.name} · Share · ${b.share}%`)}><span className="track"><i style={{ width: `${b.share}%`, background: b.color }} /></span><b className="num">{b.share}%</b></span>
           {h.change && <span className={`r num ${b.change > 0 ? (b.you ? 'up' : 'dn') : b.change < 0 ? (b.you ? 'dn' : 'up') : 'muted'}`}>{b.change == null ? '—' : b.change === 0 ? '0' : `${b.change > 0 ? '▲' : '▼'} ${Math.abs(b.change)}`}</span>}
           {h.trend && <span>{b.series?.length >= 2 ? <Spark spark={{ values: b.series, color: b.color, w: 64, h: 20 }} w={64} /> : <i className="muted">—</i>}</span>}
           {h.leads && <span className="x muted">{b.leads ?? '—'}</span>}
@@ -570,20 +573,21 @@ function layout(blocks) {
   flush()
   return rows
 }
-export default function Report5({ view, onPeriod, exportActions = [], onChangeRead, onCopyBrief, onOpenHub }) {
+export default function Report5({ view, onPeriod, exportActions = [], onChangeRead, onCopyBrief, onOpenHub, headerExtra = null }) {
   const [kpi, setKpi] = useState(view.defaultKpi)
   useEffect(() => setKpi(view.defaultKpi), [view])
   return (
-    <div className="r5 wrap">
+    <div className="r5 wrap" {...anchorProps('text', 'report')}>
       <header className="head">
         <div>
-          <h1>{view.question}</h1>
-          <p>{view.answer}</p>
+          <h1 {...anchorProps('text', 'report.question')}>{view.question}</h1>
+          <p {...anchorProps('text', 'report.answer')}>{view.answer}</p>
           {view.read && <p className="read">{view.read} · <button type="button" onClick={onChangeRead}>Change</button></p>}
         </div>
         <div className="ctrls">
           <Menu label={view.range} icon={CAL} items={PERIODS.filter((p) => p.id !== 'custom').map((p) => ({ label: p.label, on: p.id === view.period, onClick: () => onPeriod?.(p.id) }))} />
           <Menu label="Export" items={exportActions} />
+          {headerExtra}
         </div>
       </header>
       <KpiCard kpis={view.kpis} selected={kpi} onSelect={setKpi} history={view.history} snapshot={view.snapshot} syncs={view.syncs} />

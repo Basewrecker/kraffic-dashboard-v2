@@ -73,6 +73,7 @@ export const TYPES = {
     ['draft-waiting', 'A draft has waited 7 days or more'],
     ['limit', 'You’re near a plan limit'],
     ['getting-started', 'Getting started steps are left'],
+    ['mention', 'Someone mentions you in a comment'],
     ['run-failed', 'A Trends run didn’t finish'],
   ],
   update: [['update', 'New features we ship']],

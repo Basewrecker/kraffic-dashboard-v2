@@ -1,0 +1,164 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { counts, filterThreads, findQuote, initialsOf, insertMention, layoutCards, mapOffsets, matchMembers, mentionIds, mentionQuery, namesLine, occurrenceAt, parseMentions, plainBody, serializeMentions, versionView, when } from './logic.js'
+import { ME, commentPeople, commentScenario, mentionsOf, SCENARIOS } from '../../data/comments.js'
+
+const overlap = (tops, items) => {
+  const s = items.map((x) => ({ a: tops[x.id], b: tops[x.id] + x.height })).sort((p, q) => p.a - q.a)
+  return s.some((x, i) => i > 0 && x.a < s[i - 1].b)
+}
+
+test('margin cards sit at their anchors when there is room', () => {
+  const items = [{ id: 'a', top: 0, height: 80 }, { id: 'b', top: 300, height: 80 }]
+  assert.deepEqual(layoutCards(items), { a: 0, b: 300 })
+})
+test('margin cards are pushed down so none overlap, in anchor order', () => {
+  const items = [{ id: 'b', top: 40, height: 100 }, { id: 'a', top: 20, height: 100 }, { id: 'c', top: 60, height: 50 }]
+  const t = layoutCards(items, { gap: 8 })
+  assert.deepEqual(t, { a: 20, b: 128, c: 236 })
+  assert.equal(overlap(t, items), false)
+})
+test('the active card sits at its anchor; the ones above move up, the ones below move down', () => {
+  const items = [{ id: 'a', top: 200, height: 100 }, { id: 'b', top: 220, height: 100 }, { id: 'c', top: 240, height: 100 }]
+  const t = layoutCards(items, { gap: 8, activeId: 'b' })
+  assert.equal(t.b, 220)
+  assert.equal(t.a, 112)
+  assert.equal(t.c, 328)
+  assert.equal(overlap(t, items), false)
+})
+test('cards pushed above the top start again from 0', () => {
+  const items = [{ id: 'a', top: 10, height: 100 }, { id: 'b', top: 20, height: 100 }]
+  const t = layoutCards(items, { gap: 8, activeId: 'b' })
+  assert.equal(t.a, 0)
+  assert.equal(t.b, 108)
+  assert.equal(overlap(t, items), false)
+})
+test('no cards: an empty layout', () => assert.deepEqual(layoutCards([]), {}))
+
+test('mentions are parsed out of a stored body', () => {
+  const body = '@[Harsh Mehta](u2) can you check this with @[Jordan Lee](u3)?'
+  assert.deepEqual(parseMentions(body), [
+    { mention: { id: 'u2', name: 'Harsh Mehta' } }, { text: ' can you check this with ' }, { mention: { id: 'u3', name: 'Jordan Lee' } }, { text: '?' },
+  ])
+  assert.deepEqual(mentionIds(`${body} @[Harsh Mehta](u2)`), ['u2', 'u3'])
+  assert.equal(plainBody(body), '@Harsh Mehta can you check this with @Jordan Lee?')
+  assert.deepEqual(parseMentions('no mentions'), [{ text: 'no mentions' }])
+})
+test('only people picked from the list become mentions', () => {
+  const harsh = { id: 'u2', name: 'Harsh Mehta' }
+  assert.equal(serializeMentions('@Harsh Mehta look at this, and @Jordan too', [harsh]), '@[Harsh Mehta](u2) look at this, and @Jordan too')
+  assert.equal(serializeMentions('ask @Harsh Mehtas', [harsh]), 'ask @Harsh Mehtas')
+  assert.equal(serializeMentions('email@Harsh Mehta', [harsh]), 'email@Harsh Mehta')
+  // a longer name first: "@Ana Ruiz" isn't read as "@Ana"
+  assert.equal(serializeMentions('@Ana Ruiz and @Ana', [{ id: 'a', name: 'Ana' }, { id: 'b', name: 'Ana Ruiz' }]), '@[Ana Ruiz](b) and @[Ana](a)')
+  // round trip
+  const stored = serializeMentions('hi @Harsh Mehta', [harsh])
+  assert.equal(serializeMentions(plainBody(stored), [harsh]), stored)
+})
+test('the @query under the caret', () => {
+  assert.deepEqual(mentionQuery('Worth a brief? @ha'), { start: 15, query: 'ha' })
+  assert.deepEqual(mentionQuery('@'), { start: 0, query: '' })
+  assert.deepEqual(mentionQuery('@harsh m'), { start: 0, query: 'harsh m' })
+  assert.equal(mentionQuery('mail me at a@b'), null)
+  assert.equal(mentionQuery('@harsh mehta and more'), null)
+  assert.deepEqual(mentionQuery('@ha and', 3), { start: 0, query: 'ha' })
+})
+test('people matching a query, active members first, you last', () => {
+  const people = commentPeople()
+  assert.deepEqual(matchMembers(people, 'ha').map((p) => p.name), ['Harsh Mehta'])
+  assert.deepEqual(matchMembers(people, 'me').map((p) => p.name), ['Harsh Mehta'])
+  assert.deepEqual(matchMembers(people, '', { meId: ME }).map((p) => p.id), ['u2', 'u3', 'u1'])
+  assert.deepEqual(matchMembers(people, 'zz'), [])
+})
+test('picking a person replaces the @query', () => {
+  const t = 'Worth a brief? @ha'
+  const r = insertMention(t, mentionQuery(t), { name: 'Harsh Mehta' })
+  assert.equal(r.text, 'Worth a brief? @Harsh Mehta ')
+  assert.equal(r.caret, r.text.length)
+  const mid = insertMention('@ha thanks', { start: 0, query: 'ha' }, { name: 'Harsh Mehta' })
+  assert.equal(mid.text, '@Harsh Mehta thanks')
+})
+
+test('filters: Open, Resolved and Mine', () => {
+  const { threads } = commentScenario('r-ds-week', 'many')
+  assert.deepEqual(filterThreads(threads, 'open').map((t) => t.id), ['w1', 'w2', 'w3', 'w4'])
+  assert.deepEqual(filterThreads(threads, 'resolved').map((t) => t.id), ['w5'])
+  // mine: started, replied to or mentioned in (w2 mentions you; w5 you replied to)
+  assert.deepEqual(filterThreads(threads, 'mine', 'u1').map((t) => t.id), ['w1', 'w2', 'w3', 'w4', 'w5'])
+  assert.deepEqual(filterThreads(threads, 'mine', 'u3').map((t) => t.id), ['w4'])
+  assert.deepEqual(counts(threads, 'u1'), { open: 4, resolved: 1, mine: 5 })
+})
+
+test('versions: comments stay on the version they were written on', () => {
+  const versions = [{ id: 'v3', label: 'Nov 2' }, { id: 'v2', label: 'Oct 26' }]
+  const threads = [{ id: 'a', version: 'v2', status: 'open' }, { id: 'b', version: 'v2', status: 'open' }, { id: 'c', version: 'v2', status: 'resolved' }, { id: 'd', version: 'v3', status: 'open' }]
+  const latest = versionView(threads, versions)
+  assert.deepEqual(latest.here.map((t) => t.id), ['d'])
+  assert.deepEqual(latest.elsewhere, [{ version: 'v2', label: 'Oct 26', count: 2 }])
+  assert.equal(latest.viewingOld, false)
+  assert.equal(latest.note, null)
+  const old = versionView(threads, versions, 'v2')
+  assert.deepEqual(old.here.map((t) => t.id), ['a', 'b', 'c'])
+  assert.equal(old.viewingOld, true)
+  assert.equal(old.note, 'This report was re-run on Nov 2. These comments are on the Oct 26 version.')
+  // an unknown version: the latest
+  assert.equal(versionView(threads, versions, 'nope').shown.id, 'v3')
+})
+test('the re-run scenario moves every thread to the older version', () => {
+  const s = commentScenario('r-ds-week', 'rerun')
+  const v = versionView(s.threads, s.versions)
+  assert.equal(v.here.length, 0)
+  assert.equal(v.elsewhere[0].count, 4)
+})
+
+test('a quote is found again in the text, across whitespace, by occurrence', () => {
+  const text = 'up 7 since Oct 19. Again: up 7\nsince Oct 19.'
+  assert.deepEqual(findQuote(text, 'up 7 since Oct 19'), { start: 0, end: 17 })
+  assert.equal(findQuote(text, 'up 7 since Oct 19', 1).start, 26)
+  assert.equal(findQuote(text, 'up 7 since Oct 19', 2).start, -1)
+  assert.equal(findQuote(text, '').start, -1)
+  assert.equal(findQuote('price (USD) $32', '(USD) $32').start, 6)
+  assert.equal(occurrenceAt(text, 'up 7 since Oct 19', 26), 1)
+  assert.equal(occurrenceAt(text, 'up 7 since Oct 19', 0), 0)
+})
+test('offsets map back to text nodes', () => {
+  // "Dermasuri is " + "named" + " on 111"
+  assert.deepEqual(mapOffsets([13, 5, 7], 13, 18), { start: { node: 1, offset: 0 }, end: { node: 1, offset: 5 } })
+  assert.deepEqual(mapOffsets([13, 5, 7], 10, 22), { start: { node: 0, offset: 10 }, end: { node: 2, offset: 4 } })
+  assert.equal(mapOffsets([3], 2, 9), null)
+})
+
+test('times read like the rest of the app', () => {
+  const now = '2026-11-03T18:00:00Z'
+  assert.equal(when('2026-11-03T17:59:40Z', now), 'Just now')
+  assert.equal(when('2026-11-03T17:20:00Z', now), '40 min ago')
+  assert.equal(when('2026-11-03T09:12:00Z', now), 'Today, 9:12 AM')
+  assert.equal(when('2026-11-02T15:05:00Z', now), 'Yesterday, 3:05 PM')
+  assert.equal(when('2026-10-29T14:10:00Z', now), 'Oct 29')
+  assert.equal(when('2025-10-29T14:10:00Z', now), 'Oct 29, 2025')
+  assert.equal(initialsOf('Alex Morgan'), 'AM')
+  assert.equal(initialsOf(''), '?')
+  assert.equal(namesLine(['A', 'B', 'C']), 'A, B and C')
+})
+
+test('every scenario builds, and the seeds anchor where they should', () => {
+  for (const docId of ['r-ds-week', 'r-foa-ceo', 'benchmarking']) {
+    for (const s of SCENARIOS) {
+      const sc = commentScenario(docId, s)
+      assert.ok(Array.isArray(sc.threads))
+      for (const t of sc.threads) {
+        assert.ok(['text', 'cell', 'chart-point'].includes(t.anchor.kind))
+        assert.ok(t.anchor.key && t.anchor.quote)
+        assert.ok(t.comments.length > 0)
+      }
+    }
+  }
+  assert.equal(commentScenario('r-ds-week', 'empty').threads.length, 0)
+  assert.ok(commentScenario('r-ds-week', 'mention').draftText.includes('@'))
+})
+test('the bell gets a notification for each mention of you by someone else', () => {
+  const m = mentionsOf('u1')
+  assert.deepEqual(m.map((x) => x.id).sort(), ['b1a', 'w2a'])
+  assert.ok(m.every((x) => x.href.includes('thread=')))
+  assert.deepEqual(mentionsOf('u3').map((x) => x.id), ['w4b'])
+})
