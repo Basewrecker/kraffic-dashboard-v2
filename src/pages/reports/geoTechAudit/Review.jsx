@@ -4,7 +4,7 @@ import Card from '../../../components/dashboard/Card'
 import Switch from '../../../components/ui/Switch'
 import { AREA, isOpen, plural, reviewOrder, reviewProgress, statusOf } from '../../../data/geoTechAudit'
 import { FixSteps, PriorityPill, affectedLabel, anchor, inkBtn, lineBtn, t2, t3 } from './parts'
-import { AreaIcon, FaviconStack } from './bits'
+import { AreaIcon } from './bits'
 import FindingVisual from './Previews'
 
 // Review mode: the findings as a stacked deck, High first. One card per finding (its preview, the pages, the fix);
@@ -115,7 +115,7 @@ function ReviewCard({ f, a, domain, inert }) {
       <h3 className="text-[20px] leading-7 font-semibold tracking-[-0.01em] text-stone-900">{f.title}</h3>
       <FindingVisual f={f} mini />
       <div className="flex items-center gap-2 text-[13px] leading-[18px] text-stone-600">
-        {f.pages.length > 0 && <FaviconStack pages={f.pages} domain={domain} />}<span>{affectedLabel(f)}{a.isNew(f.id) ? ' · new since the last audit' : ''}</span>
+        <span>{affectedLabel(f)}{a.isNew(f.id) ? ' · new since the last audit' : ''}</span>
       </div>
       <div>
         <p className="text-[14px] leading-5 font-semibold text-stone-900">How to fix</p>

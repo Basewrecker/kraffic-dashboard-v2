@@ -281,3 +281,94 @@ in the mock, and the app shows the real thumbnails from each image's URL.
 - **Compare with last audit** — a view that sets two audits side by side, finding by finding. Needs the stored audit
   history in "What the app must add"; until it exists, Next steps has no Compare card and Since last audit is the
   comparison.
+
+---
+
+# Round 3 (owner, 2026-12-02): a board and an activity timeline
+
+The owner's verdict on round 2: a long report, areas repeated three times, identical favicons on every row, no big
+bold header. Round 3 follows two references (a Linear-style board; an activity panel), rebuilt with our components,
+tokens and type. Kept from round 2: the previews, the approved health score, the review deck, the AI summary's content.
+Removed: the AI summary card, the hero (score / severity / since cards), Fix first, the areas sparkline table, the
+areas side nav, the favicon stacks, the floating toolbar.
+
+## The page
+
+1. **Header** — Fact Check's hero, copied from `pages/facts/WebsiteFactsPage.jsx` (its classes): the `rounded-xl`
+   card, `p-[22px] lg:p-7`, the 22px bold title with Beta and the domain link (13.5px supporting text), its primary /
+   secondary buttons (Re-run, Download PDF) and the bell. The AI summary is the headline, one sentence with bold
+   numbers ("**10** issues hold back how AI reads financeofamerica.com. **2** are High.", `headlineOf`, tested), then
+   the supporting line (15.5px, as Fact Check's) and "Summarized by Auden AI". Under a hairline, the stats row in
+   Fact Check's figure style (38px / 600 numbers, 13px labels): Health 61 with its change (↘ −4, red), High 2 (red),
+   Medium 7, Low 1, Fixed since Nov 18 2 (green). While findings wait in For review, the Health label carries the
+   approved note ("1 marked fixed, re-run to confirm"). Numbers count up on first load.
+2. **Toolbar** — Board · List · Review (the sliding segmented control), Filter (area, priority, assignee, New since the
+   last audit; a count badge, Clear), Ordering (Priority · Pages affected · Newest). Under it the area chips: the
+   area's icon in its accent, its name, open count and a small ↘ / ↗ change since the audit before; a chip filters.
+   This replaces the Areas table and the left nav.
+3. **Board** (default) — To fix · In progress · For review · Fixed, each with a status ring (empty · half · three
+   quarters · green check) and its count. A card: title; area icon + name and No.; chips: priority flag (red High,
+   amber Medium, grey Low), "3 pages", comment count, New; the assignee's initials on the right (a dashed slot when
+   nobody). High cards carry a 2px red top edge. Drag: the card lifts (2.5° tilt, 1.02, a soft shadow), the source
+   keeps a dashed slot, the target column tints and shows a soft slot, the other cards slide (FLIP, a slight spring).
+   Keyboard: arrows move focus between cards and columns, Shift + ←/→ moves the card a column, Enter opens it; every
+   move is announced (aria-live) and has an Undo toast. Columns fade in one after another on first load.
+   **Move rules** (`manualStatus`, `reauditMoves`, tested): a card dragged or set to Fixed lands in **For review**
+   ("re-run to confirm"); only a re-audit moves it: no longer found → **Fixed** (a green "Confirmed" chip pops), still
+   found → back to **To fix** with a "Re-audit · still on n pages" event. Ignored cards stay in To fix, dimmed, with an
+   Ignored chip. The Fixed column also holds the earlier findings this audit confirmed fixed.
+   **Empty columns**: each says what lands there (To fix "Nothing to fix", In progress "Drag a card here when someone
+   starts on it", For review "A finding you mark fixed waits here until the next audit confirms it", Fixed "A re-audit
+   that no longer finds an issue moves it here").
+4. **Finding panel** (`?finding=<id>`) — slides in from the right over the board (the shared drawer, 560px): title,
+   priority, area, status menu, assignee picker; the preview; what we found; pages affected (title + path, no
+   favicons); why it matters; how to fix (copyable). Then **Activity**: a vertical line with a marker per event
+   (found and re-audit neutral, assignment neutral, comment ink, confirmed green), status changes as pills ("To fix →
+   In progress"; only Fixed is green), comments as quoted bubbles with @mentions in semibold, a timestamp under each;
+   older events behind "Show n more events" (the latest 4 show; `collapseEvents`, tested). At the foot, a comment box:
+   "@" opens the team (Team page members, initials), Enter / Tab picks, ⌘/Ctrl + Enter sends. It's a stand-in: the
+   shared comments layer on `design/comments` replaces it when the branches are combined.
+5. **List** — round 2's sections, cleaned: no favicon stacks, no area subtitles; status is the board's (Fixed lands in
+   For review); marked-fixed and fixed findings collapse into "Marked fixed n". **Review** — the deck (F / I / S).
+6. **Below** — Passed checks (ring + chips) and Next steps (Review findings, Download PDF, Re-run), not in Review.
+
+People: only the Team page's members (`pages/team/team.js`): Alex Morgan (you), Harsh Mehta, Jordan Lee, as initials.
+Colour: priority flags red / amber / grey; green only for Passed, Fixed, Confirmed and improving changes; timeline
+pills neutral except Fixed; comment markers ink; found, re-audit and assignment markers neutral.
+
+## Round 3 URLs
+
+| State | URL |
+|---|---|
+| Board (default) | `/reports/technical-geo-audit` |
+| List · Review | `?view=list` · `?view=review` |
+| A finding's panel | `?finding=meta-title-issues` (In progress, comments) · `navigation-duplicated-in-page-markup` (For review) · `low-core-web-vitals-scores` (confirmed fixed) |
+| Every column empty | `?columns=empty` |
+| First audit (only To fix has cards; no history) | `?first=1` |
+| A re-run that confirms a fix | `?audit=running&rerun=1` (the nav finding moves from For review to Fixed when it lands) |
+| Empty · running | `?audit=empty` · `?audit=running&at=6` |
+
+## Round 3 data (EXT, in the app's shape)
+
+Each finding: `status` (todo · progress · review · fixed · ignored), `owner` (a Team member id), `events: [{ type:
+'found' | 'reaudit' | 'assigned' | 'status' | 'comment' | 'confirmed', at, by?, to?, from?, text?, pages? }]`.
+`report.resolved`: earlier findings this audit no longer found, with their events (the Fixed column).
+`geoTechAuditRerun`: what the mock's re-run finds (`noLongerFound`).
+
+## What the app must add (round 3)
+
+- **Per-finding status, assignee, activity events and comments, persisting across audits** (owner, 2026-12-02): a
+  finding keeps them from one audit to the next (matched by its id, the slugged title); each audit adds its own
+  "found" / "re-audit" / "confirmed" events.
+- The re-audit rule on the server: a finding in For review that the audit no longer finds becomes Fixed; one it still
+  finds goes back to To fix.
+- Comments go through the shared comments layer (design/comments), with @mentions of the workspace's team.
+- The earlier findings an audit no longer finds (`resolved`), for the Fixed column.
+
+## Decisions to confirm (round 3)
+
+- The headline sentence at 28px (24px below lg), regular grey with 600-weight numbers: Fact Check's headline pattern
+  (its 20px pre-read line) at a larger size for this page's one strong element (default — confirm).
+- Ignored findings stay in To fix, dimmed with an "Ignored" chip, rather than a fifth column (default — confirm).
+- The Fixed column includes the findings fixed since the last audit (confirmed by it) (default — confirm).
+- Ordering applies within each column; dropping a card changes its status, not its position (default — confirm).

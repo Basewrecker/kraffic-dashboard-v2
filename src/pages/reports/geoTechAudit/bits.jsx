@@ -1,9 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ArrowDownRight, ArrowUpRight, FileText, Gauge, Network, Route, Share2, UserPlus } from 'lucide-react'
-import SiteLogo from '../../../components/ui/SiteLogo'
 import ActionMenu from '../../../components/audit/ActionMenu'
 import { seedMembers } from '../../team/team'
-import { plural } from '../../../data/geoTechAudit'
 import { t3 } from './parts'
 
 // Round 2's small pieces: area icons, the change pill, the sparkline, the score ring, avatars and the favicon stack.
@@ -90,19 +88,6 @@ export function OwnerPicker({ ownerId, onChange, title }) {
         items={[...TEAM.map((m) => ({ label: m.you ? `${m.name} (you)` : m.name, checked: m.id === ownerId, onClick: () => onChange(m.id) })), ...(member ? [{ label: 'Unassign', onClick: () => onChange(null) }] : [])]}>
         <Avatar member={member} />
       </ActionMenu>
-    </span>
-  )
-}
-
-// pages as an avatar-style stack of favicons, at most 3, then "+n"
-export function FaviconStack({ pages, domain }) {
-  const shown = pages.slice(0, 3)
-  return (
-    <span className="inline-flex items-center gap-1.5">
-      <span className="flex -space-x-1.5" aria-hidden>
-        {shown.map((p) => <span key={p.key} className="rounded-full ring-2 ring-[var(--color-surface)]"><SiteLogo domain={domain} name={p.title ?? p.path} className="h-5 w-5 rounded-full" initialClass="text-[9px]" /></span>)}
-      </span>
-      <span className="text-[13px] leading-[18px] tabular-nums text-stone-600">{pages.length > 3 ? `+${pages.length - 3}` : ''}<span className="sr-only">{plural(pages.length, 'page')}</span></span>
     </span>
   )
 }

@@ -14,12 +14,15 @@ const reduced = () => typeof window !== 'undefined' && window.matchMedia('(prefe
 // a status as a small ring: To fix empty, In progress half, For review three quarters, Fixed a green check
 export function StatusIcon({ status, size = 14 }) {
   if (status === 'fixed') return <span aria-hidden className="grid shrink-0 place-items-center rounded-full bg-[var(--rep-up-fg)]" style={{ width: size, height: size }}><Check size={size - 5} strokeWidth={3} className="text-[var(--color-surface)]" /></span>
-  const r = size / 2 - 1.25, c = 2 * Math.PI * (r - 2)
   const part = { todo: 0, progress: 0.5, review: 0.75, ignored: 0 }[status] ?? 0
+  const cx = size / 2, r = size / 2 - 1.25, ri = r - 2
+  // the filled part as a pie slice from 12 o'clock, clockwise
+  const end = 2 * Math.PI * part - Math.PI / 2
+  const slice = part > 0 && `M${cx},${cx} L${cx},${cx - ri} A${ri},${ri} 0 ${part > 0.5 ? 1 : 0} 1 ${(cx + ri * Math.cos(end)).toFixed(2)},${(cx + ri * Math.sin(end)).toFixed(2)} Z`
   return (
     <svg width={size} height={size} aria-hidden className={`shrink-0 ${status === 'ignored' ? 'opacity-50' : ''}`}>
-      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--color-stone-500)" strokeWidth="1.5" strokeDasharray={status === 'ignored' ? '2 2' : undefined} />
-      {part > 0 && <circle cx={size / 2} cy={size / 2} r={r - 2} fill="none" stroke="var(--color-stone-600)" strokeWidth={(r - 2) * 2} strokeDasharray={`${c * part} ${c}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} />}
+      <circle cx={cx} cy={cx} r={r} fill="none" stroke="var(--color-stone-500)" strokeWidth="1.5" strokeDasharray={status === 'ignored' ? '2 2' : undefined} />
+      {slice && <path d={slice} fill="var(--color-stone-600)" />}
     </svg>
   )
 }
