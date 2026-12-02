@@ -18,7 +18,6 @@ import LlmSettingsPage from './components/llm/LlmSettingsPage'
 import FirstSetupPage from './components/firstSetup/FirstSetupPage'
 import { setupGroups } from './components/firstSetup/nav'
 import AuditPage from './components/audit/AuditPage'
-import AuditPdf from './components/audit/AuditPdf'
 import StructuredDataPage from './components/structured/StructuredDataPage'
 import TrendsPage from './pages/trends/TrendsPage'
 import ToolkitPage from './pages/toolkit/ToolkitPage'
@@ -114,8 +113,6 @@ export default function App() {
   // app-loading (before the sidebar draws) · loading · error · notfound · cookies
   const state = new URLSearchParams(window.location.search).get('state')
   if (state === 'app-loading') return <AppLoading />
-  // the GEO Audit's print view: a document of its own (A4 sheets, no sidebar)
-  if (path === '/audit/pdf') return <AuditPdf />
   const body = state === 'loading' ? <PageLoading />
     : state === 'error' ? <PageError message="The server didn’t answer in time. Check your connection, then try again." onRetry={() => {}} />
       : state === 'notfound' ? <PageNotFound />
@@ -128,7 +125,7 @@ export default function App() {
         <div className="min-w-0 flex-1">
           <MobileNav path={PAGES[route] ? navPath : '/overview'} nav={setupNav} />
           {/* same content container on every page (16px gutters on phones, 24px from md) */}
-          {/* GEO Audit ends 64px under its last card (pb-16 alone, no spacer) */}
+          {/* Site Audit ends 64px under its last card (pb-16 alone, no spacer) */}
           <main className={`mx-auto flex w-full max-w-[1280px] flex-col gap-3 px-4 ${route === '/audit' ? 'pb-16' : 'pb-10'} pt-4 motion-safe:animate-[fade-in_150ms_ease-out] md:gap-4 md:px-6 lg:pt-8`}>
             {body}
           </main>
