@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Check, EyeOff, SkipForward } from 'lucide-react'
 import Card from '../../../components/dashboard/Card'
 import Switch from '../../../components/ui/Switch'
-import { AREA, plural, reviewOrder, reviewProgress } from '../../../data/geoTechAudit'
+import { AREA, isOpen, plural, reviewOrder, reviewProgress, statusOf } from '../../../data/geoTechAudit'
 import { FixSteps, PriorityPill, affectedLabel, anchor, inkBtn, lineBtn, t2, t3 } from './parts'
 import { AreaIcon, FaviconStack } from './bits'
 import FindingVisual from './Previews'
@@ -12,7 +12,7 @@ import FindingVisual from './Previews'
 // side and the next one rises into place (a spring; reduced motion: no movement). Under the card, when the finding
 // has pages: "Ignore this check on these pages in future audits".
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
-const SEG = { fixed: 'var(--rep-up-fg)', ignored: 'var(--color-stone-400)', open: 'var(--data-track)' }
+const SEG = { review: 'var(--color-stone-600)', fixed: 'var(--rep-up-fg)', ignored: 'var(--color-stone-400)', todo: 'var(--data-track)', progress: 'var(--data-track)' }
 
 // pinned: a finding id to bring to the front (the side nav's area jump); onCurrent(finding | null): the card in front
 export default function ReviewStack({ a, statuses, setStatus, future, setFuture, onDone, domain, pinned = null, onCurrent = () => {} }) {
@@ -20,7 +20,7 @@ export default function ReviewStack({ a, statuses, setStatus, future, setFuture,
   const order = reviewOrder(a.findings)
   const [skipped, setSkipped] = useState([])
   const [leaving, setLeaving] = useState(null) // { f, dir: -1 | 1 }
-  const queue = order.filter((f) => (statuses[f.id] ?? 'open') === 'open' && f.id !== leaving?.f.id)
+  const queue = order.filter((f) => isOpen(statusOf(f, statuses)) && f.id !== leaving?.f.id)
   const base = [...queue.filter((f) => !skipped.includes(f.id)), ...queue.filter((f) => skipped.includes(f.id))]
   const pin = base.find((f) => f.id === pinned)
   const deck = pin ? [pin, ...base.filter((f) => f !== pin)] : base
@@ -49,7 +49,7 @@ export default function ReviewStack({ a, statuses, setStatus, future, setFuture,
       <div className="w-full max-w-[720px]">
         <div className="flex items-baseline justify-between gap-3">
           <p className="text-[14px] leading-5 text-stone-700"><span className="text-[20px] leading-6 font-semibold tabular-nums text-stone-900">{progress.reviewed}</span> of {progress.total} reviewed</p>
-          <p className={`hidden text-[12px] leading-4 sm:block ${t3}`}><Kbd>F</Kbd> fixed · <Kbd>I</Kbd> ignore · <Kbd>S</Kbd> skip</p>
+          <p className={`hidden text-[12px] leading-4 sm:block ${t3}`}><Kbd>F</Kbd> mark fixed · <Kbd>I</Kbd> ignore · <Kbd>S</Kbd> skip</p>
         </div>
         <div className="mt-2 flex gap-1" role="progressbar" aria-valuemin={0} aria-valuemax={progress.total} aria-valuenow={progress.reviewed} aria-label="Findings reviewed">
           {order.map((f, i) => (
@@ -79,7 +79,7 @@ export default function ReviewStack({ a, statuses, setStatus, future, setFuture,
           <Card className="px-6 py-12 text-center">
             <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-[var(--rep-up-bg)]"><Check size={22} className="text-[var(--rep-up-fg)]" aria-hidden /></span>
             <p className="mt-4 text-[18px] leading-[26px] font-semibold text-stone-900">All {progress.total} findings reviewed</p>
-            <p className={`mt-1 text-[14px] leading-5 ${t2}`}>{progress.segments.filter((s) => s === 'fixed').length} fixed · {progress.segments.filter((s) => s === 'ignored').length} ignored</p>
+            <p className={`mt-1 text-[14px] leading-5 ${t2}`}>{progress.segments.filter((s) => s === 'review' || s === 'fixed').length} marked fixed · {progress.segments.filter((s) => s === 'ignored').length} ignored</p>
             <button type="button" onClick={onDone} className={`${lineBtn} mt-5`}>Back to the list</button>
           </Card>
         )}

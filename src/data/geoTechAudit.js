@@ -49,7 +49,16 @@ export function parsePriority(s) {
   const id = t.startsWith('high') ? 'high' : t.startsWith('low') ? 'low' : 'medium'
   return { id, verify: /verify/.test(t) }
 }
-export const FINDING_STATUSES = [{ id: 'open', label: 'Open' }, { id: 'fixed', label: 'Fixed' }, { id: 'ignored', label: 'Ignored' }]
+// Round 3 (owner, 2026-12-02): a finding moves across a board. To fix · In progress · For review · Fixed, plus Ignored
+// (kept out of the counts). A manual "Fixed" lands in For review ("Re-run to confirm"); only a re-audit that no longer
+// finds it moves it to Fixed.
+export const BOARD = [
+  { id: 'todo', label: 'To fix' }, { id: 'progress', label: 'In progress' }, { id: 'review', label: 'For review' }, { id: 'fixed', label: 'Fixed' },
+]
+export const STATUS_LABEL = { todo: 'To fix', progress: 'In progress', review: 'For review', fixed: 'Fixed', ignored: 'Ignored' }
+// the status menu's choices (Fixed is offered and lands in For review)
+export const FINDING_STATUSES = [...BOARD, { id: 'ignored', label: 'Ignored' }]
+export const isOpen = (s) => s === 'todo' || s === 'progress'
 
 // ---------------------------------------------------------------------------------------------------------------
 // Sample: financeofamerica.com, display name Finance of America, 11 pages sampled (the builder's homepage + 10).
@@ -276,6 +285,69 @@ const REPORT = {
   ],
 }
 
+// ---- Round 3, EXT: each finding's saved status, assignee and activity (statuses, assignees and comments persist across
+// audits; the audits add "found" and "re-audit" events). People are the Team page's members (pages/team/team.js):
+// u1 Alex Morgan (you), u2 Harsh Mehta, u3 Jordan Lee. Event: { type: 'found' | 'reaudit' | 'assigned' | 'status' |
+// 'comment' | 'confirmed', at, by?, to?, from?, text?, pages? }
+const at = (d, t = '14:08') => `2026-${d}T${t}:00Z`
+const found = (d, pages) => ({ type: 'found', at: at(d), pages })
+const reaudit = (d, pages) => ({ type: 'reaudit', at: at(d), pages })
+const TRACK = {
+  'non-canonical-forms-of-internal-links': { events: [found('11-04', 4), reaudit('11-18', 3), reaudit('12-02', 3)] },
+  'pages-lack-breadcrumblist-structured-data': { events: [found('10-21', 10), reaudit('11-04', 10), reaudit('11-18', 10), reaudit('12-02', 10)] },
+  'navigation-duplicated-in-page-markup': { status: 'review', owner: 'u2', events: [
+    found('10-21', 11), reaudit('11-04', 11), reaudit('11-18', 11),
+    { type: 'assigned', at: at('11-19', '09:12'), by: 'u1', to: 'u2' },
+    { type: 'status', at: at('11-24', '10:40'), by: 'u2', from: 'todo', to: 'progress' },
+    { type: 'comment', at: at('11-24', '10:41'), by: 'u2', text: 'The theme renders the mobile menu twice. Merging it into the main nav in the header template.' },
+    reaudit('12-02', 11),
+    { type: 'status', at: at('12-02', '15:10'), by: 'u2', from: 'progress', to: 'review' },
+    { type: 'comment', at: at('12-02', '15:11'), by: 'u2', text: 'Shipped the single nav at 15:00. @Alex Morgan re-run when you can.' },
+  ] },
+  'missing-meta-descriptions': { events: [found('11-04', 4), reaudit('11-18', 4), reaudit('12-02', 4)] },
+  'meta-title-issues': { status: 'progress', owner: 'u2', events: [
+    found('11-04', 3), reaudit('11-18', 3),
+    { type: 'assigned', at: at('11-19', '09:10'), by: 'u1', to: 'u2' },
+    { type: 'status', at: at('11-20', '11:02'), by: 'u2', from: 'todo', to: 'progress' },
+    { type: 'comment', at: at('11-20', '11:05'), by: 'u2', text: 'Learning Center, About and Contact share one page template. Fixing the template gives each its own title.' },
+    { type: 'comment', at: at('11-21', '16:30'), by: 'u1', text: '@Harsh Mehta can it go out before the Dec 2 run?' },
+    reaudit('12-02', 3),
+  ] },
+  'heading-tag-issues': { events: [found('11-04', 4), reaudit('11-18', 4), reaudit('12-02', 4)] },
+  'missing-alt-text-alt-attributes-and-size-attributes': { events: [found('12-02', 3)] },
+  'no-faqs-or-faq-schema-on-key-pages': { owner: 'u3', events: [found('12-02', 4), { type: 'assigned', at: at('12-02', '14:30'), by: 'u1', to: 'u3' }] },
+  'missing-or-placeholder-open-graph-share-image': { status: 'progress', owner: 'u1', events: [
+    found('11-04', 7), reaudit('11-18', 7),
+    { type: 'assigned', at: at('11-25', '08:50'), by: 'u1', to: 'u1' },
+    { type: 'status', at: at('11-25', '08:51'), by: 'u1', from: 'todo', to: 'progress' },
+    { type: 'comment', at: at('11-26', '13:15'), by: 'u1', text: 'Design is making a 1200 × 630 default with the logo. @Jordan Lee can you check the Learning Center articles?' },
+    reaudit('12-02', 7),
+  ] },
+  'heavy-eager-loaded-media-on-key-pages': { events: [found('12-02', 2)] },
+}
+for (const sec of REPORT.sections) for (const f of sec.findings) {
+  const t = TRACK[f.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')]
+  if (t) { f.status = t.status ?? 'todo'; if (t.owner !== undefined) f.owner = t.owner; f.events = t.events }
+}
+// EXT: findings of earlier audits the latest one no longer found: confirmed fixed (the board's Fixed column)
+REPORT.resolved = [
+  { title: 'Internal links to redirecting URLs', priority: 'Low', areaShort: 'Crawlability', owner: 'u2', events: [
+    found('10-21', 6), reaudit('11-04', 4), reaudit('11-18', 2),
+    { type: 'assigned', at: at('11-19', '09:14'), by: 'u1', to: 'u2' },
+    { type: 'status', at: at('11-27', '17:20'), by: 'u2', from: 'todo', to: 'review' },
+    { type: 'confirmed', at: at('12-02') },
+  ] },
+  { title: 'Low Core Web Vitals scores', priority: 'High', areaShort: 'Performance', owner: 'u1', events: [
+    found('10-21', 1), reaudit('11-04', 1), reaudit('11-18', 1),
+    { type: 'status', at: at('11-20', '10:00'), by: 'u1', from: 'todo', to: 'progress' },
+    { type: 'comment', at: at('11-22', '12:00'), by: 'u1', text: 'Hero images are now WebP and lazy below the fold.' },
+    { type: 'status', at: at('11-28', '09:30'), by: 'u1', from: 'progress', to: 'review' },
+    { type: 'confirmed', at: at('12-02') },
+  ] },
+]
+// EXT: what the next run finds (the mock's Re-run lands on it): the For review finding is gone, the rest still there
+export const geoTechAuditRerun = { noLongerFound: ['navigation-duplicated-in-page-markup'], at: '2026-12-02T16:20:00Z' }
+
 // EXT: the audit before (titles and priorities: all the diff needs) and older audits' counts
 const PREVIOUS = {
   finishedAt: '2026-11-18T14:07:40Z',
@@ -350,27 +422,35 @@ export function buildFindings(report) {
       why: f.whyItMatters ?? '', steps: stepsOf(f.recommendation), countSpec: f.count ?? null, pages,
       // no page list at all (a site-level check): "Site-wide"
       siteWide: pages.length === 0,
-      visual: f.visual ?? null, owner: f.owner ?? null,
+      visual: f.visual ?? null, owner: f.owner ?? null, status: f.status ?? 'todo', events: f.events ?? [],
     }
   }))
 }
 
 // every area in AREAS order with its findings (an area with none has an empty list)
 export const groupByArea = (findings) => AREAS.map((a) => ({ ...a, findings: findings.filter((f) => f.area === a.id) }))
-export const statusOf = (f, statuses = {}) => statuses[f.id] ?? 'open'
+// a finding's status: the team's change on the page, else the one saved with it (EXT status), else To fix
+export const statusOf = (f, statuses = {}) => statuses[f.id] ?? f.status ?? 'todo'
+// the audit's own counts by priority (the header): every finding the audit found, whatever its status
+export function byPriority(findings) {
+  const out = { high: 0, medium: 0, low: 0 }
+  for (const f of findings) out[f.priority] += 1
+  return out
+}
+// open findings (To fix, In progress) by priority
 export function priorityCounts(findings, statuses = {}) {
   const out = { high: 0, medium: 0, low: 0 }
-  for (const f of findings) if (statusOf(f, statuses) === 'open') out[f.priority] += 1
+  for (const f of findings) if (isOpen(statusOf(f, statuses))) out[f.priority] += 1
   return out
 }
 export function statusCounts(findings, statuses = {}) {
-  const out = { open: 0, fixed: 0, ignored: 0 }
+  const out = { todo: 0, progress: 0, review: 0, fixed: 0, ignored: 0 }
   for (const f of findings) out[statusOf(f, statuses)] += 1
   return out
 }
 export const areaCounts = (findings, statuses = {}) => AREAS.map((a) => ({
   id: a.id, label: a.heading, short: a.short,
-  open: findings.filter((f) => f.area === a.id && statusOf(f, statuses) === 'open').length,
+  open: findings.filter((f) => f.area === a.id && isOpen(statusOf(f, statuses))).length,
   total: findings.filter((f) => f.area === a.id).length,
 }))
 // "Fix first": the High findings, in page order
@@ -404,10 +484,10 @@ export function healthScore({ byPriority, checksRun }) {
   const lost = Object.entries(byPriority ?? {}).reduce((n, [p, c]) => n + (PRIORITY_WEIGHT[p] ?? 0) * c, 0)
   return Math.max(0, Math.round(100 * (1 - lost / (3 * checksRun))))
 }
-// the quiet line under the score while findings are marked Fixed on the page (the score moves only at the next audit):
+// the quiet line under the score while findings wait in For review (marked fixed; the score moves only at the next audit):
 // "1 marked fixed, re-run to confirm"; null when none is. Counts findings, not pages.
 export function markedFixedNote(findings, statuses = {}) {
-  const n = findings.filter((f) => statusOf(f, statuses) === 'fixed').length
+  const n = findings.filter((f) => statusOf(f, statuses) === 'review').length
   return n ? `${n} marked fixed, re-run to confirm` : null
 }
 // the score now and its change since the audit before (null on a first audit)
@@ -429,7 +509,7 @@ export function areaRows(findings, history, statuses = {}) {
     if (series.length) series[series.length - 1] = now.length
     else series.push(now.length)
     const change = series.length > 1 ? series.at(-1) - series.at(-2) : null
-    return { ...a, series, change, total: now.length, open: now.filter((f) => statusOf(f, statuses) === 'open').length }
+    return { ...a, series, change, total: now.length, open: now.filter((f) => isOpen(statusOf(f, statuses))).length }
   })
 }
 // sort by 'change' (most improved first, then the rest) or 'open' (most open first); dir 'desc' | 'asc'; ties keep
@@ -453,7 +533,7 @@ const cap = (s) => s[0].toUpperCase() + s.slice(1)
 // in the most findings, how many fixes come with a snippet).
 export function summarize(a) {
   const high = a.findings.filter((f) => f.priority === 'high')
-  const pc = priorityCounts(a.findings)
+  const pc = byPriority(a.findings)
   const headline = high.length === 0 ? 'No High issues in this audit'
     : high.length === 1 ? 'One fix clears the High issue'
       : high.length === 2 ? 'Two fixes clear both High issues'
@@ -486,13 +566,15 @@ export const reviewOrder = (findings) => [...findings].sort((x, y) => PRIORITY[x
 export function reviewProgress(findings, statuses = {}) {
   const order = reviewOrder(findings)
   const segments = order.map((f) => statusOf(f, statuses))
-  const reviewed = segments.filter((s) => s !== 'open').length
-  return { reviewed, total: order.length, segments, next: order.find((f) => statusOf(f, statuses) === 'open') ?? null }
+  const reviewed = segments.filter((s) => !isOpen(s)).length
+  return { reviewed, total: order.length, segments, next: order.find((f) => isOpen(statusOf(f, statuses))) ?? null }
 }
 
-// a section's rows: the open and ignored ones in place, the fixed ones in a collapsed group at its end
+// a section's rows (list view): the open and ignored ones in place; marked fixed (For review) and Fixed in a
+// collapsed group at its end
+const done = (s) => s === 'review' || s === 'fixed'
 export function splitFixed(findings, statuses = {}) {
-  return { active: findings.filter((f) => statusOf(f, statuses) !== 'fixed'), fixed: findings.filter((f) => statusOf(f, statuses) === 'fixed') }
+  return { active: findings.filter((f) => !done(statusOf(f, statuses))), fixed: findings.filter((f) => done(statusOf(f, statuses))) }
 }
 
 // statuses with undo: every change keeps what it replaced, so "Undo" restores it. key: a finding id, or
@@ -539,11 +621,84 @@ export function parseJsonLd(text) { try { return JSON.parse(text) } catch { retu
 export const breadcrumbTrail = (ld) => (ld?.itemListElement ?? []).slice().sort((x, y) => x.position - y.position).map((x) => x.name)
 export const faqItems = (ld) => (ld?.mainEntity ?? []).map((q) => ({ q: q.name, a: q.acceptedAnswer?.text ?? '' }))
 
+// ---- Round 3: the board, its moves, filters, ordering, the timeline and the headline
+
+// a move as the team makes it: a manual "Fixed" lands in For review (only a re-audit confirms a fix)
+export const manualStatus = (to) => (to === 'fixed' ? 'review' : to)
+// a re-audit: what's in For review and no longer found → Fixed; what's in For review and still found → To fix.
+// Returns the status changes and an event per finding.
+export function reauditMoves(findings, statuses, noLongerFound, atIso) {
+  const gone = new Set(noLongerFound)
+  const patch = {}, events = {}
+  for (const f of findings) {
+    if (statusOf(f, statuses) !== 'review') continue
+    if (gone.has(f.id)) { patch[f.id] = 'fixed'; events[f.id] = { type: 'confirmed', at: atIso } }
+    else { patch[f.id] = 'todo'; events[f.id] = { type: 'reaudit', at: atIso, pages: f.pages.length } }
+  }
+  return { patch, events }
+}
+
+// the board: one column per status, cards in the given order; Ignored cards stay in To fix (dimmed there)
+export function boardColumns(cards, statuses = {}) {
+  const cols = BOARD.map((c) => ({ ...c, cards: [] }))
+  const at = Object.fromEntries(cols.map((c) => [c.id, c]))
+  for (const f of cards) {
+    const s = statusOf(f, statuses)
+    at[s === 'ignored' ? 'todo' : s].cards.push(f)
+  }
+  return cols
+}
+
+// filters: areas, priorities, assignees ('none' = unassigned) as Sets (empty = all), onlyNew
+export function filterFindings(list, { areas = new Set(), priorities = new Set(), assignees = new Set(), onlyNew = false } = {}, { assigneeOf = (f) => f.owner, isNew = () => false } = {}) {
+  return list.filter((f) => (!areas.size || areas.has(f.area)) && (!priorities.size || priorities.has(f.priority))
+    && (!assignees.size || assignees.has(assigneeOf(f) ?? 'none')) && (!onlyNew || isNew(f.id)))
+}
+export const activeFilterCount = (fl) => fl.areas.size + fl.priorities.size + fl.assignees.size + (fl.onlyNew ? 1 : 0)
+// ordering: 'priority' (High first, then the page's number) · 'pages' (most pages first) · 'newest' (latest found first)
+const foundAt = (f) => (f.events ?? []).find((e) => e.type === 'found')?.at ?? ''
+export const ORDERINGS = [{ id: 'priority', label: 'Priority' }, { id: 'pages', label: 'Pages affected' }, { id: 'newest', label: 'Newest' }]
+export function orderFindings(list, key = 'priority') {
+  const prio = (x, y) => PRIORITY[x.priority].rank - PRIORITY[y.priority].rank || (x.n ?? 99) - (y.n ?? 99)
+  const cmp = key === 'pages' ? (x, y) => y.pages.length - x.pages.length || prio(x, y)
+    : key === 'newest' ? (x, y) => foundAt(y).localeCompare(foundAt(x)) || prio(x, y) : prio
+  return [...list].sort(cmp)
+}
+
+// the area chips: open count now and the change since the audit before (fewer = ↘ good)
+export const areaChips = (findings, history, statuses = {}) => areaRows(findings, history, statuses).map((r) => ({ id: r.id, short: r.short, open: r.open, total: r.total, change: r.change }))
+
+// the timeline: oldest first, the latest `keep` shown, the older ones behind "Show n more events"
+export function collapseEvents(events, keep = 4, expanded = false) {
+  const list = [...events].sort((x, y) => x.at.localeCompare(y.at))
+  if (expanded || list.length <= keep + 1) return { hidden: 0, shown: list }
+  return { hidden: list.length - keep, shown: list.slice(-keep) }
+}
+export const commentCount = (events) => (events ?? []).filter((e) => e.type === 'comment').length
+
+// The header's headline: the AI summary in one sentence, numbers bold. Segments [{ t, b? }].
+// "10 issues hold back how AI reads financeofamerica.com. 2 are High."
+export function headlineOf(a) {
+  const n = a.findings.length
+  const high = a.findings.filter((f) => f.priority === 'high').length
+  if (!n) return [{ t: 'Nothing holds back how AI reads ' }, { t: a.site.domain, b: true }, { t: '.' }]
+  return [
+    { t: String(n), b: true }, { t: n === 1 ? ' issue holds back how AI reads ' : ' issues hold back how AI reads ' }, { t: a.site.domain }, { t: '. ' },
+    ...(high ? [{ t: String(high), b: true }, { t: high === 1 ? ' is High.' : ' are High.' }] : [{ t: 'None is High.' }]),
+  ]
+}
+
 // the page's view model. first: show it as the first audit (no audit before it)
 export function buildGeoTechAudit(sample = geoTechAuditSample, { first = false } = {}) {
   const r = sample.report
-  const findings = buildFindings(r)
+  // a first audit: nobody has worked on anything yet (every finding To fix, unassigned, found today)
+  const built = buildFindings(r)
+  const finishedAtIso = r.finishedAt ?? new Date(`${r.date} 12:00 UTC`).toISOString()
+  const findings = first ? built.map((f) => ({ ...f, status: 'todo', owner: null, events: [{ type: 'found', at: finishedAtIso, pages: f.pages.length }] })) : built
   const since = first ? null : sinceLastAudit(findings, sample.previous)
+  // confirmed fixed by this audit (earlier findings it no longer found): the board's Fixed column
+  const resolved = first ? [] : (r.resolved ?? []).map((x) => ({ id: slug(x.title), n: null, title: x.title, area: areaOfShort(x.areaShort), priority: parsePriority(x.priority).id,
+    verify: false, pages: [], found: [], steps: [], why: '', visual: null, owner: x.owner ?? null, status: 'fixed', events: x.events ?? [], resolved: true, siteWide: false }))
   const finishedAt = r.finishedAt ?? new Date(`${r.date} 12:00 UTC`).toISOString()
   const hist = first ? (sample.history ?? []).slice(0, 1) : (sample.history ?? [])
   const passed = buildPassed(r)
@@ -554,6 +709,7 @@ export function buildGeoTechAudit(sample = geoTechAuditSample, { first = false }
     finishedAt,
     pagesSampled: r.pagesSampled,
     findings,
+    resolved,
     areas: groupByArea(findings),
     passed,
     checksRun: hist[0]?.checksRun ?? findings.length + passed.length,

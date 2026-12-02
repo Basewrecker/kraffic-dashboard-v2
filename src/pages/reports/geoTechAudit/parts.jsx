@@ -42,15 +42,15 @@ export const fmtCountShort = (n, spec) => (n == null || !spec ? '—' : spec.uni
 // dropdown. Desktop: a menu under it; phones: a bottom sheet (always shows its chevron: no hover there).
 export function StatusMenu({ value, onChange, title }) {
   const [sheet, setSheet] = useState(false)
-  const label = FINDING_STATUSES.find((s) => s.id === value)?.label ?? 'Open'
-  const tone = value === 'fixed' ? 'text-[var(--rep-up-fg)]' : value === 'ignored' ? t3 : t2
+  const label = FINDING_STATUSES.find((s) => s.id === value)?.label ?? 'To fix'
+  const tone = value === 'fixed' ? 'text-[var(--rep-up-fg)]' : value === 'ignored' ? t3 : value === 'review' ? 'text-stone-800' : t2
   const trigger = `inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-md border border-transparent px-2 text-[13px] leading-[18px] outline-none transition-colors duration-150 group-hover/row:border-line group-hover/row:bg-raised group-focus-within/row:border-line hover:bg-tint focus-visible:ring-2 focus-visible:ring-focus max-md:border-line ${tone}`
   const inner = <>{value === 'fixed' && <Check size={14} aria-hidden />}{label}<ChevronDown size={14} className="text-stone-500 opacity-0 transition-opacity duration-150 group-hover/row:opacity-100 group-focus-within/row:opacity-100 max-md:opacity-100" aria-hidden /></>
   return (
     <span className="inline-flex" onClick={(e) => e.stopPropagation()}>
       <span className="hidden md:inline-flex">
         <ActionMenu label={`Status of “${title}”: ${label}`} heading="Status" className={trigger}
-          items={FINDING_STATUSES.map((s) => ({ label: s.label, checked: s.id === value, onClick: () => onChange(s.id) }))}>
+          items={FINDING_STATUSES.map((s) => ({ label: s.id === 'fixed' ? 'Fixed (re-run to confirm)' : s.label, checked: s.id === value, onClick: () => onChange(s.id) }))}>
           {inner}
         </ActionMenu>
       </span>

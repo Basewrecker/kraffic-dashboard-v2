@@ -45,7 +45,7 @@ test('the sample: Finance of America, 10 findings, High 2 · Medium 7 · Low 1, 
   assert.equal(a.findings.length, geoTechAuditSample.report.totalFindings)
   assert.equal(a.pagesSampled, 11)
   assert.equal(a.date, 'Dec 2')
-  assert.deepEqual(priorityCounts(a.findings), { high: 2, medium: 7, low: 1 })
+  assert.deepEqual(byPriority(a.findings), { high: 2, medium: 7, low: 1 })
   assert.ok(a.areas.every((g) => g.findings.length > 0))
 })
 
@@ -67,14 +67,16 @@ test('groupByArea lists every area, in order, even an empty one', () => {
   assert.deepEqual(groups.map((g) => g.findings.length), [0, 0, 0, 1, 0])
 })
 
-test('status counts follow the team’s changes; priority and area counts count open findings only', () => {
+test('status counts follow the team’s changes; priority and area counts count open findings (To fix, In progress)', () => {
   const { findings } = buildGeoTechAudit(geoTechAuditSample)
-  const statuses = { 'meta-title-issues': 'fixed', 'navigation-duplicated-in-page-markup': 'ignored' }
-  assert.deepEqual(statusCounts(findings), { open: 10, fixed: 0, ignored: 0 })
-  assert.deepEqual(statusCounts(findings, statuses), { open: 8, fixed: 1, ignored: 1 })
-  assert.deepEqual(priorityCounts(findings, statuses), { high: 1, medium: 7, low: 0 })
+  // saved with the sample: 2 In progress, 1 For review, the rest To fix
+  assert.deepEqual(statusCounts(findings), { todo: 7, progress: 2, review: 1, fixed: 0, ignored: 0 })
+  const statuses = { 'meta-title-issues': 'review', 'heading-tag-issues': 'ignored' }
+  assert.deepEqual(statusCounts(findings, statuses), { todo: 6, progress: 1, review: 2, fixed: 0, ignored: 1 })
+  assert.deepEqual(priorityCounts(findings, statuses), { high: 1, medium: 6, low: 0 })
+  assert.deepEqual(byPriority(findings), { high: 2, medium: 7, low: 1 }) // the audit's own counts don't move
   const onpage = areaCounts(findings, statuses).find((x) => x.id === 'onpage')
-  assert.deepEqual([onpage.open, onpage.total], [4, 5])
+  assert.deepEqual([onpage.open, onpage.total], [3, 5])
 })
 
 test('fixFirst: the High findings, in page order', () => {
@@ -116,7 +118,7 @@ test('the newest history entry matches the report', () => {
   const a = getGeoTechAudit()
   const [h] = geoTechAuditSample.history
   assert.equal(h.totalFindings, a.findings.length)
-  assert.deepEqual(h.byPriority, priorityCounts(a.findings))
+  assert.deepEqual(h.byPriority, byPriority(a.findings))
   for (const g of a.areas) assert.equal(h.byArea[g.id], g.findings.length)
   assert.equal(h.checksRun, a.findings.length + a.passed.length)
 })
@@ -128,15 +130,16 @@ test('areaRows: a series per area, oldest first; the change since the audit befo
   assert.deepEqual(crawl.series, [3, 3, 2, 1])
   assert.equal(crawl.change, -1)
   assert.equal(rows.find((r) => r.id === 'onpage').change, 2)
-  const after = areaRows(a.findings, a.history, { 'meta-title-issues': 'fixed' })
+  const after = areaRows(a.findings, a.history, { 'meta-title-issues': 'review' })
   assert.equal(after.find((r) => r.id === 'onpage').open, 4)
+  assert.equal(rows.find((r) => r.id === 'structure').open, 1) // the nav finding waits in For review
 })
 
 test('sortAreas: by change or open count, either way; ties keep the area order', () => {
   const a = getGeoTechAudit()
   const rows = areaRows(a.findings, a.history)
   assert.deepEqual(sortAreas(rows, 'change', 'asc').map((r) => r.id), ['crawlability', 'structure', 'social', 'performance', 'onpage'])
-  assert.deepEqual(sortAreas(rows, 'open', 'desc').map((r) => r.id).slice(0, 2), ['onpage', 'structure'])
+  assert.deepEqual(sortAreas(rows, 'open', 'desc').map((r) => r.id).slice(0, 2), ['onpage', 'crawlability'])
   assert.equal(sortAreas(rows), rows)
 })
 
@@ -151,13 +154,13 @@ test('summarize: written from the audit only', () => {
   assert.ok(!first.points.some((p) => p.id === 'new' || p.id === 'fixed')) // a first audit has nothing to compare
 })
 
-test('reviewProgress: High first; reviewed = fixed or ignored; next = the first still open', () => {
+test('reviewProgress: High first; reviewed = For review, Fixed or Ignored; next = the first still open', () => {
   const { findings } = getGeoTechAudit()
   const p0 = reviewProgress(findings)
-  assert.deepEqual([p0.reviewed, p0.total, p0.next.id], [0, 10, 'meta-title-issues'])
-  const p1 = reviewProgress(findings, { 'meta-title-issues': 'fixed', 'missing-or-placeholder-open-graph-share-image': 'ignored' })
-  assert.equal(p1.reviewed, 2)
-  assert.deepEqual(p1.segments.slice(0, 3), ['fixed', 'ignored', 'open'])
+  assert.deepEqual([p0.reviewed, p0.total, p0.next.id], [1, 10, 'meta-title-issues']) // the nav finding is in For review
+  const p1 = reviewProgress(findings, { 'meta-title-issues': 'review', 'missing-or-placeholder-open-graph-share-image': 'ignored' })
+  assert.equal(p1.reviewed, 3)
+  assert.deepEqual(p1.segments.slice(0, 3), ['review', 'ignored', 'todo'])
   assert.equal(p1.next.priority, 'medium')
 })
 
@@ -201,19 +204,100 @@ test('visual helpers: snippet cut, heading issues, schema previews', () => {
   assert.equal(parseJsonLd('{nope'), null)
 })
 
-import { markedFixedNote } from './geoTechAudit.js'
-test('markedFixedNote: the line under the score follows marks and undo; pages don’t count', () => {
+import {
+  activeFilterCount, areaChips, boardColumns, byPriority, collapseEvents, commentCount, filterFindings, headlineOf, manualStatus,
+  markedFixedNote, orderFindings, reauditMoves,
+} from './geoTechAudit.js'
+test('markedFixedNote: counts findings in For review; follows marks and undo; pages don’t count', () => {
   const { findings } = getGeoTechAudit()
-  assert.equal(markedFixedNote(findings), null)
+  assert.equal(markedFixedNote(findings), '1 marked fixed, re-run to confirm') // saved: the nav finding
+  assert.equal(markedFixedNote(getGeoTechAudit(true).findings), null) // a first audit
   let st = initialReview()
-  st = reviewReducer(st, { type: 'set', key: 'meta-title-issues', status: 'fixed' })
-  assert.equal(markedFixedNote(findings, st.statuses), '1 marked fixed, re-run to confirm')
-  st = reviewReducer(st, { type: 'set', key: 'heading-tag-issues', status: 'fixed' })
-  st = reviewReducer(st, { type: 'set', key: 'missing-meta-descriptions|x', status: 'fixed' })
-  st = reviewReducer(st, { type: 'set', key: 'navigation-duplicated-in-page-markup', status: 'ignored' })
+  st = reviewReducer(st, { type: 'set', key: 'meta-title-issues', status: manualStatus('fixed') })
   assert.equal(markedFixedNote(findings, st.statuses), '2 marked fixed, re-run to confirm')
-  st = reviewReducer(reviewReducer(reviewReducer(st, { type: 'undo' }), { type: 'undo' }), { type: 'undo' })
+  st = reviewReducer(st, { type: 'set', key: 'missing-meta-descriptions|x', status: 'review' })
+  st = reviewReducer(st, { type: 'set', key: 'navigation-duplicated-in-page-markup', status: 'ignored' })
   assert.equal(markedFixedNote(findings, st.statuses), '1 marked fixed, re-run to confirm')
-  st = reviewReducer(st, { type: 'undo' })
-  assert.equal(markedFixedNote(findings, st.statuses), null)
+  st = reviewReducer(reviewReducer(st, { type: 'undo' }), { type: 'undo' })
+  assert.equal(markedFixedNote(findings, st.statuses), '2 marked fixed, re-run to confirm')
+})
+
+// ---- round 3
+test('manualStatus: a manual Fixed lands in For review; other moves stand', () => {
+  assert.equal(manualStatus('fixed'), 'review')
+  for (const s of ['todo', 'progress', 'review', 'ignored']) assert.equal(manualStatus(s), s)
+})
+
+test('boardColumns: four columns in order; Ignored stays in To fix; confirmed fixes in Fixed', () => {
+  const a = getGeoTechAudit()
+  const cols = boardColumns([...a.findings, ...a.resolved])
+  assert.deepEqual(cols.map((c) => c.id), ['todo', 'progress', 'review', 'fixed'])
+  assert.deepEqual(cols.map((c) => c.cards.length), [7, 2, 1, 2])
+  const moved = boardColumns(a.findings, { 'heading-tag-issues': 'ignored', 'meta-title-issues': 'todo' })
+  assert.deepEqual(moved.map((c) => c.cards.length), [8, 1, 1, 0])
+  const first = boardColumns(getGeoTechAudit(true).findings) // a first audit: everything To fix, the rest empty
+  assert.deepEqual(first.map((c) => c.cards.length), [10, 0, 0, 0])
+})
+
+test('reauditMoves: For review and no longer found → Fixed; still found → back to To fix, with events', () => {
+  const { findings } = getGeoTechAudit()
+  const statuses = { 'meta-title-issues': 'review' }
+  const r = reauditMoves(findings, statuses, ['navigation-duplicated-in-page-markup'], '2026-12-02T16:20:00Z')
+  assert.deepEqual(r.patch, { 'navigation-duplicated-in-page-markup': 'fixed', 'meta-title-issues': 'todo' })
+  assert.equal(r.events['navigation-duplicated-in-page-markup'].type, 'confirmed')
+  assert.deepEqual(r.events['meta-title-issues'], { type: 'reaudit', at: '2026-12-02T16:20:00Z', pages: 3 })
+  assert.deepEqual(reauditMoves(findings, { 'navigation-duplicated-in-page-markup': 'todo' }, [], 'x').patch, {}) // nothing in For review
+})
+
+test('filterFindings: areas, priorities, assignees (none = unassigned) and New combine; empty sets mean all', () => {
+  const a = getGeoTechAudit()
+  const none = { areas: new Set(), priorities: new Set(), assignees: new Set(), onlyNew: false }
+  assert.equal(filterFindings(a.findings, none).length, 10)
+  assert.equal(activeFilterCount(none), 0)
+  const high = { ...none, priorities: new Set(['high']) }
+  assert.deepEqual(filterFindings(a.findings, high).map((f) => f.id), ['meta-title-issues', 'missing-or-placeholder-open-graph-share-image'])
+  const harshOnPage = { ...none, areas: new Set(['onpage']), assignees: new Set(['u2']) }
+  assert.deepEqual(filterFindings(a.findings, harshOnPage).map((f) => f.id), ['meta-title-issues'])
+  const unassigned = filterFindings(a.findings, { ...none, assignees: new Set(['none']) })
+  assert.equal(unassigned.length, 6)
+  const fresh = filterFindings(a.findings, { ...none, onlyNew: true }, { isNew: a.isNew })
+  assert.equal(fresh.length, 3)
+  assert.equal(activeFilterCount({ ...harshOnPage, onlyNew: true }), 3)
+})
+
+test('orderFindings: priority, pages affected, newest found', () => {
+  const { findings } = getGeoTechAudit()
+  assert.deepEqual(orderFindings(findings, 'priority').slice(0, 3).map((f) => f.n), [5, 9, 1])
+  assert.equal(orderFindings(findings, 'pages')[0].id, 'navigation-duplicated-in-page-markup') // 11 pages
+  const newest = orderFindings(findings, 'newest').slice(0, 3).map((f) => f.id)
+  assert.deepEqual(newest.sort(), ['heavy-eager-loaded-media-on-key-pages', 'missing-alt-text-alt-attributes-and-size-attributes', 'no-faqs-or-faq-schema-on-key-pages'])
+})
+
+test('areaChips: open count now and the change since the audit before', () => {
+  const a = getGeoTechAudit()
+  const chips = areaChips(a.findings, a.history)
+  assert.deepEqual(chips.map((c) => [c.id, c.open, c.change]), [['crawlability', 1, -1], ['structure', 1, 0], ['onpage', 5, 2], ['social', 1, 0], ['performance', 1, 0]])
+})
+
+test('collapseEvents: oldest first, the latest 4 shown, the rest behind "Show n more"; a single hidden one isn’t hidden', () => {
+  const ev = (d) => ({ type: 'x', at: `2026-11-${d}T00:00:00Z` })
+  const list = [ev('09'), ev('03'), ev('05'), ev('01'), ev('07'), ev('11'), ev('13')]
+  const c = collapseEvents(list)
+  assert.equal(c.hidden, 3)
+  assert.deepEqual(c.shown.map((e) => e.at.slice(8, 10)), ['07', '09', '11', '13'])
+  assert.equal(collapseEvents(list, 4, true).shown.length, 7)
+  assert.equal(collapseEvents(list.slice(0, 5)).hidden, 0) // 5 events: all shown rather than "Show 1 more"
+  const meta = getGeoTechAudit().findings.find((f) => f.id === 'meta-title-issues')
+  assert.equal(commentCount(meta.events), 2)
+})
+
+test('headlineOf: the summary as one sentence, numbers bold; singulars and no High read right', () => {
+  const a = getGeoTechAudit()
+  const text = (segs) => segs.map((x) => x.t).join('')
+  assert.equal(text(headlineOf(a)), '10 issues hold back how AI reads financeofamerica.com. 2 are High.')
+  assert.deepEqual(headlineOf(a).filter((x) => x.b).map((x) => x.t), ['10', '2'])
+  const one = { site: a.site, findings: [{ priority: 'high' }] }
+  assert.equal(text(headlineOf(one)), '1 issue holds back how AI reads financeofamerica.com. 1 is High.')
+  assert.equal(text(headlineOf({ site: a.site, findings: [{ priority: 'low' }, { priority: 'medium' }] })), '2 issues hold back how AI reads financeofamerica.com. None is High.')
+  assert.equal(text(headlineOf({ site: a.site, findings: [] })), 'Nothing holds back how AI reads financeofamerica.com.')
 })

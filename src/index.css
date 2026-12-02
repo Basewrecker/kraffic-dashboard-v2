@@ -1130,3 +1130,10 @@ html[data-theme="dark"] { --area-crawlability: #A3A8F0; --area-structure: #86C0E
 .gta-collapse { display: grid; grid-template-rows: 0fr; }
 .gta-collapse[data-open] { grid-template-rows: 1fr; }
 .gta-collapse > * { min-height: 0; overflow: hidden; }
+/* round 3: the board's columns fade in one after another on first load; a card that a re-audit confirms pops its check */
+@keyframes gta-pop { 0% { transform: scale(.6); opacity: 0; } 60% { transform: scale(1.15); opacity: 1; } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: no-preference) {
+  .gta-first .gta-col { animation: gta-rise 420ms cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--c, 0) * 110ms); }
+  .gta-pop { animation: gta-pop 520ms cubic-bezier(.34,1.4,.64,1) both; }
+  .gta-panel-in { transition: transform 260ms cubic-bezier(.2,.8,.2,1); }
+}

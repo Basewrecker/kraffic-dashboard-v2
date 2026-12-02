@@ -3,9 +3,9 @@ import { ArrowUpRight, Check, ChevronDown, ChevronRight, EyeOff } from 'lucide-r
 import Card from '../../../components/dashboard/Card'
 import SiteLogo from '../../../components/ui/SiteLogo'
 import { MenuSelect, MOBILE_TRIGGER } from '../../../components/dashboard/PageHeader'
-import { PRIORITY, plural, splitFixed } from '../../../data/geoTechAudit'
+import { PRIORITY, isOpen, plural, splitFixed } from '../../../data/geoTechAudit'
 import { FixSteps, PriorityPill, ReportTable, RichText, StatusMenu, affectedLabel, anchor, h3, t2, t3 } from './parts'
-import { AreaIcon, FaviconStack, NewChip, OwnerPicker, Ring } from './bits'
+import { AreaIcon, NewChip, OwnerPicker, Ring } from './bits'
 import FindingVisual from './Previews'
 
 // The findings, round 2: one section per area (icon, title, what it covers, a card of rows; the fixed ones collapse
@@ -38,12 +38,12 @@ export function FindingRow({ f, open, onToggle, status, setStatus, pageStatus, s
           {/* phones: priority, pages, owner and status under the title */}
           <div className="mt-2 flex items-center gap-2 md:hidden">
             <PriorityPill priority={f.priority} verify={f.verify} />
-            {f.pages.length > 0 && <FaviconStack pages={f.pages} domain={domain} />}
+            <span className={`text-[13px] tabular-nums ${t3}`}>{affectedLabel(f)}</span>
             <span className="ml-auto flex items-center gap-1"><OwnerPicker ownerId={owner} onChange={setOwner} title={f.title} /><StatusMenu value={status} onChange={setStatus} title={f.title} /></span>
           </div>
         </div>
         <span className="hidden md:block"><PriorityPill priority={f.priority} verify={f.verify} /></span>
-        <span className="hidden md:block">{f.pages.length ? <FaviconStack pages={f.pages} domain={domain} /> : <span className={`text-[13px] ${t3}`}>{affectedLabel(f)}</span>}</span>
+        <span className={`hidden text-[13px] tabular-nums md:block ${t2}`}>{affectedLabel(f)}</span>
         <span className="hidden md:block"><OwnerPicker ownerId={owner} onChange={setOwner} title={f.title} /></span>
         <span className="hidden justify-end md:flex"><StatusMenu value={status} onChange={setStatus} title={f.title} /></span>
         <ChevronDown size={16} className={`hidden shrink-0 text-stone-500 transition-transform duration-200 motion-reduce:transition-none md:block ${open ? 'rotate-180' : ''}`} aria-hidden />
@@ -181,7 +181,7 @@ export function AreaSection({ group, openIds, toggle, statusOf: st, setStatus, p
   const [showFixed, setShowFixed] = useState(false)
   const inPlace = group.findings.filter((f) => active.includes(f) || lingering.includes(f.id))
   const grouped = fixed.filter((f) => !lingering.includes(f.id))
-  const open = active.filter((f) => statuses[f.id] === 'open').length
+  const open = active.filter((f) => isOpen(statuses[f.id])).length
   const row = (f, fixing) => (
     <FindingRow key={f.id} f={f} open={openIds.has(f.id)} onToggle={() => toggle(f.id)} status={statuses[f.id]} setStatus={(s) => setStatus(f.id, s, f)}
       pageStatus={pageStatus} setPageStatus={setPageStatus} owner={owners[f.id]} setOwner={(o) => setOwner(f.id, o)} isNew={isNew(f.id)} domain={domain} fixing={fixing} />
@@ -205,7 +205,7 @@ export function AreaSection({ group, openIds, toggle, statusOf: st, setStatus, p
             <div className="border-t border-line" data-fixed-group={group.id}>
               <button type="button" onClick={() => setShowFixed((x) => !x)} aria-expanded={showFixed}
                 className="flex h-11 w-full items-center gap-2 px-5 text-left text-[13px] leading-[18px] font-medium text-stone-600 outline-none transition-colors duration-150 hover:bg-tint hover:text-stone-900 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus max-md:px-4">
-                <Check size={14} className="text-[var(--rep-up-fg)]" aria-hidden />Fixed <span className="tabular-nums text-stone-500">{grouped.length}</span>
+                <Check size={14} className="text-[var(--rep-up-fg)]" aria-hidden />Marked fixed <span className="tabular-nums text-stone-500">{grouped.length}</span>
                 <ChevronRight size={14} className={`ml-auto text-stone-500 transition-transform duration-200 ${showFixed ? 'rotate-90' : ''}`} aria-hidden />
               </button>
               <div className="gta-collapse" data-open={showFixed || undefined}><div><ul className="divide-y divide-[var(--div)] border-t border-[var(--div)]">{grouped.map((f) => row(f, false))}</ul></div></div>
