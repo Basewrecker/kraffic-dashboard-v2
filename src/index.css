@@ -1109,9 +1109,10 @@ html[data-theme="dark"] { --nc-unread: #3CCB7F; }
 /* ---- GEO Tech Audit (src/pages/reports/geoTechAudit), round 2 (owner, 2026-12-02) ----------------------------------
    Each area's own muted accent, for its icon tile and its dot in the side nav only. Green (--rep-up-*) only for
    Passed / Fixed / improving; red (--rep-down-*) for a worsening area; amber (--caution) for Medium findings. */
-:root { --area-crawlability: #5B63C9; --area-structure: #3A86BA; --area-onpage: #7A62C9; --area-social: #2B8F89; --area-performance: #6B7A90; }
-html[data-theme="dark"] { --area-crawlability: #8C92E6; --area-structure: #6FB0DD; --area-onpage: #A592E6; --area-social: #5CBFB9; --area-performance: #9AA8BC; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --area-crawlability: #8C92E6; --area-structure: #6FB0DD; --area-onpage: #A592E6; --area-social: #5CBFB9; --area-performance: #9AA8BC; } }
+:root { --area-crawlability: #5B63C9; --area-structure: #3A86BA; --area-onpage: #7A62C9; --area-social: #2B8F89; --area-performance: #6B7A90; --area-tile-mix: 13%; }
+/* dark: brighter accents and a stronger tile, so the icon stays above 3:1 against both the tile and the card */
+html[data-theme="dark"] { --area-crawlability: #A3A8F0; --area-structure: #86C0E8; --area-onpage: #B8A8F0; --area-social: #74D0CA; --area-performance: #B2BDCD; --area-tile-mix: 24%; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --area-crawlability: #A3A8F0; --area-structure: #86C0E8; --area-onpage: #B8A8F0; --area-social: #74D0CA; --area-performance: #B2BDCD; --area-tile-mix: 24%; } }
 /* first load only (the page adds .gta-first once): parts rise in sequence, lines draw, rings fill; reduced motion: none */
 @keyframes gta-rise { from { opacity: 0; transform: translateY(8px); } }
 @keyframes gta-draw { from { stroke-dashoffset: var(--len, 100); } }

@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ArrowDown, ArrowUpDown, Check, Sparkles } from 'lucide-react'
 import Card from '../../../components/dashboard/Card'
 import { useCountUp } from '../../../components/ui/motion'
-import { AREA, PRIORITIES, areaRows, priorityCounts, sortAreas, statusOf, summarize } from '../../../data/geoTechAudit'
+import { AREA, PRIORITIES, areaRows, markedFixedNote, priorityCounts, sortAreas, statusOf, summarize } from '../../../data/geoTechAudit'
 import { productName } from '../../../store/workspace'
 import { PriorityPill, affectedLabel, anchor, t2, t3 } from './parts'
 import { AreaDot, AreaIcon, ChangePill, Ring, Sparkline } from './bits'
@@ -68,6 +68,7 @@ export function Hero({ a, statuses, first }) {
   const pc = priorityCounts(a.findings, statuses)
   const open = pc.high + pc.medium + pc.low
   const { score, change, since } = a.trend
+  const fixedNote = markedFixedNote(a.findings, statuses)
   const [bar, setBar] = useState(!first || reduced())
   useEffect(() => { const t = requestAnimationFrame(() => setBar(true)); return () => cancelAnimationFrame(t) }, [])
   return (
@@ -82,6 +83,7 @@ export function Hero({ a, statuses, first }) {
               <div>
                 <p className="text-[14px] leading-5 font-medium text-stone-900">Health score</p>
                 {change != null && <p className="mt-1 flex items-center gap-1.5 text-[13px] leading-[18px] text-stone-600"><ChangePill change={change} higherIsBetter /><span>since {since}</span></p>}
+                {fixedNote && <p {...anchor('summary:score:marked-fixed')} className={`mt-1.5 text-[12px] leading-4 ${t3}`}>{fixedNote}</p>}
               </div>
             </div>
           )}
@@ -200,7 +202,8 @@ export function AreaTable({ a, statuses, go }) {
 }
 
 // ---- the side nav (lg+): areas only (icon, colour dot, open count), a highlight that slides to the one on screen
-export function AreaNav({ a, statuses, go }) {
+// stackArea (review mode): the nav follows the card in front instead of the scroll position
+export function AreaNav({ a, statuses, go, stackArea = null }) {
   const items = a.areas.map((g) => ({ id: `area-${g.id}`, area: g.id, label: g.short, n: g.findings.filter((f) => statusOf(f, statuses) === 'open').length }))
   const [cur, setCur] = useState(items[0].id)
   const refs = useRef({})
@@ -216,15 +219,16 @@ export function AreaNav({ a, statuses, go }) {
     window.addEventListener('scroll', on, { passive: true })
     return () => window.removeEventListener('scroll', on)
   }, [items.map((x) => x.id).join('|')]) // eslint-disable-line react-hooks/exhaustive-deps
-  useLayoutEffect(() => { const el = refs.current[cur]; if (el) setPill({ y: el.offsetTop, h: el.offsetHeight }) }, [cur])
+  const shown = stackArea ? `area-${stackArea}` : cur
+  useLayoutEffect(() => { const el = refs.current[shown]; if (el) setPill({ y: el.offsetTop, h: el.offsetHeight }) }, [shown])
   return (
     <nav aria-label="Areas" className="sticky top-6">
       <ul className="relative flex flex-col gap-0.5">
         {pill && <span aria-hidden className="gta-slide absolute inset-x-0 top-0 rounded-md bg-tint" style={{ transform: `translateY(${pill.y}px)`, height: pill.h }} />}
         {items.map((it) => (
           <li key={it.id} ref={(el) => (refs.current[it.id] = el)} className="relative">
-            <button type="button" onClick={() => go(it.id)} aria-current={cur === it.id ? 'location' : undefined}
-              className={`flex h-9 w-full items-center gap-2.5 rounded-md px-2 text-left text-[14px] leading-5 outline-none focus-visible:ring-2 focus-visible:ring-focus ${cur === it.id ? 'font-medium text-stone-900' : 'text-stone-600 hover:text-stone-900'}`}>
+            <button type="button" onClick={() => go(it.id)} aria-current={shown === it.id ? 'location' : undefined}
+              className={`flex h-9 w-full items-center gap-2.5 rounded-md px-2 text-left text-[14px] leading-5 outline-none focus-visible:ring-2 focus-visible:ring-focus ${shown === it.id ? 'font-medium text-stone-900' : 'text-stone-600 hover:text-stone-900'}`}>
               <AreaIcon id={it.area} size={22} />
               <span className="min-w-0 flex-1 truncate">{it.label}</span>
               <AreaDot id={it.area} />

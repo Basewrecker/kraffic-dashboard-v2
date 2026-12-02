@@ -14,7 +14,7 @@ import { EmptyStarter, NextSteps } from './Starter'
 import { RunningAudit } from './States'
 import { PAGE_PATH } from './Pdf'
 import { inkBtn, lineBtn, t2, t3 } from './parts'
-import { geoTechAuditRun, getGeoTechAudit, initialReview, reviewProgress, reviewReducer } from '../../../data/geoTechAudit'
+import { geoTechAuditRun, getGeoTechAudit, initialReview, reviewOrder, reviewProgress, reviewReducer } from '../../../data/geoTechAudit'
 import { productName } from '../../../store/workspace'
 import { linkClick } from '../../../router'
 
@@ -143,6 +143,16 @@ function Report({ a, q, toast, first, pdf, onRerun }) {
     const t = setTimeout(() => { opened.current = openParam; document.getElementById(findingDomId(openParam))?.scrollIntoView({ block: 'start' }) }, 160)
     return () => clearTimeout(t)
   }, [openParam])
+  // review mode: the card in front (the side nav follows its area) and the card an area jump brings forward
+  const [stackCur, setStackCur] = useState(null)
+  const [pinned, setPinned] = useState(null)
+  const goArea = (domId) => {
+    if (view !== 'stack' || !domId.startsWith('area-')) return go(domId)
+    const area = domId.slice(5)
+    const next = reviewOrder(a.findings).find((f) => f.area === area && (statuses[f.id] ?? 'open') === 'open')
+    if (next) { setPinned(next.id); requestAnimationFrame(() => document.getElementById('findings')?.scrollIntoView({ block: 'start' })) }
+    else toast(`Nothing left to review in ${a.areas.find((g) => g.id === area)?.short ?? 'this area'}`)
+  }
   const progress = reviewProgress(a.findings, statuses)
   const toReview = progress.total - progress.reviewed
 
@@ -156,14 +166,15 @@ function Report({ a, q, toast, first, pdf, onRerun }) {
   }, [])
 
   return (
-    <div className={`flex flex-col gap-8 ${firstLoad ? 'gta-first' : ''}`}>
+    // pb-24: room under the last content for the floating toolbar, so it never covers anything
+    <div className={`flex flex-col gap-8 pb-24 ${firstLoad ? 'gta-first' : ''}`}>
       <AiSummary a={a} first={firstLoad} />
       <Hero a={a} statuses={statuses} first={firstLoad} />
       <FixFirst a={a} statuses={statuses} go={go} />
       <AreaTable a={a} statuses={statuses} go={go} />
 
       <div ref={region} className="lg:grid lg:grid-cols-[200px_minmax(0,1fr)] lg:gap-10">
-        <aside className="hidden lg:block"><AreaNav a={a} statuses={statuses} go={go} /></aside>
+        <aside className="hidden lg:block"><AreaNav a={a} statuses={statuses} go={goArea} stackArea={view === 'stack' ? stackCur?.area ?? null : null} /></aside>
         <div className="flex min-w-0 flex-col gap-8">
           <div id="findings" className="flex scroll-mt-20 flex-col gap-3 md:flex-row md:items-end md:justify-between lg:scroll-mt-6">
             <div>
@@ -171,14 +182,14 @@ function Report({ a, q, toast, first, pdf, onRerun }) {
               <p className={`text-[14px] leading-5 ${t2}`}>{view === 'stack' ? 'One at a time, High first.' : 'By area, numbered as in the PDF.'}</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <JumpMenu areas={a.areas} go={go} passedCount={a.passed.length} />
+              <JumpMenu areas={a.areas} go={goArea} passedCount={a.passed.length} />
               {view === 'list' && <button type="button" onClick={() => setOpenIds(allOpen ? new Set() : new Set(a.findings.map((f) => f.id)))} className={`${lineBtn} shrink-0 max-lg:h-10 max-md:flex-1`}>{allOpen ? 'Collapse all' : 'Expand all'}</button>}
               {view === 'list' && toReview > 0 && <button type="button" onClick={() => setView('stack')} className={`${inkBtn} shrink-0 max-lg:h-10 max-md:flex-1`}><Layers size={14} aria-hidden />Review findings</button>}
             </div>
           </div>
           {view === 'stack' ? (
             <ReviewStack a={a} statuses={statuses} setStatus={(id, s, f) => setStatus(id, s, f)} future={future} setFuture={(id, on) => setFutureMap((m) => ({ ...m, [id]: on }))}
-              onDone={() => setView('list')} domain={a.site.domain} />
+              onDone={() => setView('list')} domain={a.site.domain} pinned={pinned} onCurrent={setStackCur} />
           ) : a.areas.map((g) => (
             <AreaSection key={g.id} group={g} openIds={openIds} toggle={toggle} statusOf={findingStatus} setStatus={(id, s, f) => setStatus(id, s, f)}
               pageStatus={(key) => statuses[key] ?? 'open'} setPageStatus={(key, s, p) => setStatus(key, s, null, p)}
@@ -188,7 +199,8 @@ function Report({ a, q, toast, first, pdf, onRerun }) {
         </div>
       </div>
 
-      <NextSteps toReview={toReview} onReview={() => { setView('stack'); go('findings') }} pdfHref={pdf} onPdf={linkClick(pdf)} onRerun={(e) => onRerun(e.currentTarget)} />
+      {/* Next steps: not in review mode (you're already reviewing) */}
+      {view === 'list' && <NextSteps toReview={toReview} onReview={() => { setView('stack'); go('findings') }} pdfHref={pdf} onPdf={linkClick(pdf)} onRerun={(e) => onRerun(e.currentTarget)} />}
 
       {/* the floating toolbar: Stacked / List */}
       <div className={`pointer-events-none fixed inset-x-0 bottom-5 z-40 flex justify-center transition-[opacity,transform] duration-200 ${inView ? 'translate-y-0 opacity-100' : 'translate-y-3 opacity-0'}`}>

@@ -203,12 +203,14 @@ height (`.gta-collapse`, grid rows 0fr → 1fr); the review deck uses a spring. 
 
 The round-1 URLs (empty, running, report, first, passed, PDF) are unchanged.
 
-## Health score (default — confirm)
+## Health score (approved by the owner, 2026-12-02)
 
 Every check can cost at most a High's weight (3); a finding costs its priority's weight (High 3 · Medium 2 · Low 1).
 **Score = 100 × (1 − weight lost ÷ (3 × checks run))**, rounded. Dec 2: 18 checks, High 2 · Medium 7 · Low 1 = 21 of 54
 lost → **61**. Nov 18: High 3 · Medium 4 · Low 2 = 19 → 65, so −4. Without the number of checks run, no score is shown.
-It's the audit's score: marking findings Fixed on the page doesn't change it (only the next audit does).
+It's the audit's score: marking findings Fixed on the page doesn't change it (only the next audit does). While any
+finding is marked Fixed, a quiet line under the score says so: "1 marked fixed, re-run to confirm" ("2 marked fixed,
+…"); it follows marks and undo live (`markedFixedNote`, tested; pages marked fixed don't count).
 
 ## The sample, round 2
 
@@ -252,12 +254,30 @@ mock; marked EXT in `data/geoTechAudit.js`):
 
 ## Decisions to confirm (round 2)
 
-- Health score formula above, and that marking Fixed doesn't move it (default — confirm).
 - Medium amber via `--caution` on the left bar and the pill's dot only; the pill text stays ink (default — confirm).
 - The AI summary's points: new, fixed, the busiest area, the page in the most findings, how many fixes come with a
   snippet (default — confirm).
 - Area accents (`--area-*`): indigo, blue, violet, teal, slate (default — confirm).
 - Review order: High first, then the page's numbers; Skip sends a card to the back (default — confirm).
 - The favicon stack repeats the site's favicon (every page is on one domain) (default — confirm).
-- The image grid shows file tiles in the mock; the app shows the images (default — confirm).
-- The PDF keeps round 1's layout (no visuals in it yet) (default — confirm).
+
+Settled by the owner (2026-12-02): the health score formula (approved, above); the alt-text grid shows file-name tiles
+in the mock, and the app shows the real thumbnails from each image's URL.
+
+## Review mode, after the lead's review
+
+- Next steps are hidden in Stacked mode (you're already reviewing), and the report keeps 96px under its last content
+  so the floating toolbar never covers anything, at any width.
+- In Stacked mode the side nav follows the card in front (its area is highlighted). Clicking an area brings that
+  area's first unreviewed card to the front; when the area has none left, a toast says "Nothing left to review in
+  <area>". The phone "Jump to" menu does the same.
+- Dark mode area tiles: brighter accents and a 24% tile (13% in light); each icon is 5.4–6.2:1 against its tile and
+  8.5–10.4:1 against the card.
+
+## Later (not this round)
+
+- **The PDF with the round-2 previews** (search snippets, share cards, chains, outlines, images, schema, eager vs lazy)
+  — the PDF keeps round 1's layout until then.
+- **Compare with last audit** — a view that sets two audits side by side, finding by finding. Needs the stored audit
+  history in "What the app must add"; until it exists, Next steps has no Compare card and Since last audit is the
+  comparison.

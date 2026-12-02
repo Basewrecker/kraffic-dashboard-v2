@@ -14,7 +14,7 @@ export const AREA_ICON = { crawlability: Route, structure: Network, onpage: File
 export function AreaIcon({ id, size = 32 }) {
   const Icon = AREA_ICON[id]
   return (
-    <span aria-hidden className="grid shrink-0 place-items-center rounded-lg" style={{ width: size, height: size, color: `var(--area-${id})`, background: `color-mix(in srgb, var(--area-${id}) 13%, transparent)` }}>
+    <span aria-hidden className="grid shrink-0 place-items-center rounded-lg" style={{ width: size, height: size, color: `var(--area-${id})`, background: `color-mix(in srgb, var(--area-${id}) var(--area-tile-mix), transparent)` }}>
       <Icon size={Math.round(size * 0.5)} strokeWidth={1.75} />
     </span>
   )

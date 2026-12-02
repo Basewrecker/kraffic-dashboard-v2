@@ -14,14 +14,18 @@ import FindingVisual from './Previews'
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const SEG = { fixed: 'var(--rep-up-fg)', ignored: 'var(--color-stone-400)', open: 'var(--data-track)' }
 
-export default function ReviewStack({ a, statuses, setStatus, future, setFuture, onDone, domain }) {
+// pinned: a finding id to bring to the front (the side nav's area jump); onCurrent(finding | null): the card in front
+export default function ReviewStack({ a, statuses, setStatus, future, setFuture, onDone, domain, pinned = null, onCurrent = () => {} }) {
   const progress = reviewProgress(a.findings, statuses)
   const order = reviewOrder(a.findings)
   const [skipped, setSkipped] = useState([])
   const [leaving, setLeaving] = useState(null) // { f, dir: -1 | 1 }
   const queue = order.filter((f) => (statuses[f.id] ?? 'open') === 'open' && f.id !== leaving?.f.id)
-  const deck = [...queue.filter((f) => !skipped.includes(f.id)), ...queue.filter((f) => skipped.includes(f.id))]
+  const base = [...queue.filter((f) => !skipped.includes(f.id)), ...queue.filter((f) => skipped.includes(f.id))]
+  const pin = base.find((f) => f.id === pinned)
+  const deck = pin ? [pin, ...base.filter((f) => f !== pin)] : base
   const cur = deck[0]
+  useEffect(() => { onCurrent(cur ?? null) }, [cur?.id]) // eslint-disable-line react-hooks/exhaustive-deps
   const decide = (s) => {
     if (!cur || leaving) return
     if (s === 'skip') { setSkipped((x) => [...x.filter((id) => id !== cur.id), cur.id]); return }

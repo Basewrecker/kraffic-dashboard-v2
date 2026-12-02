@@ -395,7 +395,7 @@ export const buildPassed = (report) => (report.passed ?? []).map((p) => ({ ...p,
 
 // ---- round 2: health score, area sparklines, the summary, review, the fixed group, undo, the visuals' helpers
 
-// Health score (default — confirm): every check can cost up to a High's weight (3); a finding costs its priority's
+// Health score (approved by the owner, 2026-12-02): every check can cost up to a High's weight (3); a finding costs its priority's
 // weight (High 3 · Medium 2 · Low 1). Score = 100 × (1 − weight lost ÷ (3 × checks run)), rounded. 18 checks with
 // High 2 · Medium 7 · Low 1 lose 21 of 54 → 61. null without the checks run (no number we can't explain).
 export const PRIORITY_WEIGHT = { high: 3, medium: 2, low: 1 }
@@ -403,6 +403,12 @@ export function healthScore({ byPriority, checksRun }) {
   if (!checksRun) return null
   const lost = Object.entries(byPriority ?? {}).reduce((n, [p, c]) => n + (PRIORITY_WEIGHT[p] ?? 0) * c, 0)
   return Math.max(0, Math.round(100 * (1 - lost / (3 * checksRun))))
+}
+// the quiet line under the score while findings are marked Fixed on the page (the score moves only at the next audit):
+// "1 marked fixed, re-run to confirm"; null when none is. Counts findings, not pages.
+export function markedFixedNote(findings, statuses = {}) {
+  const n = findings.filter((f) => statusOf(f, statuses) === 'fixed').length
+  return n ? `${n} marked fixed, re-run to confirm` : null
 }
 // the score now and its change since the audit before (null on a first audit)
 export function scoreTrend(history) {

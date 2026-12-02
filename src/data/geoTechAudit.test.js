@@ -200,3 +200,20 @@ test('visual helpers: snippet cut, heading issues, schema previews', () => {
   assert.equal(faqItems(parseJsonLd(faq.jsonld))[0].q, 'Who qualifies for a HECM?')
   assert.equal(parseJsonLd('{nope'), null)
 })
+
+import { markedFixedNote } from './geoTechAudit.js'
+test('markedFixedNote: the line under the score follows marks and undo; pages don’t count', () => {
+  const { findings } = getGeoTechAudit()
+  assert.equal(markedFixedNote(findings), null)
+  let st = initialReview()
+  st = reviewReducer(st, { type: 'set', key: 'meta-title-issues', status: 'fixed' })
+  assert.equal(markedFixedNote(findings, st.statuses), '1 marked fixed, re-run to confirm')
+  st = reviewReducer(st, { type: 'set', key: 'heading-tag-issues', status: 'fixed' })
+  st = reviewReducer(st, { type: 'set', key: 'missing-meta-descriptions|x', status: 'fixed' })
+  st = reviewReducer(st, { type: 'set', key: 'navigation-duplicated-in-page-markup', status: 'ignored' })
+  assert.equal(markedFixedNote(findings, st.statuses), '2 marked fixed, re-run to confirm')
+  st = reviewReducer(reviewReducer(reviewReducer(st, { type: 'undo' }), { type: 'undo' }), { type: 'undo' })
+  assert.equal(markedFixedNote(findings, st.statuses), '1 marked fixed, re-run to confirm')
+  st = reviewReducer(st, { type: 'undo' })
+  assert.equal(markedFixedNote(findings, st.statuses), null)
+})
