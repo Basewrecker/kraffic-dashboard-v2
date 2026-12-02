@@ -55,16 +55,19 @@ export default function ReviewStack({ a, statuses, setStatus, future, setFuture,
       </div>
 
       {/* the deck */}
-      <div className="relative mt-6 w-full max-w-[720px]" style={{ minHeight: cur || leaving ? 420 : 0 }}>
+      {/* the front card sets the deck's height; the cards behind are the same box, lower and smaller, their content
+          hidden, so only their edges show under it */}
+      <div className={`relative mt-6 w-full max-w-[720px] ${cur ? 'mb-7' : ''}`}>
         {[...(leaving ? [leaving.f] : []), ...deck.slice(0, 3)].map((f, i) => {
           const out = leaving?.f.id === f.id
           const pos = out ? 0 : leaving ? i - 1 : i
+          const front = pos === 0 && !out
           const style = out
             ? { transform: `translateX(${leaving.dir * 110}%) rotate(${leaving.dir * 4}deg)`, opacity: 0, zIndex: 10 }
             : { transform: `translateY(${pos * 14}px) scale(${1 - pos * 0.04})`, opacity: pos > 2 ? 0 : 1, zIndex: 5 - pos }
           return (
-            <Card key={f.id} data-review-card={f.id} aria-hidden={pos > 0 || out} className={`gta-spring ${pos === 0 && !out ? 'relative' : 'absolute inset-x-0 top-0'} overflow-hidden shadow-[0_8px_24px_rgb(0_0_0_/_0.06)]`} style={style}>
-              <ReviewCard f={f} a={a} domain={domain} inert={pos > 0 || out} />
+            <Card key={f.id} data-review-card={f.id} aria-hidden={!front} className={`gta-spring ${front ? 'relative' : 'absolute inset-0'} overflow-hidden shadow-[0_8px_24px_rgb(0_0_0_/_0.06)]`} style={style}>
+              <div className={front || out ? '' : 'invisible'}><ReviewCard f={f} a={a} domain={domain} inert={!front} /></div>
             </Card>
           )
         })}

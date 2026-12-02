@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
-import { ArrowDownRight, ArrowUpRight, FileText, Gauge, Minus, Network, Route, Share2, UserPlus } from 'lucide-react'
+import { ArrowDownRight, ArrowUpRight, FileText, Gauge, Network, Route, Share2, UserPlus } from 'lucide-react'
 import SiteLogo from '../../../components/ui/SiteLogo'
 import ActionMenu from '../../../components/audit/ActionMenu'
 import { seedMembers } from '../../team/team'
 import { plural } from '../../../data/geoTechAudit'
-import { anchor, t3 } from './parts'
+import { t3 } from './parts'
 
 // Round 2's small pieces: area icons, the change pill, the sparkline, the score ring, avatars and the favicon stack.
 const reduced = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -21,14 +21,15 @@ export function AreaIcon({ id, size = 32 }) {
 }
 export const AreaDot = ({ id }) => <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: `var(--area-${id})` }} />
 
-// fewer findings = green ↘, more = red ↗, the same = grey —; null = no audit before
-export function ChangePill({ change, unit = '' }) {
+// a change since the audit before. For findings fewer is better (green ↘), more is worse (red ↗); higherIsBetter
+// (the health score): up is green ↗, down is red ↘. Same = grey; null = no audit before
+export function ChangePill({ change, unit = '', higherIsBetter = false }) {
   if (change == null) return <span className={`text-[13px] ${t3}`}>—</span>
-  const good = change < 0, bad = change > 0
-  const Icon = good ? ArrowDownRight : bad ? ArrowUpRight : Minus
+  const good = higherIsBetter ? change > 0 : change < 0, bad = higherIsBetter ? change < 0 : change > 0
+  const Icon = change < 0 ? ArrowDownRight : change > 0 ? ArrowUpRight : null
   return (
     <span className={`inline-flex h-6 items-center gap-0.5 rounded-full px-2 text-[12px] leading-4 font-semibold tabular-nums ${good ? 'bg-[var(--rep-up-bg)] text-[var(--rep-up-fg)]' : bad ? 'bg-[var(--rep-down-bg)] text-[var(--rep-down-fg)]' : 'bg-tint text-stone-600'}`}>
-      <Icon size={13} strokeWidth={2.25} aria-hidden />{change === 0 ? '0' : `${change > 0 ? '+' : '−'}${Math.abs(change)}`}{unit}
+      {Icon && <Icon size={13} strokeWidth={2.25} aria-hidden />}{change === 0 ? 'Same' : `${change > 0 ? '+' : '−'}${Math.abs(change)}`}{change === 0 ? '' : unit}
       <span className="sr-only">{good ? ' fewer' : bad ? ' more' : ' no change'}</span>
     </span>
   )
@@ -97,7 +98,7 @@ export function OwnerPicker({ ownerId, onChange, title }) {
 export function FaviconStack({ pages, domain }) {
   const shown = pages.slice(0, 3)
   return (
-    <span className="inline-flex items-center gap-1.5" {...anchor('pages-stack')}>
+    <span className="inline-flex items-center gap-1.5">
       <span className="flex -space-x-1.5" aria-hidden>
         {shown.map((p) => <span key={p.key} className="rounded-full ring-2 ring-[var(--color-surface)]"><SiteLogo domain={domain} name={p.title ?? p.path} className="h-5 w-5 rounded-full" initialClass="text-[9px]" /></span>)}
       </span>

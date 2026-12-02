@@ -81,7 +81,7 @@ export function Hero({ a, statuses, first }) {
               </Ring>
               <div>
                 <p className="text-[14px] leading-5 font-medium text-stone-900">Health score</p>
-                {change != null && <p className="mt-1 flex items-center gap-1.5 text-[13px] leading-[18px] text-stone-600"><ChangePill change={change} /><span>since {since}</span></p>}
+                {change != null && <p className="mt-1 flex items-center gap-1.5 text-[13px] leading-[18px] text-stone-600"><ChangePill change={change} higherIsBetter /><span>since {since}</span></p>}
               </div>
             </div>
           )}

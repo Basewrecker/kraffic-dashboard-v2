@@ -140,3 +140,124 @@ America", names the file.
 `finishedAt`, the sampled pages with titles, per-finding affected pages with counts, step snippets, the passed checks,
 the previous audit's finding titles and priorities (the app keeps only the latest report, in localStorage), a progress
 endpoint for the running state, and a store for each finding's status. Everything else is in today's response.
+
+---
+
+# Round 2 (owner, 2026-12-02): hierarchy, visuals and life
+
+The owner's round-2 brief overrides round 1 where they differ: Medium is amber (`--caution`), status is quiet text
+with the dropdown on hover / focus, the "By area" bars and contents list are replaced by the areas' sparkline table
+and an areas-only side nav. Patterns taken from uistacks.dev by name only (Review stack, Starter cards, AI summary,
+Swipe row, Sparkline table, Avatar, Floating toolbar), rebuilt with our components and tokens. Type is Sentiment's:
+section titles 18/600, big numbers 26–32/600 tabular, labels regular and muted.
+
+## The page, top to bottom
+
+1. **AI summary** — a headline that writes itself in on first load ("Two fixes clear both High issues"), one
+   supporting line, 3 key points and "+ 2 more", byline "Summarized by Auden AI" (the host's product name,
+   `store/workspace` `productName()`). Written by `summarize(a)` in `data/geoTechAudit.js` from the audit only
+   (tested). In the app the model writes it, grounded in the same fields; the mock's function is the spec of what it
+   may say.
+2. **Hero** — the health score in a ring (counts up, ring fills) with its change since the audit before
+   (`−4 since Nov 18`, red because the score fell); "10 open findings" and 2 High · 7 Medium · 1 Low as big numbers
+   with the segmented bar (fills on load); on the right, Since last audit: New 3 · Fixed 2 (green) · Still open 7, and
+   the two fixed checks by name.
+3. **Fix first** — the High findings as cards, each with its mini preview (search snippets for Meta title issues,
+   share cards for the Open Graph image). A card opens its finding and scrolls to it.
+4. **Areas** — the sparkline table: icon in the area's muted accent, name and one line, a sparkline of its findings
+   over the last 4 audits, a change pill (fewer = green ↘, more = red ↗, Same = grey), the open count big. Sortable by
+   Change and Open; a row jumps to its section.
+5. **Findings** — areas-only sticky side nav (icon, colour dot, open count, a sliding highlight); below lg a "Jump to"
+   menu. Rows: a 3px severity bar on the left edge, number, title (+ the tinted New chip), priority pill, the pages as
+   a favicon stack ("+7"), the owner (initials from the Team page, a dashed slot when unassigned; a menu to assign),
+   status as quiet text (a dropdown on hover / focus; on phones a bottom sheet). Open (smooth height): the visual,
+   what we found, affected pages (favicon, title, path, count; hover: Mark fixed · Ignore · Open page; touch: swipe
+   left for Fixed / Ignore, right for Open page), why it matters, how to fix with copyable snippets. Marking a finding
+   Fixed shows a check and fades the row for 0.6s, then it joins a collapsed "Fixed n" group at the end of its section.
+   Every status change (finding or page) shows a toast with Undo ("Marked fixed · Undo"); undo goes back one change.
+6. **Review mode** (`?view=stack`, "Review findings") — the findings as a stacked deck, High first: one card per
+   finding with its mini preview, the pages and the fix; Mark fixed (F), Ignore (I), Skip (S). Progress segments on
+   top ("2 of 10 reviewed"; green fixed, grey ignored, the current one outlined). The card leaves to the side and the
+   next rises into place (spring). Under the card, when the finding has pages: "Ignore this check on these pages in
+   future audits". The floating toolbar at the bottom switches Stacked / List (List = the sections).
+7. **Passed checks** — "8 of 18 checks passed" with a green ring; open: a grid of green-check chips.
+8. **Next steps** — starter cards for actions the page has: Review findings, Download PDF, Re-run the audit. ("Compare
+   with last audit" is left out: there is no compare view; Since last audit is the comparison.)
+9. **Empty state** — "Run GEO Tech Audit" in the header only; a 2 × 3 grid of starter cards (one per area: what we
+   check, about how long; and "What you'll get"); arrow keys move between them.
+
+Colour: green (`--rep-up-*`) only for Passed / Fixed / an improving change; red for High, a worsening change and the
+broken parts of a visual; amber (`--caution`) for Medium (owner's ruling for this page); area accents
+(`--area-<id>`, index.css) only on the area icons and nav dots.
+
+Motion, first load only (`.gta-first` on the report for 2.6s): the summary writes in, the score and counts count up,
+the ring and the severity bar fill, the sparklines draw, the cards rise in sequence. Expand / collapse animates its
+height (`.gta-collapse`, grid rows 0fr → 1fr); the review deck uses a spring. All of it is off under reduced motion.
+
+## Round 2 URLs
+
+| State | URL |
+|---|---|
+| Review mode | `/reports/technical-geo-audit?view=stack` |
+| A finding of each visual type open | `?open=meta-title-issues` (search snippet, title) · `missing-meta-descriptions` (snippet, description) · `missing-or-placeholder-open-graph-share-image` (share card) · `non-canonical-forms-of-internal-links` (chain) · `heading-tag-issues` (outline) · `missing-alt-text-alt-attributes-and-size-attributes` (images) · `pages-lack-breadcrumblist-structured-data` (schema, breadcrumb) · `no-faqs-or-faq-schema-on-key-pages` (schema, FAQ) · `heavy-eager-loaded-media-on-key-pages` (eager vs lazy) |
+
+The round-1 URLs (empty, running, report, first, passed, PDF) are unchanged.
+
+## Health score (default — confirm)
+
+Every check can cost at most a High's weight (3); a finding costs its priority's weight (High 3 · Medium 2 · Low 1).
+**Score = 100 × (1 − weight lost ÷ (3 × checks run))**, rounded. Dec 2: 18 checks, High 2 · Medium 7 · Low 1 = 21 of 54
+lost → **61**. Nov 18: High 3 · Medium 4 · Low 2 = 19 → 65, so −4. Without the number of checks run, no score is shown.
+It's the audit's score: marking findings Fixed on the page doesn't change it (only the next audit does).
+
+## The sample, round 2
+
+The builder's "Missing alt text, alt attributes and size attributes" (Medium, On-page) replaces "XML sitemap lists URLs
+that should not be there", so every visual has a finding behind it; "XML sitemap lists only useful URLs" joins the
+passed checks. Still High 2 · Medium 7 · Low 1, 10 findings, 18 checks, all 5 areas (Crawlability 1, Site structure 2,
+On-page 5, Social sharing 1, Performance 1). Since Nov 18: New 3 (alt text, FAQ schema, eager media), Fixed 2,
+Still open 7.
+
+## What the app must add
+
+Everything the round-2 visuals read that `lib/technical-geo-audit.js` doesn't return today (all optional in the
+mock; marked EXT in `data/geoTechAudit.js`):
+
+| Field | Used by | What the builder would capture |
+|---|---|---|
+| `history: [{ finishedAt, totalFindings, checksRun, byPriority, byArea }]` | health score and its change, area sparklines and change pills, Since last audit | each audit's counts, kept per audit (the app keeps only the latest report, in the browser) |
+| `previous.findings: [{ title, priority }]` | Since last audit, New chips, the AI summary's new / fixed points | the audit before's findings |
+| `checksRun` | health score, "8 of 18 checks passed" | the number of checks run |
+| `passed: [{ areaShort, title, detail }]` | Passed checks | the checks that found nothing |
+| `finding.visual` kind `serp`: `results: [{ url, title, description, fallback }]`, `suggested` | search snippet preview | each affected page's `<title>`, meta description, and its first paragraph (what search shows instead) |
+| kind `og`: `cards: [{ url, title, description, image }]`, `suggested` | share card preview | each page's og:title / og:description / og:image |
+| kind `chain`: `chains: [{ on, from, hops: [{ status, to?, canonical? }] }]` | redirect chain | each non-canonical link's hops (the builder already follows redirects hop by hop for its redirect finding) |
+| kind `outline`: `pages: [{ url, headings: [{ level, text }] }]` | heading tree | the H1–H3 outline per page (the builder reads the tags; it keeps counts only) |
+| kind `images`: `images: [{ page, src, width, height }]` | image grid | the images without alt (src already in the table), their sizes; the app shows the image itself |
+| kind `schema`: `{ schema, url, title, description, jsonld }` | schema preview | the page the preview uses; the JSON-LD is the recommendation's snippet |
+| kind `media`: `pages: [{ url, eager, lazy }]` | eager vs lazy bars | the lazy count beside the eager count it has |
+| recommendation items `{ text, code: { lang, text } }` | copyable snippets | snippets per step |
+| `finding.affected: [{ url, count }]`, `finding.count` | pages list with counts, favicon stack | every affected page, with a per-page count |
+| `finding.owner` (Team member id) | owner avatar / assign | an assignee per finding, saved |
+| status per finding and per page (`open · fixed · ignored`) | quiet status, fixed group, review deck, undo | saved per finding and per (finding, page) |
+| "ignore this check on these pages in future audits" | review deck toggle | a per-check, per-page ignore list the builder skips |
+| `report.pages: [{ url, title }]` | page titles in lists | the sampled pages' titles |
+| `AREA_TIME` | empty state starter cards | typical time per area |
+
+## Comment anchors added in round 2
+
+`summary:ai`, `summary:ai:line`, `summary:point:<id>` (new · fixed · area · page · snippets), `summary:score`,
+`area-row:<area>`, `finding:<id>:preview` (the visual), `review` (the deck), `starter:<area>` and
+`starter:what-you-get`, `next:<review|pdf|rerun>`, `schema:<type>` (the schema preview's code). Round 1's anchors stay.
+
+## Decisions to confirm (round 2)
+
+- Health score formula above, and that marking Fixed doesn't move it (default — confirm).
+- Medium amber via `--caution` on the left bar and the pill's dot only; the pill text stays ink (default — confirm).
+- The AI summary's points: new, fixed, the busiest area, the page in the most findings, how many fixes come with a
+  snippet (default — confirm).
+- Area accents (`--area-*`): indigo, blue, violet, teal, slate (default — confirm).
+- Review order: High first, then the page's numbers; Skip sends a card to the back (default — confirm).
+- The favicon stack repeats the site's favicon (every page is on one domain) (default — confirm).
+- The image grid shows file tiles in the mock; the app shows the images (default — confirm).
+- The PDF keeps round 1's layout (no visuals in it yet) (default — confirm).

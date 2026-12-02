@@ -1,5 +1,4 @@
-import { useState } from 'react'
-import { ArrowRight, ChevronDown, ImageOff } from 'lucide-react'
+import { ArrowRight, ChevronDown, Image as ImageIcon, ImageOff } from 'lucide-react'
 import SiteLogo from '../../../components/ui/SiteLogo'
 import { LIMITS, breadcrumbTrail, cutText, faqItems, headingIssues, parseJsonLd, plural } from '../../../data/geoTechAudit'
 import { CodeBlock, anchor, t2, t3 } from './parts'
@@ -46,7 +45,7 @@ function Result({ r, field, dupes, compact }) {
 function Serp({ v, mini }) {
   const titles = new Map()
   for (const r of v.results) titles.set(r.title, (titles.get(r.title) ?? 0) + 1)
-  const list = mini ? v.results.slice(0, 1) : v.results
+  const list = mini && v.field !== 'title' ? v.results.slice(0, 1) : v.results
   return (
     <div className={`${frame} p-4`}>
       <p className={label}>{v.field === 'title' ? `How these pages show in search${titles.size < v.results.length ? ' · same title on ' + plural(v.results.length, 'page') : ''}` : 'How these pages show in search'}</p>
@@ -154,19 +153,18 @@ function Outline({ v, mini }) {
   )
 }
 
-// ---- the images themselves (their URLs), with their sizes; a file tile when one doesn't load
+// ---- the images: one tile each with its file name and size. In the app the tile shows the image itself (its URL is in
+// the report); the mock's sample URLs aren't real images, so it shows the file instead of loading them.
 function Thumb({ img }) {
-  const [broken, setBroken] = useState(false)
   const file = img.src.split('/').pop()
   return (
     <figure className="min-w-0">
       <div className="grid aspect-[4/3] place-items-center overflow-hidden rounded-lg border border-line bg-tint">
-        {broken ? <span className="px-2 text-center"><ImageOff size={16} className="mx-auto text-stone-500" aria-hidden /><span className={`mt-1 block break-all text-[11px] leading-4 ${t3}`}>{file}</span></span>
-          : <img src={img.src} alt="" loading="lazy" onError={() => setBroken(true)} className="h-full w-full object-cover" />}
+        <span className="px-2 text-center"><ImageIcon size={20} className="mx-auto text-stone-500" aria-hidden /><span className={`mt-1 block text-[11px] leading-4 tabular-nums ${t3}`}>{img.width ? `${img.width} × ${img.height}` : 'no size'}</span></span>
       </div>
       <figcaption className="mt-1 min-w-0">
-        <span className="block truncate text-[12px] leading-4 text-stone-800">{file}</span>
-        <span className={`block text-[11px] leading-4 tabular-nums ${img.width ? t3 : 'text-[var(--rep-down-fg)]'}`}>{img.width ? `${img.width} × ${img.height} · no alt` : 'No alt · no size'}</span>
+        <span className="block truncate text-[12px] leading-4 text-stone-800" title={img.src}>{file}</span>
+        <span className={`block text-[11px] leading-4 ${img.width ? t3 : 'text-[var(--rep-down-fg)]'}`}>{img.width ? 'No alt' : 'No alt · no size'} · {pathOf(img.page)}</span>
       </figcaption>
     </figure>
   )

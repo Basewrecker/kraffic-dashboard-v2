@@ -116,7 +116,7 @@ function PageRow({ f, p, status, set, domain }) {
   const drag = useRef(null)
   const spec = f.countSpec
   const count = spec && p.count != null ? (spec.unit === 'ms' ? `${p.count.toLocaleString('en-US')} ms` : plural(p.count, spec.unit)) : null
-  const onDown = (e) => { if (!touch()) return; drag.current = { x: e.clientX, base: open === -1 ? LEFT : open === 1 ? RIGHT : 0 } }
+  const onDown = (e) => { if (!touch()) return; e.currentTarget.setPointerCapture?.(e.pointerId); drag.current = { x: e.clientX, base: open === -1 ? LEFT : open === 1 ? RIGHT : 0 } }
   const onMove = (e) => { if (!drag.current) return; setDx(Math.max(LEFT - 20, Math.min(RIGHT + 20, drag.current.base + e.clientX - drag.current.x))) }
   const onUp = () => {
     if (!drag.current) return
@@ -139,7 +139,7 @@ function PageRow({ f, p, status, set, domain }) {
         </span>
       </div>
       <div onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
-        className={`group/page relative flex min-h-14 items-center gap-3 bg-surface px-3 py-2 ${drag.current ? '' : 'gta-slide'}`} style={{ transform: `translateX(${shift}px)`, touchAction: 'pan-y' }}>
+        className={`group/page relative flex min-h-14 select-none items-center gap-3 bg-surface px-3 py-2 [&_img]:pointer-events-none ${drag.current ? '' : 'gta-slide'}`} style={{ transform: `translateX(${shift}px)`, touchAction: 'pan-y' }}>
         <span className={done ? 'opacity-50' : ''}><SiteLogoSmall domain={domain} /></span>
         <span className={`min-w-0 flex-1 ${done ? 'opacity-60' : ''}`}>
           <span className={`block truncate text-[14px] leading-5 ${done ? 'text-stone-600 line-through decoration-[var(--color-line-strong)]' : 'text-stone-900'}`}>{p.title ?? p.path}</span>
