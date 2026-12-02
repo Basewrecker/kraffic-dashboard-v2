@@ -31,7 +31,7 @@ export const currentBrand = workspaceDirectory.flatMap((c) => c.brands.map((b) =
   ?? { ...workspaceDirectory[0].brands[0], client: workspaceDirectory[0].client, clientId: workspaceDirectory[0].id }
 
 // The features switched on for the account (the backend's per-account flags). Off: the Overview drops the marketplace
-// cards (ecommerce); Structured Data and Site Audit show FeatureOff. Preview: ?off=ecommerce,structuredData,siteAudit
+// cards (ecommerce); Structured Data and GEO Audit show FeatureOff. Preview: ?off=ecommerce,structuredData,siteAudit
 const featuresOff = (() => { try { return (new URLSearchParams(window.location.search).get('off') || '').split(',') } catch { return [] } })()
 export const account = {
   name: currentBrand.name,
@@ -1265,7 +1265,8 @@ export const appTracking = {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// Site Audit (/audit). Shaped like the production API (harshranjandas/kraffic.ai, apps/api):
+// The old Site Audit's crawl (dermasuri.com). /audit is now the GEO Audit (data/audit.js); this crawl stays for
+// Toolkit → Experiments (its page list). Shaped like the production API (harshranjandas/kraffic.ai, apps/api):
 //   GET  /projects/:id/pages/checks   → { checks: CheckDefinition[] }  { id, group, label, rule, fix, heuristic }
 //   GET  /projects/:id/pages/sync     → { running, lastFinished: SyncView, website, found, read }
 //   GET  /projects/:id/pages          → { items: [{ id, url, path, title, pageType, state, words, failedChecks, … }] }
@@ -2058,7 +2059,7 @@ export const execReportSections = {
   citations: { label: 'Citations', summary: 'AI cited your pages 36 times. 14 sites cite competitors but not you yet.', items: [
     { label: 'Citations to your site', value: 36, meta: '▲ 8 vs last period' }, { label: 'Your pages cited', value: 7, meta: 'The vitamin C serum leads' },
     { label: 'Share of citations', value: '18%', meta: 'Of all sources cited' }, { label: 'Sites to win', value: 14, meta: 'Cite competitors only' }] },
-  audit: { label: 'Site Audit', summary: 'Your site scores 82. 23 issues were fixed; 6 pages still fail a check AI relies on.', items: [
+  audit: { label: 'GEO Audit', summary: 'Your site scores 82. 23 issues were fixed; 6 pages still fail a check AI relies on.', items: [
     { label: 'Site score', value: 82, meta: '▲ 4 vs last period' }, { label: 'Pages crawled', value: 412, meta: 'Every page on the sitemap' },
     { label: 'Issues fixed', value: 23, meta: 'Since the last report' }, { label: 'Pages still failing', value: 6, meta: 'Mostly missing answers' }] },
   structured: { label: 'Structured Data', summary: '64% of pages now describe themselves to AI with schema, up from 51%.', items: [

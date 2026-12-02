@@ -62,7 +62,7 @@ export const TYPES = {
     ['rising-search', 'A fast-rising Google search you don’t track'],
     ['mentions', 'Trends mentions moved'],
     ['content', 'Content pages named by AI changed'],
-    ['audit', 'Site Audit score moved'],
+    ['audit', 'GEO Audit findings changed'],
     ['structured', 'Structured data changed'],
   ],
   system: [

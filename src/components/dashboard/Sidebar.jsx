@@ -30,10 +30,10 @@ export const groups = [
     { label: 'Content', icon: PenLine, href: '/opportunities/content', beta: true }, // the app's icon (synced 2026-11-15)
   ] },
   { label: 'Optimize', items: [
-    // the app's order (synced 2026-11-15): Structured Data, Fact Check, Site Audit, Toolkit
+    // the app's order (synced 2026-11-15): Structured Data, Fact Check, GEO Audit (was Site Audit; owner, 2026-12-02), Toolkit
     { label: 'Structured Data', icon: Code2, href: '/structured-data' },
     { label: 'Fact Check', icon: Globe, href: '/website-facts', beta: true }, // the app's "Website facts", renamed (owner, 2026-11-11); Beta pill
-    { label: 'Site Audit', icon: ScanSearch, href: '/audit' },
+    { label: 'GEO Audit', icon: ScanSearch, href: '/audit' },
     { label: 'Toolkit', icon: Puzzle, href: '/more-tools' },
   ] },
   { label: 'Settings', items: [
