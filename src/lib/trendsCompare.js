@@ -46,3 +46,20 @@ export function periodWords(value, today) {
   return (PERIOD_OPTIONS.find((o) => o.id === value.period) ?? PERIOD_OPTIONS.at(-1)).short
 }
 export const againstWords = (value) => (value.against === 'year' ? 'vs a year earlier' : 'vs preceding period')
+
+// the earlier period drawn on the chart (as the app's compareIn basePoints, owner 2026-12-02): the selected term's
+// compared points (interestOverTime's `before`), each on the shown period's axis (i) and carrying its OWN date (at, ms;
+// the hover card names it). The same shift as the data: the compared range's start moved onto the shown range's.
+//   points: [{ iso, before: { [term]: n | null } | null }] → [{ i, at, value }] ([] with no comparison)
+export function earlierPoints(points, term, range, compared) {
+  if (!compared || !range) return []
+  const shift = at(range.from) - at(compared.from)
+  return (points || []).map((p, i) => ({ i, at: at(p.iso) - shift, value: p.before?.[term] ?? null }))
+}
+
+// a range's dates for the comparison legend (as the app's spanText): "Oct 27 – Nov 23, 2026"; both years when they
+// differ ("Nov 25, 2025 – Nov 23, 2026")
+export function spanWords(from, to) {
+  const y = (d) => d.slice(0, 4)
+  return y(from) === y(to) ? `${fmtDate(from)} – ${fmtDate(to, true)}` : `${fmtDate(from, true)} – ${fmtDate(to, true)}`
+}

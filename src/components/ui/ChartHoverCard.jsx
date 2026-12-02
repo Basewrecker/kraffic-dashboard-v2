@@ -7,13 +7,14 @@ import { reducedMotion } from '../../lib/motionTokens'
 // hovered series white), the value, and the change since the compared point as ↑n / ↓n. No value reads "—".
 // It follows the pointer inside its chart (flipping to the pointer's left near the right edge) and fades in 120ms.
 //   <div className="relative"> <svg>… <HoverMarks …/></svg> <ChartHoverCard show x y bounds title rows activeId /> </div>
-//   rows: [{ id, name, color, value, valueText?, change?, logo? }] · x, y: the pointer, in the wrapper's pixels
-export default function ChartHoverCard({ show, x = 0, y = 0, bounds, title, rows = [], activeId }) {
+//   rows: [{ id, name, label?, wrap?, color, value, valueText?, change?, logo? }] · x, y: the pointer, in the wrapper's pixels
+//   sort: false keeps the rows in the order given (Trends' comparison: current, comparison, then the other terms)
+export default function ChartHoverCard({ show, x = 0, y = 0, bounds, title, rows = [], activeId, sort = true }) {
   const box = useRef(null)
   const [size, setSize] = useState({ w: 0, h: 0 })
   // keep the last content on screen while the card fades out
-  const last = useRef({ title, rows, activeId })
-  if (show) last.current = { title, rows, activeId }
+  const last = useRef({ title, rows, activeId, sort })
+  if (show) last.current = { title, rows, activeId, sort }
   const data = last.current
   // glide between points only while it is already showing: the first appearance starts at the pointer
   const wasShown = useRef(false)
@@ -28,7 +29,7 @@ export default function ChartHoverCard({ show, x = 0, y = 0, bounds, title, rows
   const W = bounds?.width ?? 0, H = bounds?.height ?? 0
   const left = Math.max(0, x + GAP + size.w > W ? x - GAP - size.w : x + GAP)
   const top = Math.max(0, Math.min(y - size.h / 2, H - size.h))
-  const sorted = [...data.rows].sort((a, b) => (b.value ?? -Infinity) - (a.value ?? -Infinity))
+  const sorted = data.sort === false ? data.rows : [...data.rows].sort((a, b) => (b.value ?? -Infinity) - (a.value ?? -Infinity))
   return (
     <div ref={box} aria-hidden
       className="chart-hover-card pointer-events-none absolute left-0 top-0 z-20 w-max max-w-[320px] rounded-xl border border-[var(--hc-line)] bg-[var(--hc-surface)] px-3.5 py-3 text-[var(--hc-ink)] shadow-[var(--hc-shadow)]"
@@ -45,7 +46,10 @@ export default function ChartHoverCard({ show, x = 0, y = 0, bounds, title, rows
             <li key={r.id} className="flex items-center gap-2 text-[13px] leading-[18px]">
               <span className="h-[3px] w-2.5 shrink-0 rounded-full" style={{ background: r.color }} />
               {r.logo}
-              <span className={`min-w-0 flex-1 truncate ${on ? 'font-semibold text-[var(--hc-ink)]' : 'text-[var(--hc-muted)]'}`}>{r.name}</span>
+              {/* r.label: the text shown when it differs from the line's name (Trends' comparison: "<term>: week of Nov 15, 2026");
+                  r.wrap: the text wraps onto a second line instead of ending in "…" (owner, 2026-12-02) */}
+              <span className={`min-w-0 flex-1 ${r.wrap ? 'break-words' : 'truncate'} ${on ? 'font-semibold text-[var(--hc-ink)]' : 'text-[var(--hc-muted)]'}`}
+                title={r.wrap ? undefined : r.label ?? r.name} data-hover-name={r.wrap ? 'wrap' : undefined}>{r.label ?? r.name}</span>
               <span className="ml-4 shrink-0 font-semibold tabular-nums">{r.value == null ? '—' : r.valueText ?? r.value}</span>
               {r.change != null && r.change !== 0 && (
                 <span className={`w-9 shrink-0 text-right text-[12px] font-medium tabular-nums ${r.change > 0 ? 'text-[var(--hc-up)]' : 'text-[var(--hc-down)]'}`}>{r.change > 0 ? '↑' : '↓'}{Math.abs(r.change)}</span>

@@ -12,7 +12,7 @@ import {
   MAX_TERMS, interestOverTime, marketCountries, marketNextUpdate, marketRegions, marketSearchTypes, marketStaleReason, marketStaleSince,
   marketTerms, marketToday, marketUpdatedAt, relatedQueries,
 } from '../../data/marketTrends'
-import { DEFAULT_COMPARE, PERIOD_OPTIONS, againstWords, comparedRange, fmtDate, periodWords, rangeOf } from '../../lib/trendsCompare'
+import { DEFAULT_COMPARE, PERIOD_OPTIONS, againstWords, comparedRange, earlierPoints, fmtDate, periodWords, rangeOf, spanWords } from '../../lib/trendsCompare'
 import MarketChart from './MarketChart'
 import PromptList from './RelatedSearches'
 import SearchesPanel, { ALL_KEY } from './SearchesPanel'
@@ -75,6 +75,15 @@ export default function MarketTrends() {
     ...previews.map((p) => ({ id: p.query, name: p.query, color: 'var(--color-stone-500)', kind: p.query === pinned?.query ? 'pinned' : 'preview' })),
   ]
   const change = data.change[selected]
+  // a comparison picked (as the app, owner 2026-11-25): the selected term's compared period, moved onto the shown one and
+  // drawn dashed in the term's colour; its points keep their own dates for the hover card (owner, 2026-12-02). The row
+  // preview and pinned lines wait while it is on, as in the app.
+  const comparing = compare.against !== 'off'
+  const selColor = termColor(Math.max(0, terms.indexOf(selected)))
+  const earlier = useMemo(() => (comparing
+    ? { id: `earlier:${selected}`, name: `${selected}, ${spanWords(compared.from, compared.to)}`, term: selected, color: selColor, earlier: true,
+        pts: earlierPoints(data.points, selected, range, compared) }
+    : null), [comparing, selected, selColor, data, range.from, compared.from, compared.to]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---- the lists: the selected term's related searches; Rising is never empty (view.js fillRising)
   const related = useMemo(() => {
@@ -220,15 +229,25 @@ export default function MarketTrends() {
               <p className="text-[14px] leading-5 text-stone-600">First load, this takes a few seconds.</p>
             </div>
           ) : (
-            <MarketChart data={data} series={series} selected={selected} focus={focus} onFocus={setFocus} onSelect={selectTerm}
-              showBefore={compare.against !== 'off'} days={range.days} label={chartLabel}
+            <MarketChart data={data} series={comparing ? series.filter((x) => x.kind === 'term') : series} selected={selected} focus={focus} onFocus={setFocus} onSelect={selectTerm}
+              earlier={earlier} days={range.days} label={chartLabel}
               drawKey={`${terms.join('|')}|${country}|${region}|${type}|${range.from}|${range.to}`} />
           )}
         </div>
+        {/* the comparison's two periods under the chart (as the app's CompareLegend): the solid line's dates, the dashed line's */}
+        {state !== 'first' && earlier && (
+          <p className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] leading-[18px] text-stone-500 tabular-nums" data-compare-legend>
+            {[false, true].map((dashed) => (
+              <span key={String(dashed)} className="inline-flex items-center gap-1.5">
+                <svg width="18" height="4" aria-hidden className="shrink-0"><line x1="1" y1="2" x2="17" y2="2" stroke={selColor} strokeWidth="2.25" strokeLinecap={dashed ? 'butt' : 'round'} strokeDasharray={dashed ? '6 4' : undefined} /></svg>
+                <span><span className="sr-only">{dashed ? 'Dashed line: ' : 'Solid line: '}{selected}, </span>{dashed ? spanWords(compared.from, compared.to) : spanWords(range.from, range.to)}</span>
+              </span>
+            ))}
+          </p>
+        )}
         {state !== 'first' && (
-          <p className="mt-4 text-[13px] leading-[18px] text-stone-500 tabular-nums">
+          <p className={`${earlier ? 'mt-1' : 'mt-4'} text-[13px] leading-[18px] text-stone-500 tabular-nums`}>
             {real ? `Updated ${fmtDate(lastGood)} · next update ${fmtWeekday(marketNextUpdate)}` : 'Example data. Your own Google Trends data is coming soon.'}
-            {compare.against !== 'off' && ` · Grey line: ${selected}, ${fmtDate(compared.from, true)} – ${fmtDate(compared.to, true)}`}
             {empty.length > 0 && ` · Too few searches in ${place} for ${empty.join(', ')}`}
           </p>
         )}
