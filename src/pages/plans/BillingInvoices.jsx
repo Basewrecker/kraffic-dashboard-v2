@@ -65,7 +65,7 @@ export function DownloadBtn({ inv, onFail, words = false, look = 'row' }) {
 const methodOf = (b, inv) => inv.method ?? (b.activity ?? []).find((a) => a.number === inv.number && a.card)?.card ?? b.card
 function Method({ b, inv }) {
   const m = methodOf(b, inv)
-  if (b.who === 'member' || !m) return <span>Card on file</span>
+  if (!m) return <span>Card on file</span> // everyone sees the card's brand and digits (owner, 2026-12-02: no owner-only billing left; everyone signed in, except a read-only preview, sees and changes it)
   return (
     <span className="inline-flex items-center gap-2">
       {m.kind !== 'bank' && <span className="grid h-5 w-8 place-items-center rounded border border-line bg-surface"><NetworkLogo brand={m.brand} h={8} /></span>}

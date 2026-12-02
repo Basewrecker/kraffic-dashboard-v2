@@ -42,7 +42,7 @@ export function ShellNotices() {
       <ShellBanner alert data-past-due onClose={() => { dismissPastDue(); setShown(false) }} closeLabel="Dismiss for today"
         actions={paused ? null : (
           <>
-            <SplitBtn busy={Boolean(opening)} off={b.who === 'viewas' ? 'Can’t change plans from this view' : null} onClick={() => leave('invoice')} menuLabel="More ways to pay"
+            <SplitBtn busy={Boolean(opening)} off={null} onClick={() => leave('invoice')} menuLabel="More ways to pay"
               items={[{ label: 'Update card', onClick: () => leave('card') }]}>Pay now</SplitBtn>
             {params.get('pay') === 'fail'
               ? <InlineError onRetry={() => setParams({ pay: null })}>Couldn’t open the payment page.</InlineError>
@@ -86,8 +86,9 @@ export function ReducedShell({ children }) {
         <button type="button" className="inline-flex h-9 items-center gap-2 rounded-lg px-3 text-[14px] leading-5 font-medium text-stone-700 outline-none transition-colors duration-150 hover:bg-tint hover:text-stone-900 focus-visible:ring-2 focus-visible:ring-focus"><LogOut size={16} aria-hidden />Sign out</button>
       </header>
       <main className="page-gutters mx-auto flex w-full max-w-[1440px] flex-col gap-3 px-4 pb-10 pt-4 md:gap-4 md:px-6 lg:pt-8">
-        {/* why the rest is locked (owner, 2026-11-28): one line, the same notice card as the shell's others */}
-        <ShellBanner data-locked><p className="text-stone-700">The rest of {WORKSPACE.product} is locked until {b.who === 'member' ? 'the account owner' : 'you'} {b.status === 'demo-ended' ? (b.who === 'member' ? 'picks a plan' : 'pick a plan') : (b.who === 'member' ? 'subscribes again' : 'subscribe again')}.</p></ShellBanner>
+        {/* why the rest is locked (owner, 2026-11-28): one line, the same notice card as the shell's others. Everyone signed
+            in can choose a plan, and the ended screen's one button is "Choose a plan" (owner, 2026-12-01 / 12-02) */}
+        <ShellBanner data-locked><p className="text-stone-700">The rest of {WORKSPACE.product} is locked until you choose a plan.</p></ShellBanner>
         {children}
       </main>
     </div>

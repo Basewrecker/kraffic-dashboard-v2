@@ -44,7 +44,7 @@ import { Activity, BillingDetails, CardDialog, PaymentMethod, expEnd } from './B
 // Invoices. 390: one column.
 // Motion, once, on the first load only (BillingParts IntroCtx): blocks rise 60ms apart, numbers count up, meters and
 // bars fill. A tab opened after that shows its final state; only the underline moves. Reduced motion: no movement.
-// Who: the owner does everything; a team member reads (and sees "Card on file", no brand or digits, here and in the
+// Who (owner, 2026-12-02: no owner-only billing left; everyone signed in, except a read-only preview, sees and changes it). Before: the owner did everything; a team member read (and saw "Card on file", no brand or digits, here and in the
 // activity); an admin viewing as a client reads. For both every money action is disabled with its reason in the dark
 // tip. Both can download invoices.
 // Previews: ?show=loading|error (the whole tab) · ?card=loading|error|none|expired|expiring (the card on file, read
@@ -83,7 +83,7 @@ function useCardOnFile(b, cards) {
   const exp = cards.main ? cards.main.exp : preview === 'expired' ? addMonths(TODAY, -1).slice(0, 7) : preview === 'expiring' ? TODAY.slice(0, 7) : b.card?.exp
   const end = expEnd(exp)
   const expiry = !exp ? null : end < TODAY ? 'expired' : daysUntil(end) <= 30 ? 'expiring' : 'ok'
-  return { state, retry, none: preview === 'none' && !cards.main, exp, expEnd: end, expiry, member: b.who === 'member', paused: b.seller === 'paused', card, backup: cards.backup }
+  return { state, retry, none: preview === 'none' && !cards.main, exp, expEnd: end, expiry, member: false /* owner, 2026-12-02: no owner-only billing left; everyone signed in, except a read-only preview, sees and changes it */, paused: b.seller === 'paused', card, backup: cards.backup }
 }
 function BigDate({ iso, size = 'text-display-sm', muted = false }) {
   const [md, year] = shortDate(iso).split(', ')
@@ -117,7 +117,7 @@ function KeepBtn({ b, off, scheduled }) {
 }
 function StateNotice({ b, off, c, u }) {
   const [opening, setOpening] = useState(false)
-  const owner = b.who !== 'member'
+  const owner = true // owner, 2026-12-02: no owner-only billing left; everyone signed in, except a read-only preview, sees and changes it
   // the card's own details are only named to someone who is shown them
   const cardShown = !c.member && !c.paused && c.state === 'ok' && !c.none && Boolean(c.card)
   const kind = noticeOf({ b, cardExpiry: cardShown ? c.expiry : null, used: u.used, limit: u.limit })
@@ -428,8 +428,8 @@ let introPlayed = false
 export default function BillingTab({ b, bell = null, testMode = false, notice = null }) {
   const params = useParams()
   const show = params.get('show')
-  // everyone signed in can change the plan (owner, 2026-12-02: anyone signed in can change the plan, except a read-only preview, which the mock doesn't model); the card on file and the billing
-  // details stay the owner's (BillingPayment)
+  // everyone signed in can change the plan (owner, 2026-12-02: anyone signed in can change the plan, except a read-only preview, which the mock doesn't model);
+  // the card on file and the billing details too (owner, 2026-12-02: no owner-only billing left; everyone signed in, except a read-only preview, sees and changes it)
   const off = whyOff(b)
   const viewOff = null
   const dead = false

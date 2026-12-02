@@ -24,7 +24,7 @@ import { HERO, T, TierMark, tierSoft, useBillToast } from './BillingParts'
 //   Activity         plan changes and card updates are the first-class rows; a payment is one compact line per invoice
 //                    that opens the invoice (no list of amounts: those are on the Invoices tab). Icons: a plan change
 //                    in its tier colour, a payment a green check, a card neutral. Filters stay; "Show all" opens in place
-// The two columns end on the same line. A team member reads (and sees "Card on file", no brand or digits); an admin
+// The two columns end on the same line. Everyone signed in sees the card and edits the details (owner, 2026-12-02: no owner-only billing left; everyone signed in, except a read-only preview, sees and changes it). Before: a team member read (and saw "Card on file", no brand or digits); an admin
 // viewing as a client reads.
 const NOT_NOW = 'Not available right now. Try again later.'
 const Dots = () => <span aria-hidden className="text-stone-400">••••</span>
@@ -238,7 +238,7 @@ export function BillingDetails({ b, off }) {
   const toast = useBillToast()
   const [values, setValues] = useState(() => ({ ...(b.details ?? {}) }))
   const [open, setOpen] = useState(null)
-  const readOnly = Boolean(off) || b.who !== 'owner'
+  const readOnly = Boolean(off) // owner, 2026-12-02: no owner-only billing left; everyone signed in, except a read-only preview, sees and changes it
   return (
     <section aria-labelledby="bill-details" className="flex-1">
       <h2 id="bill-details" className={T.title}>Billing details</h2>
@@ -326,7 +326,7 @@ export function Activity({ b }) {
   const CUT = 9
   const more = list.length > CUT + 2
   const shown = all || !more ? list : list.slice(0, CUT)
-  const member = b.who === 'member'
+  const member = false // owner, 2026-12-02: no owner-only billing left; everyone signed in, except a read-only preview, sees and changes it
   const err = params.get('activity') === 'error'
   const options = [{ value: 'all', label: 'All', count: events.length }, { value: 'plan', label: 'Plan changes', count: n('plan') },
     { value: 'card', label: 'Card updates', count: n('card') }, { value: 'payment', label: 'Payments', count: n('payment'), dot: 'var(--connected)' }].filter((o) => o.value === 'all' || o.count > 0)
