@@ -150,3 +150,14 @@ version = { id, label }                                                         
 - A thread whose anchor isn't on the page (a filtered-out brand, a collapsed list) stays in the panel, marked "not on
   the page now", and isn't in the margin.
 - Comment times use the mock's clock (Nov 3, 6:00 PM, the notification feed's "now").
+
+## Screenshots
+
+`/Volumes/Files/kraffic-design/comments/` (71 + `contact-sheet.png`), made by
+`~/Documents/kraffic-worktrees/_sync-tools/comments-shots.mjs` (dev server on 5174; `node comments-shots.mjs sheet`).
+Names: `<page>-<state>-<width>-<theme>.png`. Report states at 1440 light and dark; the sheets, the panel states and
+Benchmarking at 390 light and dark; the states index at 1440.
+
+Beside the margin the report is 700–870px wide, so it takes its narrower layout there (`[data-cm-margin]` rules at the end
+of `report5.css`): rows of three panels become two, What moved drops its Engines column, step-card tags go under the
+title and their links wrap.
