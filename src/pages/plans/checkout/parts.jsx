@@ -78,13 +78,13 @@ export const LinkBtn = ({ className = '', quiet = false, muted = false, children
 )
 
 // the frame: back arrow, the product's mark and "Checkout", on the page's own width (1040px content, centred)
-export function Shell({ onBack, children }) {
+export function Shell({ onBack, children, title = 'Checkout', backLabel = 'Back to Plans' }) {
   return (
     <div className="min-h-screen bg-surface">
       <header className="mx-auto flex h-16 max-w-[1104px] items-center gap-2.5 px-4 md:h-20 md:px-8">
-        <button type="button" onClick={onBack} aria-label="Back to Plans" className="-ml-2 grid h-9 w-9 place-items-center rounded-lg text-stone-700 outline-none transition-colors duration-[var(--motion-menu-in)] hover:bg-tint hover:text-stone-900 focus-visible:ring-2 focus-visible:ring-focus"><ArrowLeft size={18} aria-hidden /></button>
+        <button type="button" onClick={onBack} aria-label={backLabel} className="-ml-2 grid h-9 w-9 place-items-center rounded-lg text-stone-700 outline-none transition-colors duration-[var(--motion-menu-in)] hover:bg-tint hover:text-stone-900 focus-visible:ring-2 focus-visible:ring-focus"><ArrowLeft size={18} aria-hidden /></button>
         <Logo size={22} />
-        <span className="text-[15px] leading-5 font-medium text-stone-900">Checkout</span>
+        <span className="text-[15px] leading-5 font-medium text-stone-900">{title}</span>
       </header>
       <main className="mx-auto max-w-[1104px] px-4 pb-16 pt-2 md:px-8 md:pb-24 md:pt-6">{children}</main>
     </div>

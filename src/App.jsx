@@ -39,6 +39,7 @@ import InsightsRouter from './pages/insights/InsightsRouter'
 import ContentRouter from './pages/opportunities/ContentRouter'
 import { usePath } from './router'
 import { TrackingProvider } from './store/trackingSettings'
+import KeepStep from './pages/plans/keep/KeepStep'
 import { account, appInitialTracking, appTracking, currentBrand, initialTracking, krafficTracking } from './data/mock'
 import { DashboardViewProvider } from './hooks/useBrandView'
 import AnswerDrawer from './components/answer/AnswerDrawer'
@@ -133,6 +134,7 @@ export default function App() {
   // where billing isn't live keeps today's small card
   // billing's two superadmin console pages (screens 7 and 8) sit outside the dashboard's shell
   // the checkout (owner, 2026-11-28): a focused full page, no sidebar
+  if (path.startsWith('/plans/keep')) return <TrackingProvider initial={krafficBackend ? initialTracking : appInitialTracking}><KeepStep /></TrackingProvider>
   if (path.startsWith('/plans/checkout')) return <TrackingProvider initial={krafficBackend ? initialTracking : appInitialTracking}><Checkout /></TrackingProvider>
   if (path.startsWith('/console')) return <TrackingProvider initial={krafficBackend ? initialTracking : appInitialTracking}><ConsoleRouter /></TrackingProvider>
   const bill = billingState()

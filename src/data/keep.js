@@ -8,8 +8,8 @@
 //                (the Citations & mentions card's counts, summed over engines)
 //   logins       the team's active members (Team; pending invites aren't counted: see docs/downgrade-choice.md)
 // The engine ids are Tracking's and the plans catalogue's (aio, aimode, gemini, chatgpt, claude, grok, perplexity).
-import { account, appInitialTracking, citationsMentions, platforms, setupBrands, trackedPrompts } from './mock'
-import { seedMembers } from '../pages/team/team'
+import { account, appInitialTracking, citationsMentions, platforms, setupBrands, trackedPrompts } from './mock.js'
+import { seedMembers } from '../pages/team/team.js'
 
 // a fixed "now" for the members' last-active times, so the order never depends on the clock
 const NOW = Date.parse('2026-11-29T12:00:00Z')
