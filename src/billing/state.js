@@ -167,7 +167,7 @@ export function billingState() {
     pricesShown: live && seller !== 'paused' && (seller !== 'test' || admin),
     canPay: live && seller !== 'paused' && (seller !== 'test' || admin), // a test-mode workspace's admins try the whole flow
     seller, admin, who,
-    canAct: who === 'owner', // the owner is the only one who can pay, change, cancel or resume
+    canAct: true, // everyone signed in can buy, change, cancel or keep the plan (owner, 2026-12-02: anyone signed in can change the plan, except a read-only preview, which the mock doesn't model)
     status: sub, plan, price: priceOf(plan.id),
     show: p.get('show'),
   }
@@ -249,7 +249,8 @@ export const billingView = (search = null) => {
   return old === 'card' ? 'payment' : BILLING_VIEWS.includes(old) ? old : 'overview'
 }
 // why a money action is off for this person, or null when they can act
-export const whyOff = (b) => (b.who === 'viewas' ? 'Can’t change plans from this view' : b.who === 'member' ? 'Only the account owner can change the plan.' : null)
+// why a plan change is off for this viewer: never in the mock (owner, 2026-12-02: anyone signed in can change the plan, except a read-only preview, which the mock doesn't model)
+export const whyOff = () => null
 
 // review mode for the screenshots: ?notes=1 outlines every "pending decision" element (index.css, html[data-notes])
 if (typeof document !== 'undefined' && q().has('notes')) document.documentElement.dataset.notes = ''

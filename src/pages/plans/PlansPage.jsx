@@ -91,12 +91,10 @@ function cardAction(plan, b, current) {
   //   a bank payment open     that plan "Processing" (off, BANK_TIP_CHANGE); every other change off with the same tip
   //   a payment started       its plan "Finish payment" (ink); the others off: "You started a payment for …"
   //   demo / no plan / ended  "Subscribe" on the current plan (ink), else the short label; Enterprise "Talk to us"
-  //   who can't act           VIEWING_TIP_BILLING / TEAM_TIP in the disabled button's dark tip
+  //   who can act             everyone signed in (owner, 2026-12-02: anyone signed in can change the plan, except a read-only preview, which the mock doesn't model)
   // One wording is the owner's, not the app's: CANCELLING_TIP says "Resume your plan to switch."; the owner's "Keep my
   // plan" answer (2026-11-30: no "Resume" anywhere) makes it "Keep your plan to switch." here.
-  const VIEWING_TIP = 'Can’t change plans from this view', TEAM_TIP = 'Only the account owner can change the plan.'
-  const blocked = b.who === 'viewas' ? VIEWING_TIP : b.who === 'member' ? TEAM_TIP : null
-  const guard = (x) => (blocked ? { ...x, off: blocked, helper: null } : x)
+  const guard = (x) => x
   const short = planAction(plan, current) === 'Upgrade' ? 'Upgrade' : 'Switch'
   const change = current && priceOf(plan.id) > (priceOf(current.id) ?? Infinity) ? 'Upgrade now' : short === 'Upgrade' ? 'Upgrade at renewal' : 'Switch at renewal'
   const manage = guard({ label: 'Manage subscription', look: 'ink', act: 'manage' })
@@ -149,8 +147,7 @@ function PlanCard({ plan, b, current, req, onAct, slot = true, picked = false, g
   const button = a.legacy && req === 'sending' ? <Btn look="soft" size="lg" full busy busyLabel="Sending…">{a.label}</Btn>
     : a.legacy && req === 'sent' ? <Btn look="soft" size="lg" full disabled className="!opacity-100">Request sent<Check size={14} aria-hidden /></Btn>
       : a.legacy && req === 'failed' ? <Btn look="soft" size="lg" full onClick={() => onAct('request', plan)}>Try again</Btn>
-        : a.legacy && b.who === 'viewas' && !a.dead ? <Btn look="soft" size="lg" full off="Can’t change plans from this view">{a.label}</Btn>
-          : <Btn look={a.look} size="lg" full off={a.off} disabled={a.dead} busy={req === 'opening'} onClick={a.act ? (e) => onAct(a.act, plan, e.currentTarget) : undefined}>{a.label}</Btn>
+        : <Btn look={a.look} size="lg" full off={a.off} disabled={a.dead} busy={req === 'opening'} onClick={a.act ? (e) => onAct(a.act, plan, e.currentTarget) : undefined}>{a.label}</Btn>
   return (
     // border (owner, 2026-11-24, as the app): the light border at rest on EVERY card, the current plan included; ink only
     // on hover or keyboard focus. The current plan is marked by "Your plan" in the note slot, not by an outline
@@ -232,6 +229,24 @@ const MESSAGES = {
   card: () => <>Your card was updated.</>,
 }
 
+// the empty Plans page's one button (owner, 2026-12-02; the app's ContactButton): a general request, not tied to a plan.
+// Sending…, then "Request sent" and "We’ll reach out within one business day.", or "Try again". ?request=failed previews
+// the failure. An admin's View as can't send it (as the app).
+function ContactUs({ viewing }) {
+  const [ask, setAsk] = useState('idle')
+  const fail = new URLSearchParams(window.location.search).get('request') === 'failed'
+  const send = () => { if (ask === 'sending' || ask === 'sent') return; setAsk('sending'); setTimeout(() => setAsk(fail ? 'error' : 'sent'), 900) }
+  return (
+    <>
+      <Btn look="ink" className="mt-2" off={viewing ? 'Can’t send requests from this view' : null} busy={ask === 'sending'} busyLabel="Sending…" disabled={ask === 'sent'} onClick={send} data-plans-contact={ask}>
+        {ask === 'sent' ? <>Request sent<Check size={14} aria-hidden /></> : ask === 'error' ? 'Try again' : 'Contact us'}
+      </Btn>
+      {ask === 'sent' && <p role="status" className="text-[13px] leading-[18px] text-stone-500">We’ll reach out within one business day.</p>}
+      {ask === 'error' && <p role="alert" className="text-[13px] leading-[18px] text-stone-500">Couldn’t send your request.</p>}
+    </>
+  )
+}
+
 export default function PlansPage() {
   const params = useParams() // re-draws when the address changes (states and actions live in the address)
   const b = billingState()
@@ -284,7 +299,7 @@ export default function PlansPage() {
   // width of the largest tab, at most 4 across (`across`); nothing scrolls sideways
   const cols = { gridTemplateColumns: `minmax(160px, 1.05fr) repeat(${Math.max(1, shown.length)}, minmax(0, 1fr))` }
   // the renewal terms show under the card row only when a pay action shows (Subscribe, Finish payment)
-  const payShown = b.pricesShown && b.canPay && b.who === 'owner' && ['none', 'demo', 'pending', 'ended', 'demo-ended'].includes(b.status)
+  const payShown = b.pricesShown && b.canPay && ['none', 'demo', 'pending', 'ended', 'demo-ended'].includes(b.status)
   const msg = MESSAGES[params.get('msg')]
   const testMode = b.live && b.seller === 'test' && b.admin
   const ended = b.status === 'ended'
@@ -305,9 +320,9 @@ export default function PlansPage() {
         </h1>
         {/* no limits line under the title (as live, 2026-11-28). Only what a viewer must know stays: an admin's View as,
             and for a superadmin, no plan or how far over it is */}
-        {(viewAs || (isSuperadmin() && (!current || u.over > 0))) && (
+        {isSuperadmin() && (!current || u.over > 0) && (
           <p className="mt-1 text-[13px] leading-[18px] text-stone-500 tabular-nums text-pretty lg:text-[14px] lg:leading-5">
-            {[isSuperadmin() && !current && 'No plan assigned', isSuperadmin() && u.over > 0 && `${u.real} of ${u.limit} · ${u.over} over plan`, viewAs && 'Viewing as a client, so the plan can’t be changed here.'].filter(Boolean).join(' · ')}
+            {[isSuperadmin() && !current && 'No plan assigned', isSuperadmin() && u.over > 0 && `${u.real} of ${u.limit} · ${u.over} over plan`].filter(Boolean).join(' · ')}
           </p>
         )}
         {/* demo only: when it ends (the date is said here once, not on the cards) */}
@@ -341,13 +356,13 @@ export default function PlansPage() {
       )}
       {/* the seller can't take payments (restricted or disconnected): the page shows as "billing not live" */}
       {b.live && b.seller === 'paused' && <p className="text-[13px] leading-[18px] text-stone-500 text-pretty">Online payment isn’t available right now. Talk to us and we’ll set up your plan.</p>}
-      {b.live && b.who === 'member' && !b.hasSub && <p className="text-[13px] leading-[18px] text-stone-500">Only the account owner can change the plan.</p>}
 
       {empty ? (
         <section className="flex flex-col items-center gap-2 rounded-2xl border border-line bg-surface px-6 py-14 text-center">
           <h2 className="text-title font-semibold text-stone-900">No plans to show yet.</h2>
           <p className="text-[14px] leading-5 text-stone-600">Talk to us and we’ll set one up.</p>
-          <Btn look="ink" className="mt-2">Talk to us</Btn>
+          {/* owner, 2026-12-02: a general "Contact us" request, not tied to a plan (as the app: off in an admin's View as) */}
+          <ContactUs viewing={viewAs} />
         </section>
       ) : (
         <>
@@ -404,7 +419,7 @@ export default function PlansPage() {
                       <div key={p.id}>
                         {a.legacy && r === 'sent' ? <Btn look="soft" full disabled className="!opacity-100">Request sent<Check size={14} aria-hidden /></Btn>
                           : a.legacy && r === 'sending' ? <Btn look="soft" full busy busyLabel="Sending…">{a.label}</Btn>
-                            : <Btn look={a.look} full off={a.off ?? (a.legacy && viewAs && !a.dead ? 'Can’t change plans from this view' : null)} disabled={a.dead} busy={r === 'opening'} onClick={a.act ? (e) => onAct(a.act, p, e.currentTarget) : undefined}>{a.legacy && r === 'failed' ? 'Try again' : a.label}</Btn>}
+                            : <Btn look={a.look} full off={a.off} disabled={a.dead} busy={r === 'opening'} onClick={a.act ? (e) => onAct(a.act, p, e.currentTarget) : undefined}>{a.legacy && r === 'failed' ? 'Try again' : a.label}</Btn>}
                       </div>
                     )
                   })}

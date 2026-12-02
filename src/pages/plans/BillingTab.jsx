@@ -60,7 +60,6 @@ import { Activity, BillingDetails, CardDialog, PaymentMethod, expEnd } from './B
 const NOT_NOW = 'Not available right now. Try again later.'
 // a bank payment is processing: the app's own words (app repo, components/dashboard-redesign/billing/billing-ui.tsx BANK_TIP_CHANGE)
 const BANK_HOLD = 'Your bank payment is processing. Your plan changes once it clears; nothing else can be changed until then.'
-const MEMBER_OFF = 'Only the account owner can manage billing.'
 const rank = (name) => PLANS.findIndex((p) => p.name === name)
 
 // The card on file is read live when the tab opens (never stored), so it loads and fails on its own while the rest of
@@ -227,14 +226,10 @@ function EndedHero({ b, off }) {
             : <>Your dashboard and history are kept until then. Choose a plan before then to pick up where you left off.</>}</Pending>
           <p className={text}>{why} Your invoices stay available here.</p>
           {paused && <p className={text}>Online payment isn’t available right now. Talk to us and we’ll set up your plan.</p>}
-          {b.who === 'member' && <p className={text}>Ask the account owner to choose a plan.</p>}
-          {off && b.who !== 'member' && <p className={`${text} !text-stone-500`}>Viewing as a client.</p>}
         </div>
-        {b.who !== 'member' && (
-          <div className="mt-5 flex flex-wrap gap-2">
-            <Btn look="ink" size="lg" off={off} onClick={() => setParams({ tab: 'plans', view: null, row: null })} data-choose-plan>Choose a plan</Btn>
-          </div>
-        )}
+        <div className="mt-5 flex flex-wrap gap-2">
+          <Btn look="ink" size="lg" off={off} onClick={() => setParams({ tab: 'plans', view: null, row: null })} data-choose-plan>Choose a plan</Btn>
+        </div>
         {/* what the plan gave beyond the card's own limits and engines, and how long they were with us */}
         <ul className={`mt-5 flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-[var(--div)] pt-4 ${T.label} tabular-nums`}>
           {[b.plan.refresh, b.plan.call].filter(Boolean).slice(0, 2).map((f) => <li key={f}>{f}</li>)}
@@ -337,13 +332,13 @@ function CancelPlan({ b }) {
 }
 
 // ---------------------------------------------------------------- the header (breadcrumb, title, actions)
-// No line under the title (round 7, as on Plans). Who can't act still reads why.
+// No line under the title (round 7, as on Plans).
 // The header's buttons, by state. The page's one black button lives here, except on the Overview of a scheduled or a
 // cancelled plan, where the notice's "Keep …" holds it.
 function HeaderActions({ b, off, dead, view }) {
   const [confirm, setConfirm] = useState(null)
   const paused = b.seller === 'paused'
-  const offAll = off ?? (dead ? MEMBER_OFF : null)
+  const offAll = off
   const changeOff = offAll ?? (paused ? NOT_NOW : b.processing ? BANK_HOLD : b.status === 'pastdue' ? 'Pay the overdue invoice to switch plans.' : null)
   const toPlans = () => setParams({ tab: 'plans', view: null, row: null })
   if (b.status === 'ended') return null
@@ -415,9 +410,7 @@ function BillingHeader({ b, bell, testMode, off, dead, loading, view }) {
             Billing
             {testMode && <span className="tracking-normal"><StatusPill>Test mode</StatusPill></span>}
           </h1>
-          {b.status === 'ended' && !loading && <p className={`mt-1 ${T.label} tabular-nums`}>Your plan ended <B className="!font-semibold">{shortDate(b.endedOn)}</B>.</p>}
-          {b.who === 'viewas' && <p className="mt-1 text-[13px] leading-[18px] text-stone-500">Viewing as a client, so the plan can’t be changed here.</p>}
-          {dead && <p className="mt-1 text-[13px] leading-[18px] text-stone-500">Only the account owner can manage billing. You can read everything here and download invoices.</p>}
+          {/* ended: no "Your plan ended {date}." here; the hero says it once (owner, 2026-12-02) */}
           {params.get('save') === 'fail' && !params.get('change') && <InlineError className="mt-2" onRetry={() => setParams({ save: null })}>Couldn’t save that change. Nothing was changed.</InlineError>}
         </div>
         {!loading && <HeaderActions b={b} off={off} dead={dead} view={view} />}
@@ -435,9 +428,11 @@ let introPlayed = false
 export default function BillingTab({ b, bell = null, testMode = false, notice = null }) {
   const params = useParams()
   const show = params.get('show')
-  const off = b.who === 'viewas' ? whyOff(b) : b.who === 'member' ? MEMBER_OFF : null
-  const viewOff = b.who === 'viewas' ? off : null
-  const dead = b.who === 'member'
+  // everyone signed in can change the plan (owner, 2026-12-02: anyone signed in can change the plan, except a read-only preview, which the mock doesn't model); the card on file and the billing
+  // details stay the owner's (BillingPayment)
+  const off = whyOff(b)
+  const viewOff = null
+  const dead = false
   const [cards, setCards] = useState({ main: null, backup: null })
   const c = useCardOnFile(b, cards)
   const u = promptUsage()
@@ -512,7 +507,7 @@ function Body({ b, bell, testMode, notice, show, off, viewOff, dead, c, u, ended
         <div {...at(2)}><UsageSummary b={b} u={u} /></div>
         <div {...at(3)}><HistoryChart b={b} u={u} /></div>
         <div {...at(4)}><LatestInvoice b={b} /></div>
-        {b.status !== 'cancelling' && b.who !== 'member' && <div {...at(5)}><CancelLink off={off} /></div>}
+        {b.status !== 'cancelling' && <div {...at(5)}><CancelLink off={off} /></div>}
       </>
     )
   }

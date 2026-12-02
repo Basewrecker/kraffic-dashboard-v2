@@ -34,8 +34,8 @@ import Done, { CardsPreview, preloadCalm, preloadDone } from './checkout/Done'
 // current plan. Test cards (as the provider's): 4242… pays · 4000 0000 0000 0002 declined · …9995 not enough funds ·
 // …0069 expired · …0119 a processing error · 4000 0025 0000 3155 needs the bank's approval.
 // States by ?cshow=: declined · bank · price · retired · subscribed · error. ?step=done: the Done moment. ?wallet=apple|
-// google|none: the wallet button (default: Apple Pay on Safari, else Google Pay). A team member (?who=member) and an
-// admin's View as (?userId=) can look but not pay; the page says who can.
+// google|none: the wallet button (default: Apple Pay on Safari, else Google Pay). Everyone signed in can pay (owner,
+// 2026-12-02), a team member (?who=member) and an admin's View as (?userId=) too.
 // Payment tabs (owner, 2026-11-30): Card · Bank · Link, remembered in ?method=card|bank|link (checkout/PayMethods.jsx;
 // ?bankstep=manual|connected and ?linkstep=code|saved open a panel's own step). The button reads "Pay $…" for all
 // three. A bank account is a delayed payment: it ends on the calm "Payment on its way" screen (?step=done&paid=bank,
@@ -83,7 +83,7 @@ export default function Checkout() {
   const preview = invoicePreview({ fromId: current?.id, toId: plan.id, kind: hasSub ? change.kind : 'new', today: TODAY, renews })
   const due = preview.total
 
-  const readOnly = b.who !== 'owner'
+  const readOnly = false // everyone signed in can pay for a plan (owner, 2026-12-02: anyone signed in can change the plan, except a read-only preview, which the mock doesn't model)
   const [card, setCardState] = useState(TEST[show] ? { number: TEST[show], exp: '04 / 28', cvc: '123' } : { number: '', exp: '', cvc: '' })
   const [country, setCountry] = useState('US')
   const [biz, setBizState] = useState({ company: '', tax: '' })
@@ -238,13 +238,11 @@ export default function Checkout() {
 
   const shownPrice = rolled ? price : wasPrice
   const shownDue = rolled ? due : change.deferred ? 0 : change.prorated ? Math.max(0, due - (price - wasPrice)) : wasPrice
-  const who = b.who === 'viewas' ? 'Can’t change plans from this view.' : readOnly ? <>Only the account owner can pay. Ask {ACCOUNT.name} ({WORKSPACE.owner}).</> : null
   const label = change.deferred ? 'Schedule change' : `Pay ${money(shownDue)}`
   const btn = (tall) => <PayButton tall={tall} label={label} onClick={pay} busy={phase === 'busy' || walletBusy} done={phase === 'paid'} off={readOnly || Boolean(walletBusy)} />
   const button = btn(false)
   const notes = (
     <>
-      {who && <p className="mt-3 text-[14px] leading-5 text-stone-600 text-pretty">{who}</p>}
       {failed && <p role="alert" className="mt-3 flex items-start gap-1.5 text-[14px] leading-5 text-negative"><AlertCircle size={15} className="mt-0.5 shrink-0" aria-hidden />Couldn’t take the payment. Nothing was charged. Try again.</p>}
     </>
   )
