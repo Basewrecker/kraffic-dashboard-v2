@@ -175,7 +175,7 @@ const EMPTY = {
 }
 function EmptyColumn({ id }) {
   return (
-    <div {...anchor(`column-empty:${id}`)} className="grid flex-1 place-items-center rounded-xl border border-dashed border-line px-4 py-8 text-center">
+    <div {...anchor(`column-empty:${id}`)} className="grid min-h-[168px] place-items-center rounded-xl border border-dashed border-line px-4 py-8 text-center">
       <span>
         <span className="mx-auto mb-2 grid w-fit place-items-center"><StatusIcon status={id} size={18} /></span>
         <span className="block text-[13px] leading-[18px] font-medium text-stone-700">{EMPTY[id][0]}</span>
