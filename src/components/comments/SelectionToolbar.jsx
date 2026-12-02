@@ -120,7 +120,7 @@ export default function SelectionToolbar({ rootRef }) {
     const t = setTimeout(() => {
       const root = rootRef.current
       if (!root) return
-      const [kind, rest] = sel.includes(':') ? [sel.slice(0, sel.indexOf(':')), sel.slice(sel.indexOf(':') + 1)] : ['text', `|${sel}`]
+      const [kind, rest] = /^(cell|point|text):/.test(sel) ? [sel.slice(0, sel.indexOf(':')), sel.slice(sel.indexOf(':') + 1)] : ['text', `|${sel}`]
       let anchor
       if (kind === 'cell' || kind === 'point') {
         const el = root.querySelector(`[data-ck="${CSS.escape(rest)}"]`)
@@ -185,6 +185,7 @@ export default function SelectionToolbar({ rootRef }) {
   const rect = cand ? (cand.range ? cand.range.getBoundingClientRect() : cand.el?.isConnected ? cand.el.getBoundingClientRect() : null) : null
   useEffect(() => { paintLive(cand?.range && mode !== 'bar' ? cand.range : null, mode === 'suggest') }, [cand, mode])
   useEffect(() => () => paintLive(null), [])
+  useEffect(() => { if (mode === 'answer' || mode === 'suggest') card.current?.focus({ preventScroll: true }) }, [mode])
   const [size, setSize] = useState({ w: 0, h: 40 })
   useLayoutEffect(() => {
     const el = bar.current
@@ -216,7 +217,7 @@ export default function SelectionToolbar({ rootRef }) {
       {(mode === 'bar' || mode === 'menu' || mode === 'link') && (
         <div ref={bar} data-cm-keep data-cm-toolbar onMouseDown={(e) => { if (e.target.tagName !== 'INPUT') e.preventDefault() }}
           onMouseEnter={() => clearTimeout(hideT.current)}
-          className="cm-pop fixed z-[46] rounded-lg border border-line bg-raised p-1 shadow-md" style={{ left: x, top: y }}>
+          className="cm-pop fixed z-[75] rounded-lg border border-line bg-raised p-1 shadow-md" style={{ left: x, top: y }}>
           {mode === 'link' ? <LinkField onApply={(href) => format(cand.anchor, 'link', href)} onCancel={() => setMode('bar')} /> : (
             <div data-bar role="toolbar" aria-label={edit ? 'Format, comment or ask AI' : 'Copy, comment or ask AI'} onKeyDown={onBarKey} className="flex items-center gap-0.5">
               {edit ? (
@@ -232,12 +233,12 @@ export default function SelectionToolbar({ rootRef }) {
               <button type="button" data-ask onClick={() => setMode(mode === 'menu' ? 'bar' : 'menu')} aria-haspopup="menu" aria-expanded={mode === 'menu'} className={accent} tabIndex={-1}><Sparkles size={14} aria-hidden />Ask AI</button>
             </div>
           )}
-          {mode === 'menu' && <AskMenu items={actions} above={!above} onPick={(id) => act(id)} onClose={() => { setMode('bar'); bar.current?.querySelector('[data-ask]')?.focus() }} />}
+          {mode === 'menu' && <AskMenu items={actions} above={above ? rect.top - size.h - GAP - 180 > 8 : false} onPick={(id) => act(id)} onClose={() => { setMode('bar'); bar.current?.querySelector('[data-ask]')?.focus() }} />}
         </div>
       )}
       {(mode === 'answer' || mode === 'suggest') && result && (
-        <div ref={card} data-cm-keep role="dialog" aria-label={`Ask AI: ${result.title ?? result.label}`}
-          className="cm-pop fixed z-[46] rounded-xl border border-line bg-raised p-3.5 shadow-md" style={{ left: cardX, top: Math.min(cardY, vh - 220), width: CW }}>
+        <div ref={card} data-cm-keep role="dialog" tabIndex={-1} aria-label={`Ask AI: ${result.title ?? result.label}`}
+          className="cm-pop fixed z-[75] rounded-xl border border-line bg-raised p-3.5 shadow-md outline-none" style={{ left: cardX, top: Math.min(cardY, vh - 220), width: CW }}>
           <div className="flex items-center gap-2">
             <span className="grid h-6 w-6 shrink-0 place-items-center rounded-md bg-[var(--ai-soft)] text-[var(--ai-ink)]"><Sparkles size={13} aria-hidden /></span>
             <span className="min-w-0 flex-1 truncate text-[13px] leading-[18px] font-semibold text-stone-900">{result.title ?? result.label}</span>
@@ -248,7 +249,7 @@ export default function SelectionToolbar({ rootRef }) {
               <p className="mt-2 text-[14px] leading-5 text-stone-800 [text-wrap:pretty]">{result.body}</p>
               {result.basis && <p className="mt-2 text-[12px] leading-4 text-stone-500">{result.basis}</p>}
               <div className="mt-3 flex items-center gap-1.5">
-                <button type="button" autoFocus onClick={() => comment(cand.anchor)} className={`${ghostSm} -ml-2 gap-1.5`}><MessageSquarePlus size={14} aria-hidden />Comment on this</button>
+                <button type="button" onClick={() => comment(cand.anchor)} className={`${ghostSm} -ml-2 gap-1.5`}><MessageSquarePlus size={14} aria-hidden />Comment on this</button>
                 <span className="flex-1" />
                 <button type="button" onClick={() => { try { navigator.clipboard?.writeText(result.body) } catch { /* no clipboard */ } cm.toast('Answer copied') }} className={`${ghostSm} gap-1.5`}><Copy size={13} aria-hidden />Copy</button>
               </div>
@@ -263,7 +264,7 @@ export default function SelectionToolbar({ rootRef }) {
               {result.note && <p className="mt-2 text-[12px] leading-4 text-stone-500">{result.note}</p>}
               <div className="mt-3 flex items-center justify-end gap-1.5">
                 <button type="button" onClick={discard} className={ghostSm}>Discard</button>
-                <button type="button" autoFocus onClick={accept} disabled={result.after === result.before} className={`${inkSm} gap-1.5`}><Check size={14} aria-hidden />Accept</button>
+                <button type="button" onClick={accept} disabled={result.after === result.before} className={`${inkSm} gap-1.5`}><Check size={14} aria-hidden />Accept</button>
               </div>
             </>
           )}

@@ -40,7 +40,7 @@ test('Accept replaces the selected text in the Markdown', () => {
 
 test('suggestions: Shorten cuts filler and long tails, ending the way the text did', () => {
   const s = suggest('shorten', 'Most people see the best results when they really use it consistently rather than heavily: a gentle cleanser and a ceramide moisturiser twice a day.')
-  assert.ok(s.after.length < 120)
+  assert.equal(s.after, 'A gentle cleanser and a ceramide moisturiser twice a day.')
   assert.ok(s.after.endsWith('.'))
   assert.ok(!/really/.test(s.after))
   assert.match(s.note, /words shorter/)

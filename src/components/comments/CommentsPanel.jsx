@@ -18,7 +18,7 @@ export function CommentsButton({ className }) {
     // a page with its own right column (the draft): on wide screens the button swaps that column for the comments
     <button type="button" onClick={() => (cm.side && cm.wide ? cm.setSide(cm.side === 'comments' ? 'aside' : 'comments') : cm.openPanel())}
       aria-pressed={cm.side && cm.wide ? cm.side === 'comments' : undefined} aria-label={n ? `Comments, ${n} open` : 'Comments'} data-comments-button
-      className={className ?? 'inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border border-line bg-raised px-3 text-[13px] leading-[18px] font-medium text-stone-900 outline-none transition-colors duration-150 hover:bg-tint focus-visible:ring-2 focus-visible:ring-focus'}>
+      className={`${className ?? 'inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border border-line bg-raised px-3 text-[13px] leading-[18px] font-medium text-stone-900 outline-none transition-colors duration-150 hover:bg-tint focus-visible:ring-2 focus-visible:ring-focus'} aria-pressed:bg-tint aria-pressed:text-stone-900`}>
       <MessageSquare size={15} aria-hidden className="text-stone-600" />Comments{n > 0 && <span className="tabular-nums text-stone-500">{n}</span>}
     </button>
   )

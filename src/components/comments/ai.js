@@ -68,8 +68,12 @@ export function suggest(kind, text, guidelines = null) {
     for (const [re, to] of WORDY) out = out.replace(re, to)
     const w = out.split(/\s+/)
     if (w.length > 14) {
-      const cut = out.search(/[,;:—–]\s/)
-      if (cut > 20) out = out.slice(0, cut)
+      // "Most people do best when …: the point" → the point; else the first clause; else the first 14 words
+      const colon = out.indexOf(': ')
+      const tail = colon > 0 ? out.slice(colon + 2) : ''
+      const cut = out.search(/[,;—–]\s/)
+      if (tail.split(/\s+/).length >= 4) out = tail
+      else if (cut > 20) out = out.slice(0, cut)
       else out = w.slice(0, 14).join(' ')
     }
     out = cap(endLike(src, tidy(out)))
