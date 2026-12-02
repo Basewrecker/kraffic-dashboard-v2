@@ -73,7 +73,7 @@ const SEEDS = {
       c('b1b', 'u1', '2026-11-03T12:02:00Z', 'Yes, I’ll schedule one after the next sync.'),
     ] },
     { id: 'b2', anchor: point('bench.rank.ordinary.2026-09-21', 'The Ordinary · #4 · Sep 21'), status: 'open', comments: [
-      c('b2a', 'u1', '2026-11-02T09:30:00Z', 'The dip here is the week Gemini didn’t answer. Not a real drop.'),
+      c('b2a', 'u1', '2026-11-02T09:30:00Z', 'The dip lines up with Paula’s Choice’s new routine guide. Worth a look?'),
     ] },
     { id: 'b3', anchor: text('bench.rankline', 'It leads CeraVe by 55 points'), status: 'open', comments: [
       c('b3a', 'u2', '2026-11-01T16:40:00Z', 'Can we use this line in the QBR deck?'),
