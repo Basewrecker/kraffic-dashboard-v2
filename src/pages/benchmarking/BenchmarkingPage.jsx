@@ -28,6 +28,7 @@ import { linkClick, navigate } from '../../router'
 import { fmtDay, useTracking } from '../../store/trackingSettings'
 import { WhatChangedButton, WhatChangedPanel } from '../../whatChanged/WhatChanged'
 import { benchmarking as benchChanges } from '../../whatChanged/benchmarking'
+import { ActiveNote } from '../../plan/Paused'
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
 const pct = (v) => (v == null ? '—' : `${v}%`)
@@ -110,7 +111,7 @@ function Header({ empty, engine, setEngine, range, setRange, rivals, setRivals, 
     <div className="mb-2 flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between lg:gap-6">
       <div className="min-w-0">
         <h1 className="text-[22px] leading-7 font-semibold tracking-[-0.02em] text-stone-900 lg:text-h1">Benchmarking</h1>
-        <p className="mt-1 text-body text-stone-600">How {account.name} compares with its competitors in AI answers.</p>
+        <p className="mt-1 text-body text-stone-600">How {account.name} compares with its competitors in AI answers.<ActiveNote withEngines /></p>
       </div>
       {!empty && (
         <div className="flex shrink-0 flex-col items-stretch gap-2 lg:flex-row lg:items-center lg:gap-2.5 lg:pt-1">

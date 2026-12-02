@@ -9,6 +9,8 @@ import { PrimaryButton, SecondaryButton, useToast } from '../dashboard/overlays'
 import PlanPill from '../../plan/PlanPill'
 import LimitTip from '../../plan/LimitTip'
 import { LIMIT_REASON, isSuperadmin, promptUsage } from '../../plan/plan.js'
+import { KeepEntry, PausedAction, PausedTag } from '../../plan/Paused'
+import { useKeep } from '../../plan/keepState.js'
 import { PlatformIcon } from '../dashboard/icons'
 import { MenuSelect } from '../dashboard/PageHeader'
 import LogoStack from '../dashboard/LogoStack'
@@ -57,6 +59,8 @@ function StatusCell({ r, error }) {
       </span>
     )
   }
+  // after a downgrade (owner, 2026-12-02): a prompt that wasn't kept says so instead of its last status
+  if (r.paused) return <PausedTag />
   return <span className={`whitespace-nowrap text-[13px] leading-[18px] ${r.status === 'lost' ? 'text-negative' : 'text-stone-600'}`}>{STATUS_LABEL[r.status]}</span>
 }
 
@@ -244,14 +248,18 @@ function PromptHub() {
   const trackedTexts = useMemo(() => new Set(prompts.map((r) => r.prompt.toLowerCase())), [prompts])
 
   // the brands each row's answers name / miss (the dashboard's engine filter applies); status follows it too
-  const view = useMemo(() => prompts.map((r) => {
+  // Choose what to keep (owner, 2026-12-02): after a downgrade the prompts that weren't kept stay listed, greyed, after
+  // the active ones, tagged "Paused: not in your plan"; each can be turned on within the limit, or swapped
+  const keep = useKeep()
+  const pausedIds = keep?.paused.prompts ?? []
+  const view = useMemo(() => [...prompts].sort((a, b) => Number(pausedIds.includes(a.id)) - Number(pausedIds.includes(b.id))).map((r) => {
     const a = appearances[r.id]
     const seen = (d) => Boolean(a?.[d] && (pid ? a[d].platforms.includes(pid) : a[d].visible))
     const appearingFor = a ? TRACKED_BRANDS.filter((b) => seen(b.domain)).map((b) => b.domain) : []
     const missedBy = a ? TRACKED_BRANDS.filter((b) => !seen(b.domain)).map((b) => b.domain) : []
     const shown = pid && (r.status === 'visible' || r.status === 'missed') ? (seen(OWN.domain) ? 'visible' : 'missed') : r.status
-    return { ...r, status: shown, appearingFor, missedBy }
-  }), [prompts, pid])
+    return { ...r, status: shown, appearingFor, missedBy, paused: pausedIds.includes(r.id) }
+  }), [prompts, pid, pausedIds.join('|')]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // a brand with no topics has no Topic column and no topic filter
   const hasTopics = !noTopicsPreview && (allCategories().length > 0 || prompts.some((r) => r.category))
@@ -544,7 +552,10 @@ function PromptHub() {
       align: 'right',
       csv: false,
       // hidden until the row is hovered or something in it has focus
-      cell: (r) => (
+      cell: (r) => (r.paused ? (
+        // a paused prompt: one action, always shown: Turn on (room left) or Swap (at the limit)
+        <PausedAction kind="prompts" id={r.id} name="Prompt" ariaName={`“${r.prompt}”`} keep={keep} onDone={(m) => toast(m)} />
+      ) : (
         <span className="inline-flex items-center opacity-0 transition-opacity duration-150 group-hover:opacity-100 touch:opacity-100 group-focus-within:opacity-100 touch:opacity-100 max-md:opacity-100">
           <button
             type="button"
@@ -563,7 +574,7 @@ function PromptHub() {
             <X size={14} aria-hidden />
           </button>
         </span>
-      ),
+      )),
     },
   ]
 
@@ -746,6 +757,9 @@ function PromptHub() {
           <p className="mt-1 text-[13px] leading-[18px] text-stone-600 lg:text-[14px] lg:leading-5">Manage the prompts tracked for {brandName(account.domain)}</p>
           {/* a superadmin sees how far over the plan an account is; a client never sees a count above the limit */}
           {room.over > 0 && isSuperadmin() && <p className="mt-1 text-[12px] leading-4 text-stone-500 tabular-nums">{room.real} of {room.limit} · {room.over} over plan</p>}
+          {/* Choose what to keep: "Change what you keep, until Dec 27" (booked) · "Choose what’s active" (after) · "Turn
+              paused items back on" (after an upgrade) */}
+          <KeepEntry kind="prompts" className="mt-1.5" />
         </div>
         <div className="flex shrink-0 items-center gap-2 lg:pt-1">
           <span className="hidden items-center gap-2 lg:flex">
@@ -818,6 +832,8 @@ function PromptHub() {
           toolbar={toolbar}
           topRow={addRow}
           rowHover="hover:bg-tint"
+          // a paused prompt: its cells greyed, the tag and Turn on (the last two cells) at full strength
+          rowClass={(r) => (r.paused ? '[&>td:not(:nth-last-child(-n+2))]:opacity-50' : '')}
           // a row opens its AI answers (a pending prompt has none yet)
           onRowClick={(r, el) => r.status !== 'pending' && !editing && openAnswer({ key: r.id, list: rows.filter((x) => x.status !== 'pending').map((x) => x.id), opener: el })}
           emptyMessage={status === 'pending' ? 'No prompts waiting for a scan' : 'No prompts match these filters'}

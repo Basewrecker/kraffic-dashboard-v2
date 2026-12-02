@@ -9,6 +9,8 @@ import { Confirm } from '../../components/ui/Confirm'
 import HeaderBell from '../../notifications/NotificationsBell'
 import { fieldCls, t3, textBtn } from '../../components/firstSetup/ui'
 import { brand } from '../../store/workspace'
+import { KeepEntry, PausedAction, PausedTag } from '../../plan/Paused'
+import { useKeep } from '../../plan/keepState.js'
 import { TEAM_STATES, firstName, initialState, initials, isEmail, lastActive, seedMembers, sentAgo, teamApi } from './team'
 
 // /team (Settings → Team): who can open the current brand. Graphite only: no pills, no hues, no uppercase.
@@ -102,6 +104,9 @@ export default function TeamPage() {
     onConfirm: () => drop(m, () => toast(`${m.name || m.email} removed from ${brand.name}`)),
   })
 
+  // Choose what to keep (owner, 2026-12-02): after a downgrade, a login over the plan's limit is paused (no access until
+  // it is turned on or swapped in); the owner never is
+  const keep = useKeep()
   const active = members.filter((m) => m.status === 'active').length
   const pending = members.length - active
   const devBar = import.meta.env.DEV && new URLSearchParams(window.location.search).get('devbar') !== '0'
@@ -117,6 +122,7 @@ export default function TeamPage() {
             <SiteLogo domain={brand.domain} name={brand.name} className="h-7 w-7 rounded-md" initialClass="text-[12px]" />
             People who can access {brand.name}.
           </p>
+          <KeepEntry kind="logins" scheduled={false} className="mt-1.5" />
         </div>
         <HeaderBell hairline={false} />
       </header>
@@ -145,6 +151,7 @@ export default function TeamPage() {
             <ul className="divide-y divide-[var(--div)]">
               {members.map((m) => (
                 <MemberRow key={m.id} m={m} fresh={m.id === fresh} leaving={leaving[m.id]} busy={busy[m.id]}
+                  paused={keep?.paused.logins.includes(m.id) ? <PausedAction kind="logins" id={m.id} name={m.name || m.email} keep={keep} onDone={(t) => toast(t)} /> : null}
                   onResend={() => resend(m)} onCopyLink={() => copyLink(m)} onRevoke={() => revoke(m)} onRemove={() => remove(m)} />
               ))}
             </ul>
@@ -263,7 +270,7 @@ const Pending = ({ sentAt }) => (
   </span>
 )
 
-function MemberRow({ m, fresh, leaving, busy, onResend, onCopyLink, onRevoke, onRemove }) {
+function MemberRow({ m, fresh, leaving, busy, paused = null, onResend, onCopyLink, onRevoke, onRemove }) {
   const pending = m.status === 'pending'
   const owner = m.role === 'owner'
   const who = m.name || m.email
@@ -282,8 +289,8 @@ function MemberRow({ m, fresh, leaving, busy, onResend, onCopyLink, onRevoke, on
   const style = leaving && ref.current ? { '--row-h': `${ref.current.offsetHeight}px` } : undefined
   return (
     <li ref={ref} style={style} className={`${anim} flex flex-wrap items-center gap-x-3 px-5 py-3 transition-colors duration-150 ease-out last:rounded-b-[14px] hover:bg-[var(--subtle-bg)] has-[:focus-visible]:bg-[var(--subtle-bg)] motion-reduce:transition-none md:min-h-[64px]`}>
-      <Avatar m={m} />
-      <div className="min-w-0 flex-1">
+      <span className={paused ? 'opacity-50' : undefined}><Avatar m={m} /></span>
+      <div className={`min-w-0 flex-1 ${paused ? 'opacity-50' : ''}`}>
         <div className="flex min-w-0 items-center gap-2">
           <span className={`truncate text-[14px] leading-5 font-medium ${m.name ? 'text-stone-900' : 'text-stone-700'}`}>{who}</span>
           {m.you && <span className="shrink-0 rounded bg-tint px-1.5 text-[11px] leading-[18px] font-medium text-stone-600">You</span>}
@@ -294,7 +301,8 @@ function MemberRow({ m, fresh, leaving, busy, onResend, onCopyLink, onRevoke, on
       </div>
       <div className="flex shrink-0 items-center gap-4">
         {/* desktop: last active, or the invite's status + Resend, right-aligned before the ⋯ column */}
-        {seen && <span className={`hidden md:inline ${meta}`}>{seen}</span>}
+        {paused && <><PausedTag className="max-sm:hidden" />{paused}</>}
+        {seen && !paused && <span className={`hidden md:inline ${meta}`}>{seen}</span>}
         {pending && <span className="hidden items-center gap-4 md:flex"><Pending sentAt={m.sentAt} />{resendBtn}{copyBtn}</span>}
         {/* one column for "Owner" and every ⋯, so they line up */}
         <span className="flex w-12 justify-end [&>div]:-mr-2">

@@ -38,6 +38,7 @@ import { sentiment as sentimentChanges } from '../../whatChanged/sentiment'
 import { scaled, useUiScale, uiScale } from '@/lib/ui-scale' // app (owner, 2026-11-09): the UI scale for sizes set in JS
 import ActionMenu from '../../components/audit/ActionMenu' // as the app (owner, 2026-11-30): the header's engine filter as a dropdown when the row is short of room
 import { nextHeaderFit } from './header-fit'
+import { ActiveNote } from '../../plan/Paused'
 
 // /sentiment: one visual page about how third-party pages talk about the brand.
 //   Header · the spectrum (every page a dot, placed by tone; hover for a quote, click for its drawer; split by engine)
@@ -747,7 +748,7 @@ function Header({ brand, engine, setEngine, running, onRun, hideRun, missed = nu
     <div ref={hdr} data-header-fit={fit} className="relative flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-6 lg:gap-y-3">
       <div data-header-title className="min-w-0 lg:min-w-max lg:shrink-0">
         <div className="flex items-baseline gap-2.5"><h1 className="text-[22px] leading-7 font-semibold tracking-[-0.02em] text-stone-900 lg:text-h1">Sentiment</h1><BetaTag tipAlign="left" className="-translate-y-[3px] lg:-translate-y-[6px]" /></div>
-        <p className="mt-1 text-body text-stone-600 lg:whitespace-nowrap">What sources AI relies on say about {brand.name}.</p>
+        <p className="mt-1 text-body text-stone-600 lg:whitespace-nowrap">What sources AI relies on say about {brand.name}.<ActiveNote withEngines /></p>
       </div>
       <div data-header-controls className="flex flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end lg:ml-auto lg:min-w-max lg:flex-nowrap">
         {/* filled (ink), the count in an inverted pill: the owner's approved style (2026-11-30) */}

@@ -8,6 +8,8 @@ import BrandModal from './BrandModal'
 import LimitTip from '../../plan/LimitTip'
 import HeaderBell from '../../notifications/NotificationsBell'
 import { LIMIT_REASON, competitorRoom, isSuperadmin } from '../../plan/plan.js'
+import { KeepEntry, PausedAction, PausedTag } from '../../plan/Paused'
+import { useKeep } from '../../plan/keepState.js'
 import { useInlineEdit } from '../../hooks/useInlineEdit'
 import { useAnimatedList } from '../../hooks/useAnimatedList'
 import { linkClick, navigate } from '../../router'
@@ -536,6 +538,10 @@ function CompetitorsCard({ brand, update, toast }) {
   // count above the limit (a superadmin sees how far over). ?competitors=limit previews it
   const room = competitorRoom(list.length)
   const full = MAX_COMPETITORS != null && room.atLimit
+  // Choose what to keep (owner, 2026-12-02): after a downgrade, competitors over the plan's limit are paused (greyed,
+  // tagged, not scanned): Turn on within the limit, or Swap
+  const keep = useKeep()
+  const isPaused = (c) => Boolean(keep?.paused.competitors.includes(c.id))
   const setList = (fn) => update((b) => ({ ...b, competitors: fn(b.competitors) }))
   const setSuggested = (fn) => update((b) => ({ ...b, suggested: fn(b.suggested ?? []) }))
   const validateNew = ({ name, domain }) => {
@@ -609,6 +615,7 @@ function CompetitorsCard({ brand, update, toast }) {
       footer={(
         <>
           <Suggested items={suggestions} label="Suggested from research" onPick={(sg) => accept(sg.value)} onDismiss={(sg) => dismiss(sg.value)} />
+          <KeepEntry kind="competitors" scheduled={false} className="border-t border-[var(--div)] px-5 py-3" />
           <SaveFailed failed={failed} />
         </>
       )}
@@ -621,10 +628,16 @@ function CompetitorsCard({ brand, update, toast }) {
         <InputRow key={key} logo={<Logo domain={c.domain} name={c.name} />} fields={nameField} fixed={c.domain} initial={ed.draft ?? { name: c.name }} validate={validateName(c)} submitLabel="Save"
           onSubmit={({ name }) => { rename(c, name); ed.close() }} onClose={ed.close} onDiscard={ed.discard(c.id)} />
       ) : (
+        isPaused(c) ? (
+          <Row key={key} state={state} muted logo={<span className="opacity-40"><Logo domain={c.domain} name={c.name} /></span>} name={c.name} meta={c.domain}
+            value={<span className="flex items-center gap-2"><PausedTag className="max-sm:hidden" /><PausedAction kind="competitors" id={c.id} name={c.name} keep={keep} onDone={(t) => toast(t)} /></span>}
+            onRemove={() => remove(c)} />
+        ) : (
         <Row key={key} state={state} logo={<Logo domain={c.domain} name={c.name} />} name={c.name}
           meta={c.domain}
           value={shared(c) != null ? `In ${shared(c)} answer${shared(c) === 1 ? '' : 's'} with you` : 'No shared answers yet'}
           onEdit={() => ed.open(c.id)} onRemove={() => remove(c)} />
+        )
       )))}
       {!list.length && ed.editing !== 'new' && rows.length === 0 && (
         <li className="flex h-[60px] items-center px-5 text-[13px] leading-[18px] text-stone-500">No competitors yet</li>
@@ -791,6 +804,7 @@ export default function SetupPage() {
   const [newId, setNewId] = useState(null)
   const [toastNode, toast] = useToast({ position: 'center' })
   const tracking = useTracking()
+  const pausedEngines = useKeep()?.paused.engines ?? [] // after a downgrade: paused engines aren't "on"
   const primary = brands[0]
 
   const updateBrand = (id, fn) => setBrands((bs) => bs.map((b) => (b.id === id ? fn(b) : b)))
@@ -882,7 +896,7 @@ export default function SetupPage() {
       {primary && (
         <SettingsCard
           title="Tracking"
-          description={trackingSummary(tracking)}
+          description={trackingSummary(tracking, pausedEngines)}
           action={(
             <a href="/tracking" onClick={linkClick('/tracking')} className={`${textBtn} text-stone-700`}>
               Edit in Tracking <ArrowRight size={12} aria-hidden />

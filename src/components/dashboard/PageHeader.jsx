@@ -13,6 +13,7 @@ import { fmtDay, useTracking } from '../../store/trackingSettings'
 import { WhatChangedButton } from '../../whatChanged/WhatChanged'
 import { overview as overviewChanges } from '../../whatChanged/overview'
 import { InsightsButton } from './InsightsPanel'
+import { ActiveNote } from '../../plan/Paused'
 
 // A card header's icon action, next to its dropdowns: the 'sm' trigger's height, border, radius, surface and focus
 // ring, square. Icon t2, ink on hover. The label is its aria-label and a small tooltip (hover after 300ms, or focus);
@@ -83,6 +84,8 @@ export default function PageHeader() {
               </>
             )}
             <span className="tabular-nums text-stone-500"> · {tracking.syncing ? 'Syncing…' : `Updated ${fmtDay(tracking.schedule.lastSync)}`}</span>
+            {/* after a downgrade paused some prompts or engines (owner, 2026-12-02): what the numbers are based on */}
+            <ActiveNote withEngines />
           </p>
         </div>
         <div className="relative flex shrink-0 flex-col items-stretch gap-2 lg:flex-row lg:items-center lg:justify-end lg:gap-3 lg:pt-1">

@@ -33,6 +33,7 @@ import StatusCell, { STATUS_WIDTH } from './list/StatusCell'
 import { statusText, tabById, withStage } from './list/model'
 import { WhatChangedButton, WhatChangedPanel } from '../../whatChanged/WhatChanged'
 import { content as contentChanges } from '../../whatChanged/content'
+import { ActiveNote } from '../../plan/Paused'
 
 // A draft written in this browser (the brief saved under the app's key, `written`) shows as "Draft ready" and opens
 // on its Draft step; the sample states (proposed data) take precedence.
@@ -187,7 +188,7 @@ export default function ContentList() {
       <div className="mb-2 flex min-w-0 flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <div className="min-w-0">
           <h1 className="text-[28px] leading-[34px] font-semibold tracking-[-0.02em] text-stone-900">Content</h1>
-          <p className="mt-1 text-body text-stone-600">Let’s create winning copies</p>
+          <p className="mt-1 text-body text-stone-600">Let’s create winning copies<ActiveNote /></p>
         </div>
         {/* What changed at the right end, the guidelines button's height (h-9) */}
         <div className="flex shrink-0 items-start gap-2">

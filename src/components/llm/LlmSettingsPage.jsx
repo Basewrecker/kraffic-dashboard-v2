@@ -13,6 +13,8 @@ import { linkClick } from '../../router'
 import { fmtAvailable, fmtDay, useTracking } from '../../store/trackingSettings'
 import HeaderBell from '../../notifications/NotificationsBell'
 import AdminOnlyReason from '../../plan/AdminOnlyReason'
+import { KeepEntry, PausedAction, PausedTag } from '../../plan/Paused'
+import { useKeep } from '../../plan/keepState.js'
 
 const selectWidth = 'min-w-[140px] sm:min-w-[200px]'
 const EVERY = { daily: 'every day', weekly: 'every week', monthly: 'every month' }
@@ -103,8 +105,12 @@ export default function LlmSettingsPage({
   const [failed, setFailed] = useState(() => (syncFailPreview ? { key: 'sync', reason: null, retry: () => setFailed(null) } : null)) // { key, retry }: the row whose save failed
 
   const toggles = Boolean(onSetEngine)
-  const engines = t.platforms.filter((p) => (toggles ? p.enabled : p.ready)).length
-  const prompts = t.quota.used // every engine runs every tracked prompt
+  // Choose what to keep (owner, 2026-12-02): after a downgrade, engines over the plan's limit are paused: greyed, tagged,
+  // and turned on only within the limit (switch another off first to swap)
+  const keep = useKeep()
+  const pausedEngine = (id) => Boolean(keep?.paused.engines.includes(id))
+  const engines = t.platforms.filter((p) => (toggles ? p.enabled : p.ready) && !pausedEngine(p.id)).length
+  const prompts = keep?.active.prompts ?? t.quota.used // every engine runs every tracked prompt (the active ones, after a downgrade)
   const { region, country, language, currency } = t.market
   // Sync now: allowed again at schedule.nextScanAt (null = now)
   const tooSoon = Boolean(t.schedule.nextScanAt) && new Date(t.schedule.nextScanAt) > new Date()
@@ -171,6 +177,7 @@ export default function LlmSettingsPage({
           <h1 className="text-[22px] leading-7 font-semibold text-stone-900 lg:text-[28px] lg:leading-9">Tracking</h1>
           {/* owner, 2026-11-20: the last update ends the subtitle, plain grey */}
           <p className="mt-1 text-[13px] leading-[18px] text-stone-600 md:text-[14px] md:leading-5">How Auden AI checks AI answers for {account.domain}<span className="tabular-nums text-stone-500"> · {updated}</span></p>
+          <KeepEntry kind="engines" scheduled={false} className="mt-1.5" />
         </div>
         <div className="flex flex-wrap items-center gap-3 md:pt-1">
           {/* as the app (#226): a failed sync never shows a client the engine's raw error ("gemini: Not logged in…"), in
@@ -225,6 +232,14 @@ export default function LlmSettingsPage({
       >
         {t.platforms.map((p) => {
           const on = toggles ? p.enabled : p.ready
+          if (on && pausedEngine(p.id)) {
+            return (
+              <Row key={p.id} muted icon={<span className="flex opacity-40"><PlatformIcon id={p.id} size={18} /></span>} name={p.name} meta={ENGINE_INFO[p.id]}>
+                <PausedTag className="max-sm:hidden" />
+                <PausedAction kind="engines" id={p.id} name={p.name} keep={keep} onDone={(m) => toast(m)} />
+              </Row>
+            )
+          }
           return (
             <Row
               key={p.id}
