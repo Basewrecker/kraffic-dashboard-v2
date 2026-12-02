@@ -105,7 +105,7 @@ export default function TeamPage() {
   })
 
   // Choose what to keep (owner, 2026-12-02): after a downgrade, a login over the plan's limit is paused (no access until
-  // it is turned on or swapped in); the owner never is
+  // it is turned on or swapped in); the owner never is. Pending invites count toward the limit; one left out is cancelled
   const keep = useKeep()
   const active = members.filter((m) => m.status === 'active').length
   const pending = members.length - active
@@ -149,7 +149,8 @@ export default function TeamPage() {
         {status === 'ready' && (
           <>
             <ul className="divide-y divide-[var(--div)]">
-              {members.map((m) => (
+              {/* a pending invite left out of the choice was cancelled at the renewal (owner, 2026-12-02): it's gone, not paused */}
+              {members.filter((m) => !(m.status === 'pending' && keep?.paused.logins.includes(m.id))).map((m) => (
                 <MemberRow key={m.id} m={m} fresh={m.id === fresh} leaving={leaving[m.id]} busy={busy[m.id]}
                   paused={keep?.paused.logins.includes(m.id) ? <PausedAction kind="logins" id={m.id} name={m.name || m.email} keep={keep} onDone={(t) => toast(t)} /> : null}
                   onResend={() => resend(m)} onCopyLink={() => copyLink(m)} onRevoke={() => revoke(m)} onRemove={() => remove(m)} />

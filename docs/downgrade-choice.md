@@ -37,8 +37,11 @@ the tab, like the other billing switches. The choice and the paused items are ke
   (its catalogue list), then the rest in Tracking's order; competitors: the most mentioned first; logins: the owner first,
   then the most recently active.
 - The owner's login can't be unticked or paused.
-- Pending invites aren't logins and aren't in the picker. On a downgrade they're cancelled at the renewal; the owner can
-  send them again later (owner, 2026-12-02; keep.js `inviteNote`).
+- Pending invites count toward the logins limit and are in the Logins picker, marked "Invite pending", ranked after the
+  members. Only the ones left out of the choice are cancelled at the renewal; the owner can send them again later
+  (owner, 2026-12-02: "Pending invites count toward the limit; extra ones are cancelled at renewal (the owner can
+  re-send later)"; keep.js `droppedInvites`, `inviteNote`). After the change a cancelled invite is gone from Team, not
+  paused.
 - Ticking past a limit is allowed; Continue waits until every tab is at its limit or under.
 - After the change: active = everything not paused. "Turn on" only while the plan has room; at the limit the action is
   "Swap" (opens "Choose what's active" on that tab).
@@ -51,8 +54,8 @@ the tab, like the other billing switches. The choice and the paused items are ke
 - The engine limit is a count: the client keeps any engines, up to the plan's number. With no choice made, the
   pre-selection is the first N in the plan's listed order. (As built.)
 - Prompts: the longest tracked first, even when that keeps prompts with 0% visibility. (As built.)
-- Pending invites over the limit are cancelled at the renewal; the owner can send them again later. (Built: the Logins
-  note, `inviteNote`.)
+- Pending invites count toward the limit; extra ones are cancelled at the renewal and the owner can re-send them later.
+  (Built: invites in the Logins picker, the note about the extra ones, `droppedInvites` / `inviteNote`.)
 
 ## Every state's words
 
@@ -69,7 +72,9 @@ the tab, like the other billing switches. The choice and the paused items are ke
 | Competitors line | panel | Your new plan includes {1} competitor per brand. {Northfield} has {3}. Choose the {1} to keep tracking. |
 | Logins line | panel | Your new plan includes {1} login. Your team has {2}. Choose who keeps access. |
 | Logins note | under it, muted | The account owner always keeps access. People you don’t keep lose access from {Dec 27}; nothing they made is removed. |
-| Pending invites (downgrade, when any) | appended to the Logins note | Your pending invite is cancelled on {Dec 27}. You can send it again later. · {n}: Your {3} pending invites are cancelled on {Dec 27}. You can send them again later. |
+| Logins line, with invites | panel | Your new plan includes {1} login. Your team has {3}, counting pending invites. Choose who keeps access. |
+| Invite row | Logins picker, right | Invite pending |
+| Extra invites (only when some are left out) | appended to the Logins note | Your extra pending invite is cancelled on {Dec 27}. You can send it again later. · {n}: {3} extra pending invites are cancelled on {Dec 27}. You can send them again later. |
 | Owner lock tip | dark tip on the owner's box | The account owner always keeps access. |
 | Counter | panel (bottom bar on phones) | {8} of {10} selected · over: {12} of {10} selected · {2} over (red) |
 | Shortcut | prompts toolbar | Select top {10} by visibility |

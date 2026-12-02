@@ -35,7 +35,8 @@ const time = (iso) => (iso ? Date.parse(iso) : Infinity)
 //   prompts      the longest tracking history first (earliest `since`); a tie: higher visibility, then A→Z
 //   engines      the new plan's listed order (its catalogue list); engines it doesn't list after, in Tracking's order
 //   competitors  the most mentioned first; a tie A→Z
-//   logins       the owner first, then the most recently active; never seen last
+//   logins       the owner first, then the most recently active; never seen after them; pending invites last (they
+//                count toward the limit: owner, 2026-12-02)
 export function ranked(kind, list, plan = null) {
   const items = [...list]
   if (kind === 'prompts') return items.sort((a, b) => time(a.since) - time(b.since) || (b.visibility ?? 0) - (a.visibility ?? 0) || byLabel(a, b))
@@ -45,7 +46,7 @@ export function ranked(kind, list, plan = null) {
     return items.sort((a, b) => at(a) - at(b))
   }
   if (kind === 'competitors') return items.sort((a, b) => (b.mentions ?? 0) - (a.mentions ?? 0) || byLabel(a, b))
-  if (kind === 'logins') return items.sort((a, b) => Number(Boolean(b.owner)) - Number(Boolean(a.owner)) || (b.lastActiveAt ?? -Infinity) - (a.lastActiveAt ?? -Infinity) || byLabel(a, b))
+  if (kind === 'logins') return items.sort((a, b) => Number(Boolean(b.owner)) - Number(Boolean(a.owner)) || Number(Boolean(a.pending)) - Number(Boolean(b.pending)) || (b.lastActiveAt ?? -Infinity) - (a.lastActiveAt ?? -Infinity) || byLabel(a, b))
   return items
 }
 // what the step shows ticked when it opens, and what applies at the renewal if the client never confirms
@@ -108,11 +109,12 @@ export function activeNote({ prompts = { active: 0, paused: 0 }, engines = { act
   return `Based on ${engines.active} active ${word('engines', engines.active)}`
 }
 
-// Pending invites over a lower login limit (owner, 2026-12-02): they are cancelled at the renewal and the owner can send
-// them again later. Only on a downgrade that has pending invites; the words for the Logins tab.
-export function inviteNote(pending, day) {
-  if (!pending) return null
-  return pending === 1
-    ? `Your pending invite is cancelled on ${day}. You can send it again later.`
-    : `Your ${pending} pending invites are cancelled on ${day}. You can send them again later.`
+// Pending invites count toward the logins limit; the ones left out of the choice are cancelled at the renewal and the
+// owner can send them again later (owner, 2026-12-02). dropped: the pending invites in `list` not in `kept`
+export const droppedInvites = (list, kept) => list.filter((m) => m.pending && !kept.includes(m.id)).length
+export function inviteNote(dropped, day) {
+  if (!dropped) return null
+  return dropped === 1
+    ? `Your extra pending invite is cancelled on ${day}. You can send it again later.`
+    : `${dropped} extra pending invites are cancelled on ${day}. You can send them again later.`
 }

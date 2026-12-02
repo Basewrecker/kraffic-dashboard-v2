@@ -13,7 +13,7 @@ import { Btn, Tabs, TextLink } from '../../../billing/ui.jsx'
 import { shortDate } from '../../../billing/format.js'
 import { billingState } from '../../../billing/state.js'
 import { activePlan } from '../../../plan/plan.js'
-import { canContinue, inviteNote, lockedIds, overBy, preselect, ranked, restorePreselect, toggle, topByVisibility, withLocked, withinLimit, word } from '../../../plan/keep.js'
+import { canContinue, droppedInvites, inviteNote, lockedIds, overBy, preselect, ranked, restorePreselect, toggle, topByVisibility, withLocked, withinLimit, word } from '../../../plan/keep.js'
 import { keepFor, pausedState, planById, saveChoice, setPaused } from '../../../plan/keepState.js'
 import { initials, lastActive } from '../../team/team'
 import { Shell } from '../checkout/parts'
@@ -35,14 +35,14 @@ const fmtSince = (iso) => new Date(iso).toLocaleDateString('en-US', { month: 'sh
 const n = (x) => x.toLocaleString('en-US')
 
 // the step's words, per mode and tab (docs/downgrade-choice.md lists every one)
-function lineFor(mode, kind, { limit, have, brand }) {
+function lineFor(mode, kind, { limit, have, brand, pending = 0 }) {
   const w = word(kind, limit)
   if (mode === 'restore') return `Your plan has room for ${n(limit)} more ${w}. Choose up to ${n(limit)} to turn back on.`
   const lead = mode === 'swap' ? 'Your plan includes' : 'Your new plan includes'
   if (kind === 'prompts') return `${lead} ${n(limit)} ${w}. You have ${n(have)}. Choose the ${n(limit)} to keep tracking.`
   if (kind === 'engines') return `${lead} ${n(limit)} ${w}. Choose ${n(limit)} of your ${n(have)} engines.`
   if (kind === 'competitors') return `${lead} ${n(limit)} ${w} per brand. ${brand} has ${n(have)}. Choose the ${n(limit)} to keep tracking.`
-  return `${lead} ${n(limit)} ${w}. Your team has ${n(have)}. Choose who keeps access.`
+  return `${lead} ${n(limit)} ${w}. Your team has ${n(have)}${pending ? ', counting pending invites' : ''}. Choose who keeps access.`
 }
 
 // the tab's label: name, the count against the limit, and a mark (a tick within the limit, the alert icon over it)
@@ -141,7 +141,8 @@ function LoginPanel({ list, ids, locked, onToggle }) {
               <span className="flex min-w-0 items-center gap-2"><span className="truncate text-[14px] leading-5 font-medium text-stone-900">{m.label}</span>{m.you && <span className="shrink-0 rounded bg-tint px-1.5 text-[11px] leading-[18px] font-medium text-stone-600">You</span>}</span>
               <span className="block truncate text-[12.5px] leading-[18px] text-stone-500">{m.email}</span>
             </span>
-            {seen && <span className="hidden shrink-0 text-[13px] leading-[18px] text-stone-500 sm:inline">{seen}</span>}
+            {m.pending ? <span className="shrink-0 text-[13px] leading-[18px] text-stone-500">Invite pending</span>
+              : seen && <span className="hidden shrink-0 text-[13px] leading-[18px] text-stone-500 sm:inline">{seen}</span>}
             {lock && <span className="shrink-0 text-[13px] leading-[18px] text-stone-500">Owner</span>}
           </>
         )
@@ -222,7 +223,7 @@ export default function KeepStep() {
     const k = keepFor(plan)
     // each list in the pre-selection's order, so what is ticked comes first
     const lists = Object.fromEntries(k.over.map((kind) => [kind, ranked(kind, k.items[kind], plan)]))
-    return { plan, kinds: k.over, lists, limits: k.limits, pre: k.pre, start: k.choice, invites: k.items.invites ?? [] }
+    return { plan, kinds: k.over, lists, limits: k.limits, pre: k.pre, start: k.choice }
   }, [mode]) // eslint-disable-line react-hooks/exhaustive-deps
   const [sel, setSel] = useState(() => model?.start ?? {})
   const [tab, setTab] = useState(() => (model?.kinds.includes(params.get('tab')) ? params.get('tab') : model?.kinds[0]))
@@ -300,8 +301,8 @@ export default function KeepStep() {
         </div>
         {kinds.map((k) => (
           <div key={k} id={k === tab ? 'keep-panel' : undefined} role="tabpanel" aria-labelledby={`keep-tab-${k}`} hidden={k !== tab} className="pt-5">
-            <p className="text-[15px] leading-[22px] text-stone-900 text-pretty" data-keep-line>{lineFor(mode, k, { limit: limits[k], have: lists[k].length, brand })}</p>
-            {k === 'logins' && mode !== 'restore' && <p className="mt-1 text-[13px] leading-[18px] text-stone-500">{OWNER_LOCK} People you don’t keep lose access from {mode === 'swap' ? 'now' : day}; nothing they made is removed.{mode === 'downgrade' && inviteNote(model?.invites?.length ?? 0, day) ? ` ${inviteNote(model.invites.length, day)}` : ''}</p>}
+            <p className="text-[15px] leading-[22px] text-stone-900 text-pretty" data-keep-line>{lineFor(mode, k, { limit: limits[k], have: lists[k].length, brand, pending: k === 'logins' ? lists[k].filter((m) => m.pending).length : 0 })}</p>
+            {k === 'logins' && mode !== 'restore' && <p className="mt-1 text-[13px] leading-[18px] text-stone-500">{OWNER_LOCK} People you don’t keep lose access from {mode === 'swap' ? 'now' : day}; nothing they made is removed.{mode !== 'swap' && inviteNote(droppedInvites(lists.logins ?? [], sel.logins ?? []), day) ? ` ${inviteNote(droppedInvites(lists.logins ?? [], sel.logins ?? []), day)}` : ''}</p>}
             <div className="mt-3 mb-4 flex flex-wrap items-center gap-x-4 gap-y-1">
               {/* phones: the counter is in the bottom bar */}
               <Counter kind={k} count={sel[k].length} limit={limits[k]} className="max-md:hidden" />

@@ -5,7 +5,7 @@ import {
   activeCount, activeNote, canContinue, limitsOf, lockedIds, overKinds, pause, pausedFrom, preselect, preselectAll, ranked,
   restorePreselect, roomLeft, swap, toggle, topByVisibility, turnOn, withLocked,
 } from './keep.js'
-import { inviteNote } from './keep.js'
+import { droppedInvites, inviteNote, ranked as rankedLogins } from './keep.js'
 
 const plan = (id) => PLANS.find((p) => p.id === id)
 const prompts = [
@@ -118,8 +118,16 @@ test('the note: only while something is paused; engines only where the page depe
   assert.equal(activeNote({ prompts: { active: 152, paused: 0 }, engines: { active: 4, paused: 1 } }, { withEngines: true }), 'Based on 4 active engines')
 })
 
-test('pending invites are cancelled at the renewal and can be sent again (owner, 2026-12-02)', () => {
+test('pending invites count toward the logins limit; only the extra ones are cancelled (owner, 2026-12-02)', () => {
+  const team = [
+    { id: 'p', label: 'Pat', pending: true, lastActiveAt: null },
+    { id: 'o', label: 'Owner', owner: true, lastActiveAt: 1 },
+    { id: 'm', label: 'Mia', lastActiveAt: 5 },
+  ]
+  assert.deepEqual(rankedLogins('logins', team).map((m) => m.id), ['o', 'm', 'p'])
+  assert.equal(droppedInvites(team, ['o', 'm', 'p']), 0)
+  assert.equal(droppedInvites(team, ['o', 'm']), 1)
   assert.equal(inviteNote(0, 'Dec 27'), null)
-  assert.equal(inviteNote(1, 'Dec 27'), 'Your pending invite is cancelled on Dec 27. You can send it again later.')
-  assert.equal(inviteNote(3, 'Dec 27'), 'Your 3 pending invites are cancelled on Dec 27. You can send them again later.')
+  assert.equal(inviteNote(1, 'Dec 27'), 'Your extra pending invite is cancelled on Dec 27. You can send it again later.')
+  assert.equal(inviteNote(3, 'Dec 27'), '3 extra pending invites are cancelled on Dec 27. You can send them again later.')
 })
