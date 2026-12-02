@@ -25,6 +25,7 @@ import ToolRouter from './pages/toolkit/ToolRouter'
 import BillingRouter from './pages/billing/BillingRouter'
 import TeamPage from './pages/team/TeamPage'
 import ReportsRouter from './pages/reports/ReportsPages'
+import GeoTechAuditPdf from './pages/reports/geoTechAudit/Pdf'
 import EmptyBrand from './components/EmptyBrand'
 import InsightsRouter from './pages/insights/InsightsRouter'
 import ContentRouter from './pages/opportunities/ContentRouter'
@@ -103,7 +104,7 @@ export default function App() {
   // tool pages light up Toolkit; Reports: /reports/all and /reports/scheduled are themselves, writing a report is New report,
   // and a report (/reports/<id>, /reports/view) lights up All reports
   const navPath = route === '/opportunities' ? '/opportunities/content' : route.startsWith('/more-tools') ? '/more-tools'
-    : route === '/reports' ? (['/reports', '/reports/all', '/reports/scheduled'].includes(path) ? path : path === '/reports/new' ? '/reports' : '/reports/all')
+    : route === '/reports' ? (['/reports', '/reports/all', '/reports/scheduled', '/reports/technical-geo-audit'].includes(path) ? path : path === '/reports/new' ? '/reports' : '/reports/all')
       : route
   const setupNav = route === '/first-setup' ? setupGroups : undefined // setup mode: First-time setup, Prompt Hub, Trends
   const Page = PAGES[route] ?? DashboardPage
@@ -113,6 +114,8 @@ export default function App() {
   // app-loading (before the sidebar draws) · loading · error · notfound · cookies
   const state = new URLSearchParams(window.location.search).get('state')
   if (state === 'app-loading') return <AppLoading />
+  // the GEO Tech Audit's print view: a document of its own (A4 sheets, no sidebar)
+  if (path === '/reports/technical-geo-audit/pdf') return <GeoTechAuditPdf />
   const body = state === 'loading' ? <PageLoading />
     : state === 'error' ? <PageError message="The server didn’t answer in time. Check your connection, then try again." onRetry={() => {}} />
       : state === 'notfound' ? <PageNotFound />
