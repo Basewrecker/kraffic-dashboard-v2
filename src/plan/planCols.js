@@ -1,4 +1,4 @@
-// The Plans card row's columns from 1280px (owner, 2026-12-01): every tab's cards share one width, set by the tab with
+// The Plans card row's columns from 1101px (owner, 2026-12-01; breakpoint as the app, 2026-12-02): every tab's cards share one width, set by the tab with
 // the most plans, but never more than 4 across; a tab with more plans wraps onto further rows at the same width, and a
 // tab with fewer keeps the shared width, left-aligned. counts: the number of plans in each tab.
 export const MAX_PER_ROW = 4

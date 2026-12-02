@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { Check, File, Info, Mail, Server } from 'lucide-react'
 import { navigate } from '../../router'
 import { setParams, useParams } from '../../components/audit/parts'
@@ -19,7 +19,7 @@ import { FOOT_NOTE, GROUPS, PLANS, SECTIONS, TRUSTED, planAction, planNote } fro
 
 // Plans (/plans; the old /billing address lands here). As the app's page (components/dashboard-redesign/plans.tsx,
 // 2026-11-27; live, 2026-11-28): the title (no limits line), a compact "Trusted by" row, a "Customized / Self-serve"
-// switch (no counts), one row of whole, equal plan cards, then the compare table (no heading). No prices anywhere. A click on a card's
+// switch (no counts), the plan cards (one column on phones, 2 per row to 1100px, then at most 4 across), then the compare table (no heading). No prices anywhere. A click on a card's
 // button sends a request email; it never changes the plan.
 // Previews: ?plan=none (an account with no package of its own: every card reads "Talk to us") · ?request=sending|sent|
 // failed (the button's slot) · ?userId=… (an admin's View as: buttons off, with the reason) · ?group=self · ?more=N (N
@@ -155,7 +155,7 @@ function PlanCard({ plan, b, current, req, onAct, slot = true, picked = false, g
     // border (owner, 2026-11-24, as the app): the light border at rest on EVERY card, the current plan included; ink only
     // on hover or keyboard focus. The current plan is marked by "Your plan" in the note slot, not by an outline
     <article aria-label={`${plan.name} plan`} data-plan={plan.id} data-picked={picked ? '' : undefined} data-gone={gone ? '' : undefined} data-landed={landed ? '' : undefined} data-lead={yours || a.look === 'ink' ? '' : undefined}
-      className="flex min-w-[240px] flex-1 snap-start flex-col rounded-xl md:min-w-0 border border-line bg-surface p-5 transition-[border-color] duration-200 hover:border-ink has-[:focus-visible]:border-ink">
+      className="flex min-w-0 flex-col rounded-xl border border-line bg-surface p-5 transition-[border-color] duration-200 hover:border-ink has-[:focus-visible]:border-ink">
       <div className="flex items-center gap-2">
         <h3 data-card-name className="truncate text-title font-medium text-stone-900">{plan.name}</h3>
         {/* beside the name: only the plan's own tag ("Most chosen"); "Your plan" sits in the note slot (owner, 2026-11-25 / 28) */}
@@ -249,7 +249,7 @@ export default function PlansPage() {
   // the note slot (owner, 2026-11-28, as the app): only when some card of the tab has a note; then every card keeps it
   const slot = shown.some((p) => Boolean(noteOf(p, b.status === 'ended' || b.status === 'demo-ended' ? null : current, cardAction(p, b, current)) || cardAction(p, b, current).helper))
   const counts = Object.fromEntries(GROUPS.map((g) => [g.id, PLANS.filter((p) => p.group === g.id).length]))
-  // from 1280px: the shared card width, from the largest tab (the preview's extra plans count), at most 4 across
+  // from 1101px: the shared card width, from the largest tab (the preview's extra plans count), at most 4 across
   const across = planCols([...GROUPS.map((g) => counts[g.id]), shown.length])
   // request / opening state per plan; ?request= previews it on the first plan with an action
   const preview = params.get('request')
@@ -280,22 +280,8 @@ export default function PlansPage() {
       setTimeout(() => navigate(`/plans/pay?kind=${act === 'pay' ? 'checkout' : 'invoice'}&plan=${plan.id}&back=${encodeURIComponent('/plans' + window.location.search)}`), 700)
     }
   }
-  // the card row: whole, equal cards (at least 240px each); when they don't fit it scrolls with snap and edge fades
-  const row = useRef(null)
-  const [fade, setFade] = useState({ l: false, r: false })
-  useEffect(() => {
-    const el = row.current
-    if (!el) return undefined
-    const on = () => setFade({ l: el.scrollLeft > 8, r: el.scrollLeft + el.clientWidth < el.scrollWidth - 8 })
-    // a row that scrolls (phones): it opens on your plan's card, or the one with the page's black button
-    const lead = el.querySelector('[data-lead]')
-    if (lead && el.scrollWidth > el.clientWidth + 8) el.scrollLeft = Math.max(0, lead.offsetLeft - el.offsetLeft - 16)
-    on()
-    el.addEventListener('scroll', on, { passive: true })
-    const ro = new ResizeObserver(on); ro.observe(el)
-    return () => { el.removeEventListener('scroll', on); ro.disconnect() }
-  }, [group, tab])
-  const mask = fade.l || fade.r ? `linear-gradient(to right, ${fade.l ? 'transparent, #000 32px' : '#000, #000'}, ${fade.r ? '#000 calc(100% - 32px), transparent' : '#000'})` : undefined
+  // the card row (owner, 2026-12-02, as the app): one column on phones, 2 per row from 768 to 1100px, then the shared
+  // width of the largest tab, at most 4 across (`across`); nothing scrolls sideways
   const cols = { gridTemplateColumns: `minmax(160px, 1.05fr) repeat(${Math.max(1, shown.length)}, minmax(0, 1fr))` }
   // the renewal terms show under the card row only when a pay action shows (Subscribe, Finish payment)
   const payShown = b.pricesShown && b.canPay && b.who === 'owner' && ['none', 'demo', 'pending', 'ended', 'demo-ended'].includes(b.status)
@@ -366,9 +352,9 @@ export default function PlansPage() {
       ) : (
         <>
           <div className="mt-2"><GroupSwitch id="plans-top" value={group} onChange={setGroup} counts={counts} /></div>
-          {/* phones: one row that scrolls; 768–1279px: 2 per row, nothing scrolls sideways (owner, 2026-11-30); from 1280px: the
-              shared width of the largest tab, at most 4 per row, more plans wrap onto the next row (owner, 2026-12-01) */}
-          <div ref={row} data-picking={mo.pick ? mo.pick.planId : undefined} className="plan-row no-scrollbar -mx-1 flex snap-x snap-mandatory scroll-px-1 items-stretch gap-3 overflow-x-auto px-1 py-1.5 md:grid md:grid-cols-2 md:overflow-visible xl:grid-cols-[repeat(var(--plan-cols),minmax(0,1fr))]" style={{ maskImage: mask, WebkitMaskImage: mask, '--plan-cols': across }}>
+          {/* owner, 2026-12-02 (the app's breakpoints, plans.tsx .plan-cards-wrap): phones one column; 768–1100px 2 per row;
+              from 1101px the shared width of the largest tab, at most 4 per row, more plans wrap onto the next row */}
+          <div data-picking={mo.pick ? mo.pick.planId : undefined} className="plan-row grid grid-cols-1 items-stretch gap-3 py-1.5 md:grid-cols-2 min-[1101px]:grid-cols-[repeat(var(--plan-cols),minmax(0,1fr))]" style={{ '--plan-cols': across }}>
             {shown.map((p) => <PlanCard key={p.id} plan={p} b={b} current={current} req={stateOf(p)} onAct={onAct} slot={slot}
               picked={mo.pick?.planId === p.id} gone={false} landed={mo.landed === p.id} />)}
           </div>
