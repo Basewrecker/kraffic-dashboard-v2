@@ -7,10 +7,10 @@ redesigned on another branch; it will take the same layer once that lands (see "
 
 ## What it does
 
-- **Start a comment.** Select any text in the report, or point at a commented-on-able table cell or chart point: a small
-  "Comment" button appears (the popover surface: `--color-raised`, the hairline, a soft shadow). ⌘/Ctrl + Alt + M does the
-  same for a selection; Tab from a selection moves to the button. Clicking it opens a draft card in the right margin,
-  lined up with the selection, and the selection keeps a stronger highlight.
+- **Start a comment.** Select any text in the report, or point at (or click) a commentable table cell or chart point:
+  the selection toolbar appears (see "Selection toolbar" below: Copy | Comment | Ask AI on read-only pages). ⌘/Ctrl +
+  Alt + M comments on a selection; Tab from a selection moves into the toolbar. Comment opens a draft card in the right
+  margin, lined up with the selection, and the selection keeps a stronger highlight.
 - **The box.** "Comment or add others with @". Typing `@` lists the workspace's team (Team page members): ↑ ↓ move,
   Enter or Tab picks, Esc closes the list; ⌘/Ctrl + Enter posts; Esc cancels. A picked person becomes a mention
   (stored as `@[Name](userId)`), shown as a soft ink tint. Posting with a mention says who gets a notification and an
