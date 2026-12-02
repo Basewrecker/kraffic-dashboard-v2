@@ -56,7 +56,9 @@ export function SubStatus({ b }) {
 // slide (the Billing page, owner 2026-11-29: "tab underline slides between tabs"): the underline is one element moved
 // with a transform (translateX + scaleX of a 1px bar) to the picked tab, 250ms; it is placed without motion the first
 // time and whenever the row is resized. Reduced motion: it jumps.
-export function Tabs({ tabs, value, onChange, label, id, slide = false }) {
+// The shared underline tabs' look everywhere (owner, 2026-12-02, mock item #70): the sliding ink underline is the
+// default; inactive tabs stone-500; 44px on phones, 40px from 768px. slide={false} keeps a plain underline.
+export function Tabs({ tabs, value, onChange, label, id, slide = true }) {
   const row = useRef(null)
   const [bar, setBar] = useState(null) // { x, w, moved }: moved = slide to it (a tab was picked), else place it at once
   const place = (moved) => { const el = document.getElementById(`${id}-tab-${value}`); if (el) setBar((p) => (p && p.x === el.offsetLeft && p.w === el.offsetWidth ? p : { x: el.offsetLeft, w: el.offsetWidth, moved: moved && Boolean(p) })) }
