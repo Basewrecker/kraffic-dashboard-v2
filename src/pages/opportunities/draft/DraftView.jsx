@@ -22,6 +22,7 @@ import { CONTENT_HIDDEN } from '../../../data/contentApp' // as the app: Before 
 import { DOTTED, LogoPlate, Ring, TwoSpotLines, siteName, withResults } from '../parts'
 import { RingDraw, TickDraw } from '../workspace/ui'
 import { competitorName } from '../../../data/contentRecommend'
+import { CommentsSurface, anchorProps } from '../../../components/comments'
 import { COVERAGE_LABEL, beforeAfter, rankStrip, enginesOf, flagHost, outlineShort, upAgainstRows, competitorTerms, competitorsToBeat, confirmOf, draftNotes, draftSections, formatRows, pageOf, readinessOf, sortedFlags, sourcesOf, sourcesToOutrank, splitMentions, withComparisons } from './recommend'
 
 const H2 = 'text-[20px] leading-7 font-semibold text-stone-900'
@@ -36,7 +37,7 @@ const LINK = 'rounded font-medium text-ink underline decoration-[var(--color-lin
 // arriving: the draft just replaced the writing skeleton: its sections fade in top to bottom (60ms apart)
 // onRecheck: "Re-check score" (in the readiness section) · resolve: the 'ai' engine tag's engines for a host (R20)
 // guidelines: the brand's saved guidelines (data/brandGuidelines.js), listed first in Sources as "Brand guidelines"
-export default function DraftView({ res, competitors, ticked, onTick, arriving = false, onRecheck, resolve, guidelines = null }) {
+export default function DraftView({ res, competitors, ticked, onTick, arriving = false, onRecheck, resolve, guidelines = null, comments = false }) {
   const terms = competitorTerms(competitors, competitorName)
   const { h1, intro, shown } = draftSections(res.contentMarkdown)
   const notes = draftNotes(res)
@@ -57,9 +58,8 @@ export default function DraftView({ res, competitors, ticked, onTick, arriving =
     setTimeout(() => hit.classList.remove('co-flash'), 1300)
   }
   const rail = useRailFit()
-  return (
-    <div className="@container grid grid-cols-1 gap-x-8 gap-y-10 lg:grid-cols-[minmax(0,8fr)_minmax(0,4fr)]">
-      <article ref={article} className="min-w-0" aria-label="Draft">
+  const body = (
+      <article ref={article} className="min-w-0" aria-label="Draft" {...anchorProps('text', 'draft')}>
         <Outline sections={shown} />
         <Notes notes={notes} />
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -73,12 +73,22 @@ export default function DraftView({ res, competitors, ticked, onTick, arriving =
         {intro.length > 0 && <div className="mt-5"><Blocks blocks={intro} terms={terms} /></div>}
         {shown.map((s, i) => <div key={`${outlineShort(s.title)}-${i}`} id={`co-sec-${i}`} data-outline={outlineShort(s.title)} className="scroll-mt-[190px]" style={arriving ? { animation: `co-arrive-in 320ms cubic-bezier(.2,.8,.2,1) ${120 + i * 60}ms both` } : undefined}><Section section={s} terms={terms} competitors={competitors} guidelines={guidelines} /></div>)}
       </article>
-      {/* the rail: sticky under the panel's header, as tall as the room between it and the footer; scrolls on its own
-          with a thin overlay thumb (hover / while scrolling), no track, and no scrollbar at all when it fits (.co-rail) */}
+  )
+  // the rail: sticky under the panel's header, as tall as the room between it and the footer; scrolls on its own
+  // with a thin overlay thumb (hover / while scrolling), no track, and no scrollbar at all when it fits (.co-rail)
+  const side = (
       <div ref={rail.ref} onScroll={rail.onScroll} data-sb={rail.sb ? 'on' : undefined}
         className="co-rail min-w-0 max-w-full lg:sticky lg:top-[var(--co-rail-top,140px)] lg:max-h-[var(--co-rail-max,calc(100vh-300px))] lg:self-start lg:pr-1 lg:pb-4">
         <Rail res={res} flags={flags} ready={ready} ticked={ticked} onTick={onTick} competitors={competitors} onRecheck={onRecheck} onShow={showInDraft} resolve={resolve} arriving={arriving} />
       </div>
+  )
+  // comments (design/comments): the draft with the selection toolbar and comments; on wide screens the right column
+  // switches between the checks and the comments (the footer's Comments button)
+  if (comments) return <CommentsSurface className="@container" rootKey="draft-page" aside={side} columns="minmax(0,8fr) minmax(0,4fr)" gap={32}>{body}</CommentsSurface>
+  return (
+    <div className="@container grid grid-cols-1 gap-x-8 gap-y-10 lg:grid-cols-[minmax(0,8fr)_minmax(0,4fr)]">
+      {body}
+      {side}
     </div>
   )
 }

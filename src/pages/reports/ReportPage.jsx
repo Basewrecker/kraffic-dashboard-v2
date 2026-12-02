@@ -21,6 +21,7 @@ import { proposedFacts } from '../../data/live-facts-proposed'
 import { KIND_NAME, buildReport5 } from './v5/model'
 import Report5 from './v5/Report5'
 import { CommentsButton, CommentsPanel, CommentsProvider, CommentsSurface } from '../../components/comments'
+import { reportFact } from '../../components/comments/facts'
 
 // Reports as a chat thread, ChatGPT-style. /reports is the empty state: a greeting and the box at the centre. Sending
 // turns the page into a thread in one motion: the greeting fades up and out, the box glides to the bottom and docks
@@ -542,7 +543,7 @@ function Reply({ t, docId, n, isLatest, many, heroRef, open, onToggle, onRetry, 
                 onCopyBrief={(s) => { try { navigator.clipboard?.writeText([s.t, s.why, ...s.prompts.map((p) => `- ${p}`)].join('\n')) } catch { /* no clipboard */ } }} />
             )
             // comments (design/comments): on the latest version shown in the thread; each report run is a version
-            return isLatest ? <CommentsProvider docId={docId} title={t.built.title}><CommentsSurface>{report}</CommentsSurface><CommentsPanel /></CommentsProvider> : report
+            return isLatest ? <CommentsProvider docId={docId} title={t.built.title} ai={{ variant: 'read', fact: (a) => reportFact(t.built.view, a) }}><CommentsSurface>{report}</CommentsSurface><CommentsPanel /></CommentsProvider> : report
           })() : t.built.v3 ? (
             <div className="mx-auto w-full max-w-[1264px] px-2"><ReportFrame built={t.built} live={t.live} onPeriod={isLatest ? frameActions.period : undefined} actions={actions} onSchedule={frameActions.schedule} /></div>
           ) : (

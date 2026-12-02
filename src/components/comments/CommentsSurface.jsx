@@ -4,21 +4,23 @@
 // Narrower: no margin; highlights stay, and a tap opens the thread in the panel (a bottom sheet on phones).
 // Text: a soft highlight (the CSS Custom Highlight API: nothing in the page's DOM changes), stronger when active.
 // Cells and chart points: a ring and a small marker. Resolved threads: none of these.
-// Select text, or point at a cell / chart point: a "Comment" button. ⌘/Ctrl + Alt + M comments on the selection; Tab
-// from a selection moves to the button.
+// Select text, or point at a cell / chart point: the selection toolbar (SelectionToolbar.jsx: Copy or Bold / Italic /
+// Link, Comment, Ask AI).
+// aside: a page that has its own right column (the content draft's checks) passes it here; on wide screens the column
+// then switches between it and the comments (cm.side), instead of a margin being added.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
-import { ArrowRight, MessageSquare, MessageSquarePlus } from 'lucide-react'
+import { ArrowRight, MessageSquare } from 'lucide-react'
 import { useComments } from './CommentsProvider'
 import { layoutCards } from './logic'
-import { anchorFromSelection, anchorOfElement, inRects, pointTarget, resolveAnchor } from './anchors'
+import { inRects, pointTarget, resolveAnchor } from './anchors'
 import { DraftCard, ThreadCard } from './parts'
+import SelectionToolbar from './SelectionToolbar'
 
 const DRAFT = '__draft'
 const MARGIN = 272
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 
-export default function CommentsSurface({ children, className = '', contentClassName = '' }) {
+export default function CommentsSurface({ children, className = '', contentClassName = '', aside: pageAside = null, columns = null, gap = 24, rootKey = 'page' }) {
   const cm = useComments()
   const wrap = useRef(null)
   const root = useRef(null)
@@ -29,7 +31,8 @@ export default function CommentsSurface({ children, className = '', contentClass
   const [heights, setHeights] = useState({})
   const [tick, setTick] = useState(0)
   const open = cm.here.filter((t) => t.status !== 'resolved')
-  const showMargin = cm.wide && (open.length > 0 || !!cm.draft)
+  const own = !!pageAside
+  const showMargin = own ? cm.wide && cm.side === 'comments' : cm.wide && (open.length > 0 || !!cm.draft)
   const items = [...open.map((t) => ({ id: t.id, anchor: t.anchor })), ...(cm.draft ? [{ id: DRAFT, anchor: cm.draft.anchor }] : [])]
   const activeId = cm.draft ? DRAFT : cm.activeId
   cm.surface.current = root.current
@@ -80,7 +83,7 @@ export default function CommentsSurface({ children, className = '', contentClass
     const key = el?.getAttribute('data-ck')
     let hit = key ? open.find((t) => t.anchor.key === key && t.anchor.kind !== 'text') : null
     if (!hit) hit = open.find((t) => ranges.current[t.id] && inRects([...ranges.current[t.id].getClientRects()], e.clientX, e.clientY))
-    if (hit) { if (cm.wide) cm.setActive(hit.id); else cm.openPanel(hit.id) }
+    if (hit) { if (cm.wide) { cm.setActive(hit.id); if (cm.side) cm.setSide('comments') } else cm.openPanel(hit.id) }
     else if (cm.activeId && cm.wide) cm.setActive(null)
   }
 
@@ -89,13 +92,15 @@ export default function CommentsSurface({ children, className = '', contentClass
   return (
     <div ref={wrap} className={`flex flex-col gap-3 ${className}`}>
       <VersionNote />
-      <div data-cm-margin={showMargin || undefined} className={showMargin ? 'grid items-start gap-6' : ''} style={showMargin ? { gridTemplateColumns: `minmax(0,1fr) ${MARGIN}px` } : undefined}>
-        <div ref={root} className={`relative min-w-0 ${contentClassName}`} onClick={onClick}>
+      <div data-cm-margin={(showMargin && !own) || undefined} className={own ? 'grid items-start max-lg:!grid-cols-1' : showMargin ? 'grid items-start gap-6' : ''}
+        style={own ? { gridTemplateColumns: columns ?? `minmax(0,1fr) ${MARGIN}px`, columnGap: gap, rowGap: 40 } : showMargin ? { gridTemplateColumns: `minmax(0,1fr) ${MARGIN}px` } : undefined}>
+        <div ref={root} data-cm-root data-ck={rootKey} data-ck-kind="text" className={`relative min-w-0 ${contentClassName}`} onClick={onClick}>
           {children}
-          <Marks geo={geo} open={open} activeId={activeId} onOpen={(id) => (cm.wide ? cm.setActive(id) : cm.openPanel(id))} />
+          <Marks geo={geo} open={open} activeId={activeId} onOpen={(id) => { if (cm.wide) { cm.setActive(id); if (cm.side) cm.setSide('comments') } else cm.openPanel(id) }} />
         </div>
+        {own && !showMargin && pageAside}
         {showMargin && (
-          <aside ref={aside} aria-label="Comments" className="relative" style={{ minHeight: bottom }}>
+          <aside ref={aside} aria-label="Comments" className="relative min-w-0" style={{ minHeight: bottom }}>
             {items.map((it) => {
               if (!geo[it.id]) return null
               const t = open.find((x) => x.id === it.id)
@@ -113,7 +118,7 @@ export default function CommentsSurface({ children, className = '', contentClass
           </aside>
         )}
       </div>
-      <SelectionButton rootRef={root} />
+      <SelectionToolbar rootRef={root} />
     </div>
   )
 }
@@ -181,67 +186,5 @@ function VersionNote() {
       <span>This report was re-run on {v.latest.label}. <span className="tabular-nums">{e.count}</span> open {e.count === 1 ? 'comment stays' : 'comments stay'} on the {e.label} version.</span>
       <button type="button" onClick={() => cm.openVersion(e.version)} className={link}>Open that version<ArrowRight size={13} aria-hidden /></button>
     </p>
-  )
-}
-
-// the floating "Comment" button: over the end of a selection, or the corner of the cell / point under the pointer
-function SelectionButton({ rootRef }) {
-  const cm = useComments()
-  const [cand, setCand] = useState(null) // { anchor, x, y, from: 'select' | 'hover' }
-  const btn = useRef(null)
-  const hideT = useRef(0)
-  const place = (rect) => ({ x: Math.min(window.innerWidth - 112, Math.max(8, rect.right - 40)), y: rect.top - 40 < 8 ? rect.bottom + 8 : rect.top - 40 })
-  useEffect(() => {
-    let t = 0
-    const fromSelection = () => {
-      clearTimeout(t)
-      t = setTimeout(() => {
-        const s = anchorFromSelection(rootRef.current)
-        if (s) setCand({ anchor: s.anchor, ...place(s.rect), from: 'select' })
-        else setCand((c) => (c?.from === 'select' && !btn.current?.contains(document.activeElement) ? null : c))
-      }, 120)
-    }
-    const onKey = (e) => {
-      const s = (e.metaKey || e.ctrlKey) && e.altKey && (e.key === 'm' || e.key === 'µ' || e.code === 'KeyM')
-      if (s) { const a = anchorFromSelection(rootRef.current); if (a) { e.preventDefault(); go(a.anchor) } }
-      else if (e.key === 'Tab' && !e.shiftKey && btn.current && document.activeElement !== btn.current && !window.getSelection()?.isCollapsed && anchorFromSelection(rootRef.current)) { e.preventDefault(); btn.current.focus() }
-      else if (e.key === 'Escape') setCand(null)
-    }
-    const onScroll = () => setCand((c) => (c?.from === 'hover' ? null : c))
-    document.addEventListener('selectionchange', fromSelection)
-    document.addEventListener('keydown', onKey)
-    window.addEventListener('scroll', onScroll, true)
-    return () => { clearTimeout(t); document.removeEventListener('selectionchange', fromSelection); document.removeEventListener('keydown', onKey); window.removeEventListener('scroll', onScroll, true) }
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
-  // pointing at a commentable cell or chart point (not while text is selected)
-  useEffect(() => {
-    const r = rootRef.current
-    if (!r) return undefined
-    const over = (e) => {
-      if (!window.getSelection()?.isCollapsed) return
-      const el = pointTarget(r, e.target)
-      if (!el) return
-      clearTimeout(hideT.current)
-      setCand({ anchor: anchorOfElement(el), ...place(el.getBoundingClientRect()), from: 'hover' })
-    }
-    const out = (e) => {
-      if (!pointTarget(r, e.target) || pointTarget(r, e.relatedTarget) === pointTarget(r, e.target)) return
-      clearTimeout(hideT.current)
-      hideT.current = setTimeout(() => setCand((c) => (c?.from === 'hover' && !btn.current?.matches(':hover,:focus') ? null : c)), 350)
-    }
-    r.addEventListener('pointerover', over)
-    r.addEventListener('pointerout', out)
-    return () => { r.removeEventListener('pointerover', over); r.removeEventListener('pointerout', out) }
-  }, [rootRef])
-  const go = (anchor) => { window.getSelection()?.removeAllRanges(); setCand(null); cm.startDraft(anchor) }
-  if (!cand) return null
-  return createPortal(
-    <button ref={btn} type="button" data-cm-button onMouseDown={(e) => e.preventDefault()} onClick={() => go(cand.anchor)}
-      onMouseLeave={() => { if (cand.from === 'hover') hideT.current = setTimeout(() => setCand(null), 250) }} onMouseEnter={() => clearTimeout(hideT.current)}
-      title="Comment (⌘ ⌥ M)" style={{ left: cand.x, top: cand.y }}
-      className="cm-pop fixed z-[45] inline-flex h-8 items-center gap-1.5 rounded-lg border border-line bg-raised pl-2.5 pr-3 text-[13px] leading-[18px] font-medium text-stone-900 shadow-md outline-none transition-colors duration-150 hover:bg-tint focus-visible:ring-2 focus-visible:ring-focus">
-      <MessageSquarePlus size={15} aria-hidden />Comment
-    </button>,
-    document.body,
   )
 }

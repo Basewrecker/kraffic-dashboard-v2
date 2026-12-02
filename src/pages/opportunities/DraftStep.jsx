@@ -24,6 +24,8 @@ import DraftEditor, { joinDraft, splitDraft } from './draft/DraftEditor' // as t
 import Writing from './draft/Writing'
 import DraftView from './draft/DraftView'
 import { draftSession } from './draft/model'
+import { CommentsButton, CommentsPanel, CommentsProvider } from '../../components/comments'
+import { applyMark, replaceText, suggest } from '../../components/comments/ai'
 
 const WRITE_STEP = GEN_STEPS.findIndex((s) => s.id === 'write')
 export const newSession = (ready, saved = {}) => ({ ...draftSession({ ready, draft: null, flags: null, failAt: genFails() ? WRITE_STEP : -1 }), ticked: saved.ticked ?? [], copiedAt: saved.copiedAt ?? null, savedAt: saved.savedAt ?? null })
@@ -72,15 +74,26 @@ export default function DraftStep({ res, competitors, session, setSession, full 
     was.current = phase
     return undefined
   }, [phase, full])
+  // comments and the selection toolbar (design/comments): Bold / Italic / Link and Ask AI's suggestions edit the draft's
+  // Markdown (saved as a hand edit, as Edit draft does); Accept can be undone
+  const md = useRef(res.contentMarkdown)
+  md.current = res.contentMarkdown
+  const ai = {
+    variant: 'edit',
+    format: (a, mark, href) => { const next = applyMark(md.current, a.quote, a.occurrence ?? 0, mark, href); if (!next) return false; saveDraftEdit(res.prompt, next); return true },
+    suggest: (kind, text) => suggest(kind, text, guidelines),
+    apply: (a, text) => { const before = md.current; const next = replaceText(before, a.quote, a.occurrence ?? 0, text); if (!next) return null; saveDraftEdit(res.prompt, next); return () => saveDraftEdit(res.prompt, before) },
+  }
   if (phase === 'generating') {
     return full
       ? <Generating key={run} steps={steps} failAt={failAt} onRetry={retry} live={live} hold={genHold(steps)} startedAt={startedAt} onDone={(line) => patch({ summary: line, phase: 'draft' })} />
       : writing
   }
   return (
+    <CommentsProvider docId={`content:${res.prompt}`} title={res.prompt} ai={ai} side="aside">
     <div className="relative motion-safe:animate-[fade-in_.24s_ease-out]">
       {edit ? <DraftEditor res={res} value={edit} onChange={setEdit} />
-        : <DraftView res={res} competitors={competitors} ticked={ticked} onTick={tick} arriving={arriving} onRecheck={onRecheck} resolve={resolve} guidelines={guidelines} />}
+        : <DraftView comments res={res} competitors={competitors} ticked={ticked} onTick={tick} arriving={arriving} onRecheck={onRecheck} resolve={resolve} guidelines={guidelines} />}
       {arriving && <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 bg-surface motion-safe:animate-[sent-fade-out_500ms_ease-out_both]"><Writing startedAt={startedAt} plan={plan} competitors={competitors} nameOf={competitorName} overlay /></div>}
       {/* the footer: full width, nothing clipped (wraps on narrow screens) */}
       <div data-draft-footer className={`@container sticky bottom-0 z-20 mt-8 border-t border-line py-3 ${inPanel ? '-mb-8 bg-surface pb-4' : 'bg-page'}`}>
@@ -101,6 +114,7 @@ export default function DraftStep({ res, competitors, session, setSession, full 
           </ActionMenu>
           {/* app (owner, 2026-11-05): edit the draft by hand */}
           <button type="button" onClick={startEdit} className={lineBtn} data-edit-draft><PenLine size={15} aria-hidden />Edit draft</button>
+          <CommentsButton className={lineBtn} />
           <span className="flex-1" />
           <SavedLine prompt={res.prompt} savedAt={savedAt} label={savedLabel} />{/* app: the latest save, a Regenerate included */}
           {/* app (owner, 2026-11-05): Regenerate shows its state (Regenerating…, then "Draft regenerated · <time>") */}
@@ -109,6 +123,8 @@ export default function DraftStep({ res, competitors, session, setSession, full 
         )}
       </div>
     </div>
+    <CommentsPanel />
+    </CommentsProvider>
   )
 }
 

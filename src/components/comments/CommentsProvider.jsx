@@ -24,7 +24,9 @@ let seq = 0
 const newId = (p) => `${p}${Date.now().toString(36)}${seq++}`
 export const WIDE = '(min-width: 1280px)' // the margin shows from here; below it, the panel / sheet holds the threads
 
-export default function CommentsProvider({ docId, title, children }) {
+// ai: the page's Ask AI and editing adapter: { variant: 'read' | 'edit', fact(anchor) (read), format(anchor, mark, href),
+//   suggest(kind, text), apply(anchor, text) → undo (edit) }. side: a page with its own right column starts on it ('aside')
+export default function CommentsProvider({ docId, title, ai = null, side: side0 = null, children }) {
   const q = useParams()
   const name = SCENARIOS.includes(q.get('comments')) ? q.get('comments') : 'many'
   const seed = useMemo(() => commentScenario(docId, name), [docId, name])
@@ -33,6 +35,7 @@ export default function CommentsProvider({ docId, title, children }) {
   const [draft, setDraft] = useState(seed.draft ? { anchor: seed.draft, text: seed.draftText } : null)
   const [editing, setEditing] = useState(seed.editing)
   const [confirm, setConfirm] = useState(seed.confirm)
+  const [side, setSide] = useState(() => (side0 && (q.get('side') === 'comments' || seed.draft || q.get('thread')) ? 'comments' : side0))
   const [filter, setFilter] = useState(() => (['open', 'resolved', 'mine'].includes(q.get('filter')) ? q.get('filter') : 'open'))
   // a new scenario from the URL (the states index): start again from it
   const prevSeed = useRef(seed)
@@ -68,19 +71,20 @@ export default function CommentsProvider({ docId, title, children }) {
   // a thread's anchor, scrolled into view and made active
   const showOnPage = useCallback((id) => {
     setActive(id)
+    if (side) setSide('comments')
     const t = threads.find((x) => x.id === id)
     const r = t && resolveAnchor(surface.current, t.anchor)
     const el = r?.range ? r.range.startContainer.parentElement : r?.el
     el?.scrollIntoView?.({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
-  }, [threads])
+  }, [threads, side])
 
   const api = {
-    docId, title, threads, here, view, versions: seed.versions, people, byId, me: ME, wide, surface,
+    docId, title, ai, side, setSide, threads, here, view, versions: seed.versions, people, byId, me: ME, wide, surface,
     activeId, setActive, draft, setDraft, editing, setEditing, confirm, setConfirm, filter, setFilter, toast,
     counts: counts(here, ME),
     openPanel, showOnPage,
     // a selection's Comment button: a draft card (the margin), or the composer in the panel / sheet
-    startDraft: (anchor) => { setDraft({ anchor, text: '' }); setActive(null); if (!wide) openPanel() },
+    startDraft: (anchor) => { setDraft({ anchor, text: '' }); setActive(null); if (side) setSide('comments'); if (!wide) openPanel() },
     cancelDraft: () => setDraft(null),
     post: (text, picked) => {
       if (!draft) return

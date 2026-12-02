@@ -22,7 +22,8 @@ import { CommentsButton, CommentsPanel, CommentsProvider, CommentsSurface, ancho
 import SiteLogo from '../../components/ui/SiteLogo'
 import { NoResultLine } from '../../components/ui/NoResult'
 import { DashboardViewProvider, useDashboardView } from '../../hooks/useBrandView'
-import { ENGINES, OWN, TRACKED_BRANDS, engineFullName, engineName } from '../../data/brandViews'
+import { ENGINES, FAILED_SCANS, OWN, TRACKED_BRANDS, engineFullName, engineName } from '../../data/brandViews'
+import { benchFact } from '../../components/comments/facts'
 import { account, defaultRange, historyRanges } from '../../data/mock'
 import { beats, benchCsv, brandColours, citedBrands, engineGrid, engineStatus, leaderboard, lostPrompts, previews, rankHistory, rankLine, sortRows, versus } from '../../data/benchmarking'
 import { linkClick, navigate } from '../../router'
@@ -668,7 +669,10 @@ function Benchmarking() {
   }
   return (
     // comments (design/comments): threads on this page's latest sync; the header's count opens the panel
-    <CommentsProvider docId="benchmarking" title="Benchmarking">
+    <CommentsProvider docId="benchmarking" title="Benchmarking" ai={{ variant: 'read', fact: (a) => {
+      const { weeks, crossings } = rankHistory(range, all.filter(keep).map((b) => b.key))
+      return benchFact({ brands: all, grid: engineGrid(p), weeks, crossings, failed: FAILED_SCANS, engineName }, a)
+    } }}>
       <Header empty={p.none} engine={engine} setEngine={setEngine} range={range} setRange={setRange} rivals={rivals} setRivals={setRivals} allRivals={allRivals} onDownload={download} p={p}
         extra={<CommentsButton className="inline-flex h-9 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-line bg-raised px-3 text-[13px] leading-[18px] font-medium text-stone-900 outline-none transition-colors duration-150 hover:bg-tint focus-visible:ring-2 focus-visible:ring-focus max-lg:w-full" />} />
       {p.none ? <NoCompetitors /> : (

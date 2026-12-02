@@ -1149,3 +1149,27 @@ html[data-theme="dark"] {
 .cm-pop { animation: cm-pop 140ms var(--fc-ease-out) both; }
 @keyframes cm-pop { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .cm-card, .cm-ring, .cm-mark { transition: none; } .cm-pop { animation: none; } }
+
+/* Ask AI and the live selection (design/comments, owner 2026-12-02: "Ask AI is the one accent-coloured button", the
+   selection in "our soft accent"). The accent is the Reports send blue (--send), the one blue already in the system;
+   exception to confirm. Saved comment highlights stay ink (--cm-hl). */
+:root {
+  --ai: var(--send);
+  --ai-hover: var(--send-hover);
+  --ai-fg: var(--send-fg);
+  --ai-ink: var(--send);                                       /* the sparkle on raised surfaces */
+  --ai-soft: color-mix(in srgb, var(--send) 16%, transparent); /* the live selection, a suggestion's new words */
+}
+html[data-theme="dark"] {
+  --ai-ink: color-mix(in srgb, var(--send) 55%, #FFFFFF);
+  --ai-soft: color-mix(in srgb, var(--send) 38%, transparent);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ai-ink: color-mix(in srgb, var(--send) 55%, #FFFFFF);
+    --ai-soft: color-mix(in srgb, var(--send) 38%, transparent);
+  }
+}
+[data-cm-root] ::selection { background-color: var(--ai-soft); }
+::highlight(cm-live) { background-color: var(--ai-soft); }
+::highlight(cm-del) { background-color: var(--ai-soft); text-decoration: line-through 1.5px var(--color-stone-500); color: var(--color-stone-500); }

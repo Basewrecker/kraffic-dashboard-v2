@@ -158,7 +158,7 @@ test('every scenario builds, and the seeds anchor where they should', () => {
 })
 test('the bell gets a notification for each mention of you by someone else', () => {
   const m = mentionsOf('u1')
-  assert.deepEqual(m.map((x) => x.id).sort(), ['b1a', 'w2a'])
+  assert.deepEqual(m.map((x) => x.id).sort(), ['b1a', 'd1a', 'w2a'])
   assert.ok(m.every((x) => x.href.includes('thread=')))
   assert.deepEqual(mentionsOf('u3').map((x) => x.id), ['w4b'])
 })

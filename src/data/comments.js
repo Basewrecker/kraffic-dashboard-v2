@@ -22,6 +22,7 @@ const VERSIONS = {
 }
 const RERUN = { 'r-ds-week': { id: '2026-11-02', label: 'Nov 2' }, 'r-foa-ceo': { id: '2026-11-02', label: 'Nov 2' }, benchmarking: { id: '2026-10-12', label: 'Oct 12' } }
 
+export const CONTENT_DOC = 'content:how to fix damaged skin barrier'
 const c = (id, authorId, createdAt, body, editedAt) => ({ id, authorId, createdAt, body, ...(editedAt ? { editedAt } : {}) })
 const text = (key, quote, occurrence = 0) => ({ kind: 'text', key, quote, occurrence })
 const cell = (key, quote) => ({ kind: 'cell', key, quote })
@@ -66,6 +67,16 @@ const SEEDS = {
       c('e4a', 'u1', '2026-10-31T11:00:00Z', 'Title approved by Graham.'),
     ] },
   ],
+  // the content draft for "how to fix damaged skin barrier" (/opportunities/content/5, the Draft step)
+  [CONTENT_DOC]: [
+    { id: 'd1', anchor: text('draft', 'Keep the rest of the routine simple and add sunscreen in the morning.'), status: 'open', comments: [
+      c('d1a', 'u2', '2026-11-03T14:20:00Z', 'Can we name our SPF here? @[Alex Morgan](u1) which one do we lead with?'),
+    ] },
+    { id: 'd2', anchor: text('draft', 'Check your skin after four weeks before changing anything.'), status: 'open', comments: [
+      c('d2a', 'u1', '2026-11-03T15:02:00Z', 'Four weeks matches the dermatologist’s note. Keep.'),
+      c('d2b', 'u2', '2026-11-03T15:40:00Z', 'Agreed.'),
+    ] },
+  ],
   // Benchmarking (/benchmarking)
   benchmarking: [
     { id: 'b1', anchor: cell('bench.engine.cerave.gemini', 'CeraVe · Gemini · 10%'), status: 'open', comments: [
@@ -90,6 +101,7 @@ const DRAFTS = {
   'r-ds-week': text('report', 'Build on keratosis pilaris'),
   'r-foa-ceo': text('report', 'Build on lender comparisons'),
   benchmarking: cell('bench.engine.ordinary.aio', 'The Ordinary · AI Overview · 4%'),
+  [CONTENT_DOC]: text('draft', 'Thinnest texture first, then moisturiser, then sunscreen in the morning.'),
 }
 
 export const SCENARIOS = ['empty', 'one', 'many', 'resolved', 'mention', 'other', 'compose', 'rerun', 'edit', 'delete']
@@ -117,8 +129,8 @@ export function commentScenario(docId, name = 'many') {
 
 // the mentions of the signed-in user, for the notification feed (bell): one item per comment that mentions them,
 // written by someone else. In the app: the comments API's mention events; the email goes out at the same time.
-const TITLES = { 'r-ds-week': 'Weekly summary', 'r-foa-ceo': 'CEO summary', benchmarking: 'Benchmarking' }
-const HREFS = { 'r-ds-week': '/reports/r-ds-week', 'r-foa-ceo': '/reports/r-foa-ceo', benchmarking: '/benchmarking' }
+const TITLES = { 'r-ds-week': 'Weekly summary', 'r-foa-ceo': 'CEO summary', benchmarking: 'Benchmarking', [CONTENT_DOC]: 'the draft for “how to fix damaged skin barrier”' }
+const HREFS = { 'r-ds-week': '/reports/r-ds-week', 'r-foa-ceo': '/reports/r-foa-ceo', benchmarking: '/benchmarking', [CONTENT_DOC]: '/opportunities/content/5' }
 export function mentionsOf(userId = ME) {
   const people = Object.fromEntries(commentPeople().map((p) => [p.id, p]))
   const out = []
@@ -134,7 +146,9 @@ export function mentionsOf(userId = ME) {
 }
 
 // /comments-states: every state, by page (mock only)
-const W = '/reports/r-ds-week', C = '/reports/r-foa-ceo', B = '/benchmarking'
+const W = '/reports/r-ds-week', C = '/reports/r-foa-ceo', B = '/benchmarking', D = '/opportunities/content/5'
+const enc = encodeURIComponent
+const LONG = 'Most people see the best results when they use it consistently rather than heavily: a gentle cleanser and a ceramide moisturiser twice a day.'
 export const COMMENT_STATES = [
   { title: 'Report view (Weekly summary, scheduled)', items: [
     ['Empty: no comments yet', `${W}?comments=empty`],
@@ -158,6 +172,24 @@ export const COMMENT_STATES = [
     ['Many threads (a table cell, a chart bar, text)', `${C}?comments=many`],
     ['A table cell’s thread, active', `${C}?comments=many&thread=e2`],
     ['The composer', `${C}?comments=compose`],
+  ] },
+  { title: 'Selection toolbar: content draft (editable)', items: [
+    ['The toolbar on a selection', `${D}?select=${enc('a ceramide moisturiser twice a day')}`],
+    ['Ask AI menu', `${D}?select=${enc('a ceramide moisturiser twice a day')}&ask=menu`],
+    ['AI suggestion: Shorten', `${D}?select=${enc(LONG)}&ask=shorten`],
+    ['AI suggestion: Match brand guidelines', `${D}?select=${enc(LONG)}&ask=brand`],
+    ['Link field', `${D}?select=${enc('a ceramide moisturiser')}&ask=link`],
+    ['Comment card open', `${D}?comments=compose`],
+    ['Comments column', `${D}?side=comments`],
+  ] },
+  { title: 'Selection toolbar: report and Benchmarking (read-only)', items: [
+    ['Report: toolbar on a chart point', `${W}?select=${enc('point:report.history.named.you.Oct 26')}`],
+    ['Report: Ask AI menu', `${W}?select=${enc('point:report.history.named.you.Oct 26')}&ask=menu`],
+    ['Report: Why did this change?', `${W}?select=${enc('point:report.history.named.you.Oct 26')}&ask=why`],
+    ['Report: Explain this (a table cell)', `${W}?select=${enc('cell:report.panel.engines.engines.ChatGPT.Share')}&ask=explain`],
+    ['Benchmarking: toolbar on a cell', `${B}?select=${enc('cell:bench.engine.cerave.gemini')}`],
+    ['Benchmarking: Ask AI menu', `${B}?select=${enc('cell:bench.engine.cerave.gemini')}&ask=menu`],
+    ['Benchmarking: Why did this change? (Over time)', `${B}?select=${enc('point:bench.rank.ordinary.2026-09-21')}&ask=why`],
   ] },
   { title: 'Benchmarking', items: [
     ['Many threads', `${B}?comments=many`],
