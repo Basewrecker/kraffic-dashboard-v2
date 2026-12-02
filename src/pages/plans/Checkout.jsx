@@ -8,6 +8,7 @@ import { TODAY, addMonths, money, shortDate } from '../../billing/format.js'
 import { BANK_CLEARS, WORKSPACE, billingState, dueToday, invoicePreview, priceOf } from '../../billing/state.js'
 import { planChange } from '../../billing/change.js'
 import { getMoment, setMoment } from '../../billing/moment.js'
+import { keepFor, keepHref, pausedState } from '../../plan/keepState.js'
 import { brandOf } from '../../billing/CardArt'
 import { reducedMotion } from '../../lib/motionTokens'
 import { PayButton, Shell, digits } from './checkout/parts'
@@ -45,6 +46,8 @@ import Done, { CardsPreview, preloadCalm, preloadDone } from './checkout/Done'
 // the billing sample's usage (4, 2; billing/state.js)
 const TierSwatches = lazy(() => import('./checkout/TierSwatches'))
 const usageNow = () => ({ prompts: promptUsage().real, competitors: billingState().usage?.competitors ?? 0, logins: billingState().usage?.logins ?? 0 })
+// after Choose what to keep: a limit that was over now holds exactly what was kept (the rest is paused at the renewal)
+const keptUsage = (usage, keep) => (keep?.over.length ? Object.fromEntries(Object.entries(usage).map(([k, v]) => [k, keep.over.includes(k) ? keep.choice[k].length : v])) : usage)
 const OLD_PRICE = { growth: 3200, visibility: 1800, authority: 5500, starter: 89, plus: 179, pro: 349 }
 const DECLINE = {
   generic: 'Your card was declined. Try another card or call your bank.',
@@ -110,6 +113,15 @@ export default function Checkout() {
   useEffect(() => () => timers.current.forEach(clearTimeout), [])
   // coming from a plan card: no hand-over animation on this page (round 4), so the lifted card is let go
   useEffect(() => { if (getMoment().pick) setMoment({ pick: null }) }, [])
+  // Choose what to keep (owner, 2026-12-02): a downgrade under what the account uses goes through the step first
+  // (/plans/keep), which comes back here with ?kept=1; nothing over a limit: straight to "Schedule change", as before
+  const keep = change.deferred ? keepFor(plan) : null
+  const mustChoose = Boolean(keep?.over.length) && params.get('kept') !== '1' && !isDone
+  useEffect(() => {
+    if (!mustChoose) return
+    window.history.replaceState(null, '', keepHref({ mode: 'downgrade', plan: plan.id, from: current?.id ?? null }))
+    window.dispatchEvent(new Event('app:navigate'))
+  }, [mustChoose]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const setCard = (p) => { setCardState((c) => ({ ...c, ...p })); setDecline(null); setFailed(false); setErrors((e) => ({ ...e, number: null, exp: null, cvc: null })) }
   const setBiz = (p) => setBizState((x) => ({ ...x, ...p }))
@@ -120,7 +132,9 @@ export default function Checkout() {
 
   const leave = () => navigate('/plans?tab=plans')
   // after: the account is on the new plan (an upgrade, a demo subscribing) or has the change booked (a downgrade)
-  const after = change.deferred ? `sub=scheduled&to=${plan.id}&now=${current?.id ?? plan.id}` : `sub=active&now=${plan.id}`
+  // items paused by an earlier downgrade stay paused through an upgrade (Plans then offers to turn them back on)
+  const pausedFor = pausedState()?.pausedFor.id
+  const after = (change.deferred ? `sub=scheduled&to=${plan.id}&now=${current?.id ?? plan.id}` : `sub=active&now=${plan.id}`) + (pausedFor ? `&paused=${pausedFor}` : '')
   // defer (the Done moment's "See my plan"): Plans draws now, the card lands when the flying card reaches it
   // kept: the calm screen's "Keep <plan>" withdrew the downgrade (back to the current plan, nothing scheduled)
   const toPlan = ({ defer = false, kept = false } = {}) => {
@@ -207,6 +221,7 @@ export default function Checkout() {
   }
   const onWallet = () => { setDecline(null); setWalletBusy(true); if (change.deferred) preloadCalm(); else preloadDone(); later(succeed, 1400) }
 
+  if (mustChoose) return null
   // design preview: the plan cards side by side (owner's round 2 comparison; not a product page)
   if (params.get('step') === 'cards') return <Suspense fallback={null}><CardsPreview /></Suspense>
   // design reference: the tier colours (the indigo ramp, as applied everywhere)
@@ -232,7 +247,7 @@ export default function Checkout() {
   const account = bankAcct.manual && bankAcct.account.length >= 4 ? bankAcct.account.slice(-4) : SAMPLE_ACCOUNT.last4
   const done = isDone && byBank && !change.deferred
     ? <Done processing plan={plan} current={hasSub ? current : null} change={change} email={contact.email} amount={money(due)} last4={account} clears={BANK_CLEARS} onPlan={toProcessing('billing')} onDashboard={toProcessing('dashboard')} handoff={handoff?.panel ? handoff : null} />
-    : isDone && <Done plan={plan} current={current} change={change} email={contact.email} renews={renews} onPlan={toPlan} onDashboard={toDashboard} handoff={handoff?.panel ? handoff : null} usage={usageNow()} />
+    : isDone && <Done plan={plan} current={current} change={change} email={contact.email} renews={renews} onPlan={toPlan} onDashboard={toDashboard} handoff={handoff?.panel ? handoff : null} usage={keptUsage(usageNow(), keep)} kept={keep?.over.length ? { engines: keep.over.includes('engines') ? { on: keep.items.engines.filter((e) => keep.choice.engines.includes(e.id)).map((e) => ({ label: e.label, engine: e.id })), off: keep.items.engines.filter((e) => !keep.choice.engines.includes(e.id)).map((e) => ({ label: e.label, engine: e.id })) } : null } : null} />
   // a direct link to ?step=done (or reduced motion, or a downgrade): Done on its own; else it opens over the page
   if (isDone && !handoff) return <Shell onBack={byBank ? toProcessing('billing') : toPlan}>{done}</Shell>
 
@@ -244,6 +259,11 @@ export default function Checkout() {
   const notes = (
     <>
       {failed && <p role="alert" className="mt-3 flex items-start gap-1.5 text-[14px] leading-5 text-negative"><AlertCircle size={15} className="mt-0.5 shrink-0" aria-hidden />Couldn’t take the payment. Nothing was charged. Try again.</p>}
+      {keep?.over.length > 0 && (
+        <p className="mt-3 text-[13px] leading-[18px] text-stone-600" data-cx-kept>
+          You’ve chosen what to keep. <button type="button" onClick={() => navigate(keepHref({ mode: 'downgrade', plan: plan.id, from: current?.id ?? null }))} className="rounded font-medium text-stone-900 underline decoration-[var(--color-line-strong)] underline-offset-[3px] outline-none hover:decoration-current focus-visible:ring-2 focus-visible:ring-focus">Change</button>
+        </p>
+      )}
     </>
   )
   const sum = { plan, current, change, price: shownPrice, wasPrice, renews, preview, onChange: leave }

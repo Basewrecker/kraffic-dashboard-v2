@@ -5,7 +5,8 @@ import { setParams, useParams } from '../../components/audit/parts'
 import ConfirmPopover from '../../components/prompts/ConfirmPopover'
 import { billingState, priceOf, tabFor, WORKSPACE } from '../../billing/state.js'
 import { money, shortDate } from '../../billing/format.js'
-import { B, Btn, DateTip, Pending, RenewalTerms, Skeleton, StatusPill, Tabs } from '../../billing/ui.jsx'
+import { B, Btn, DateTip, Pending, RenewalTerms, Skeleton, StatusPill, Tabs, TextLink } from '../../billing/ui.jsx'
+import { keepHref, pausedState } from '../../plan/keepState.js'
 import BillingTab from './BillingTab'
 import SiteLogo from '../../components/ui/SiteLogo'
 import { PlatformIcon } from '../../components/dashboard/icons'
@@ -218,6 +219,12 @@ function FootNote() {
   )
 }
 
+// after an upgrade from a plan that paused items (owner, 2026-12-02): offer to turn them back on, up to the new limits
+function RestoreOffer() {
+  const st = pausedState()
+  if (!st?.restorable.length) return null
+  return <> <TextLink data-keep-restore onClick={() => navigate(keepHref({ mode: 'restore', back: '/plans?tab=plans' }))} className="!text-[13px]">Turn paused items back on</TextLink></>
+}
 // what the page says once after an action (?msg=…), announced once
 const MESSAGES = {
   resumed: (b) => <>Your plan is back on. It renews <B>{shortDate(b.renews)}</B>.</>,
@@ -225,7 +232,7 @@ const MESSAGES = {
   scheduled: (b) => <>{b.scheduled?.plan.name} starts <B>{shortDate(b.scheduled?.starts)}</B>.</>,
   cancelled: (b) => <>Your plan ends <B>{shortDate(b.paidThrough)}</B>. You can keep it any time before then.</>,
   paid: () => <>Payment received. Thank you.</>,
-  upgraded: (b) => <>You’re on {b.plan.name} now. It renews <B>{shortDate(b.renews)}</B>.</>, // after the checkout (round 2)
+  upgraded: (b) => <>You’re on {b.plan.name} now. It renews <B>{shortDate(b.renews)}</B>.<RestoreOffer /></>, // after the checkout (round 2)
   card: () => <>Your card was updated.</>,
 }
 

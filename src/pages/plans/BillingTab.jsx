@@ -12,6 +12,8 @@ import { reducedMotion } from '../../lib/motionTokens'
 import { TODAY, addMonths, daysUntil, fullDate, money, monthName, shortDate } from '../../billing/format.js'
 import { WORKSPACE, billingView, dueToday, priceOf, whyOff } from '../../billing/state.js'
 import { noticeOf } from '../../billing/notice.js'
+import { keepFor, keepHref, scheduledKeep } from '../../plan/keepState.js'
+import { KIND_WORDS } from '../../plan/keep.js'
 import { B, Btn, DateTip, InlineError, Pending, PerMonth, StatusPill, Tabs, TextLink } from '../../billing/ui.jsx'
 import { Calm } from './checkout/Done'
 import { Banner, BillingLoading, CARD, HERO, IntroCtx, PAD, T, TierMark, ToastCtx, tierSoft, useEnter } from './BillingParts'
@@ -160,9 +162,12 @@ function StateNotice({ b, off, c, u }) {
   }
   if (kind === 'scheduled') {
     const to = b.scheduled.plan
+    // Choose what to keep (owner, 2026-12-02): while the booked plan is under what the account uses, the choice can
+    // change until the renewal. This replaces the old over-limit line
+    const keep = scheduledKeep(b)
     return (
       <Banner data-state="scheduled" mark={<span className="grid size-9 place-items-center rounded-full" style={{ background: tierSoft(to.id, 18) }}><TierMark planId={to.id} /></span>}
-        actions={<KeepBtn b={b} off={off} scheduled />}>
+        actions={<>{keep && <TextLink data-keep-change onClick={() => navigate(keepHref({ mode: 'change', plan: to.id, back: '/plans?tab=billing' }))} className="max-md:self-start">Change what you keep, until {shortDate(b.scheduled.starts)}</TextLink>}<KeepBtn b={b} off={off} scheduled /></>}>
         You’re switching to <S>{to.name}</S> on <S>{shortDate(b.scheduled.starts)}</S>. You keep {b.plan.name} until then.
       </Banner>
     )
@@ -244,18 +249,21 @@ function EndedHero({ b, off }) {
 // ---------------------------------------------------------------- dialogs
 // Change plan: a Modal with two steps (pick → confirm), the step motion between them. A change always starts at the
 // next renewal, with no part charge (pending decision 9).
+// "prompts and engines", "prompts, engines, competitors and logins"
+const listWords = (kinds) => { const w = kinds.map((k) => KIND_WORDS[k][1]); return w.length < 2 ? w.join('') : `${w.slice(0, -1).join(', ')} and ${w[w.length - 1]}` }
 function ChangePlan({ b }) {
   const params = useParams()
   const id = params.get('change')
   const open = Boolean(id)
   const picked = PLANS.find((p) => p.id === id) ?? null
-  const u = promptUsage()
   const close = () => setParams({ change: null })
   const options = PLANS.filter((p) => p.group === b.plan.group && priceOf(p.id) != null)
-  const over = picked && u.real > picked.prompts
   // owner, 2026-11-29: an upgrade starts today and charges only the prorated difference; a downgrade starts at the
   // renewal with no charge today
   const upgrade = picked && rank(picked.name) > rank(b.plan.name)
+  // a downgrade under what the account uses: the Choose what to keep step comes next (owner, 2026-12-02)
+  const keep = picked && !upgrade ? keepFor(picked) : null
+  const toKeep = () => navigate(keepHref({ mode: 'downgrade', plan: picked.id, from: b.plan.id, next: 'schedule', back: '/plans?tab=billing' }))
   const due = picked && b.renews ? dueToday(b.plan.id, picked.id, daysUntil(b.renews), daysUntil(b.renews, addMonths(b.renews, -1))) : 0
   return (
     <Modal open={open} onClose={close} size={picked ? 'md' : 'lg'} stepKey={picked ? 'confirm' : 'pick'}
@@ -267,7 +275,8 @@ function ChangePlan({ b }) {
             <Btn look="quiet" onClick={() => setParams({ change: 'pick' })}>Back</Btn>
             {upgrade
               ? <Btn look="ink" onClick={() => navigate(`/plans/checkout?billing=live&sub=active&plan=${picked.id}&from=${b.plan.id}`)}>Continue to payment</Btn>
-              : <Btn look="ink" onClick={() => setParams(params.get('save') === 'fail' ? { change: null } : { change: null, sub: 'scheduled', to: picked.id, msg: 'scheduled' })}>Schedule change</Btn>}
+              : keep?.over.length ? <Btn look="ink" onClick={toKeep} data-keep-next>Choose what to keep</Btn>
+                : <Btn look="ink" onClick={() => setParams(params.get('save') === 'fail' ? { change: null } : { change: null, sub: 'scheduled', to: picked.id, msg: 'scheduled' })}>Schedule change</Btn>}
           </div>
           {upgrade && <p className="w-full text-left text-[12px] leading-4 text-stone-500" data-review-note>You’ll pay on the next page. Card details go straight to our payment provider.</p>}
         </>
@@ -277,11 +286,12 @@ function ChangePlan({ b }) {
           {upgrade
             ? <p><B>{picked.name}</B> starts today. Due today <B>{money(due)}</B>, prorated for the rest of this month · Renews <B>{shortDate(b.renews)}</B> at <B>{money(priceOf(picked.id))}</B>.</p>
             : <Pending as="p" n="decision 9">Starts <B>{shortDate(b.renews)}</B> · no charge today. Until then you stay on {b.plan.name}; from {shortDate(b.renews)} you pay <B>{money(priceOf(picked.id))}</B> per month.</Pending>}
-          {/* over the new plan's limits: a sentence about the new plan, never a "used of limit" pair (open conflict 5) */}
-          {over && !upgrade && (
-            <Pending as="p" n="Q7 · conflict 5" className="rounded-xl bg-tint px-4 py-3">
-              You’re using more than {picked.name} includes: <B>{u.real}</B> prompts ({picked.name} has <B>{picked.prompts}</B>). Nothing is removed. From {shortDate(b.renews)} you won’t be able to add more until you’re under the limit.
-            </Pending>
+          {/* over the new plan's limits (owner, 2026-12-02; replaces open conflict 5): the next step chooses what stays
+              active; words only, never a "used of limit" pair */}
+          {keep?.over.length > 0 && (
+            <p className="rounded-xl bg-tint px-4 py-3" data-keep-ahead>
+              {picked.name} includes fewer {listWords(keep.over)} than you use now. Next, choose what to keep. The rest is paused from {shortDate(b.renews)}, not deleted.
+            </p>
           )}
           {b.scheduled && b.scheduled.plan.id === picked.id && <p className="text-stone-600">This change is already scheduled. <TextLink onClick={() => setParams({ change: null, sub: 'active', msg: 'withdrawn' })}>Withdraw</TextLink></p>}
         </div>

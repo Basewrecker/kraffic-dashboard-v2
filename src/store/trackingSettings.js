@@ -106,9 +106,10 @@ export function useTracking() {
 const FREQUENCY_LABEL = { daily: 'Daily', weekly: 'Weekly', monthly: 'Monthly' }
 // "4 engines ready · Daily checks on · United States · English" (kraffic.ai)
 // "4 engines on · Weekly · USA · English (US) · Dollar" (app.kraffic.ai: a sync frequency and a currency)
-export function trackingSummary(t) {
+// paused: engines paused after a downgrade (plan/keepState.js), not counted as on
+export function trackingSummary(t, paused = []) {
   const { frequency, daily } = t.schedule
-  const n = t.platforms.filter((p) => (frequency ? p.enabled : p.ready)).length
+  const n = t.platforms.filter((p) => (frequency ? p.enabled : p.ready) && !paused.includes(p.id)).length
   const engines = `${n} engine${n === 1 ? '' : 's'} ${frequency ? 'on' : 'ready'}`
   const schedule = frequency ? FREQUENCY_LABEL[frequency] : daily != null ? `Daily checks ${daily ? 'on' : 'off'}` : null
   return [engines, schedule, t.market.country, t.market.language, t.market.currency].filter(Boolean).join(' · ')

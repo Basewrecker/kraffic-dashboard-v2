@@ -30,7 +30,7 @@ export default function Done(props) {
   // a downgrade: the calm screen (the quiet confirmation below stays for reduced data cases only: no old plan)
   if (props.change.deferred) {
     if (!props.current) return <QuietDone {...props} />
-    return <Calm mode="downgrade" from={props.current} to={props.plan} date={props.change.startsOn} email={props.email} usage={props.usage} handoff={props.handoff} onPlan={props.onPlan} onKeep={props.onKeep} />
+    return <Calm mode="downgrade" from={props.current} to={props.plan} date={props.change.startsOn} email={props.email} usage={props.usage} kept={props.kept} handoff={props.handoff} onPlan={props.onPlan} onKeep={props.onKeep} />
   }
   // while the code arrives: nothing over a handoff (the page is still under it), else the ink
   return <Suspense fallback={props.handoff ? null : <div className="fixed inset-0 z-[60] bg-[var(--done-ink)]" />}><DoneMoment {...props} /></Suspense>

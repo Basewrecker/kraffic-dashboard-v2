@@ -5,6 +5,7 @@
 // limit, never "210 of 200"; ?as=superadmin shows how far over).
 import { kpis } from '../data/mock.js'
 import { PLANS } from './catalog.js'
+import { pausedState } from './keepState.js' // used inside promptUsage only (the modules import each other)
 
 const q = () => new URLSearchParams(typeof window === 'undefined' ? '' : window.location.search)
 export const PLAN = { id: 'growth', name: 'Growth', prompts: 200, competitors: 5, logins: 3 }
@@ -37,7 +38,9 @@ export function promptUsage() {
   // ?usage=<a number> (round 7: "Near limit: prompts 282/300"): that many prompts in use
   const asked = q().get('usage')
   const share = PREVIEW[asked]
-  const real = share ? Math.round(limit * share) : /^\d+$/.test(asked ?? '') ? Number(asked) : kpis.total
+  // after a downgrade paused some prompts (Choose what to keep, owner 2026-12-02), only the active ones count
+  const paused = pausedState()
+  const real = share ? Math.round(limit * share) : /^\d+$/.test(asked ?? '') ? Number(asked) : paused ? paused.active.prompts : kpis.total
   const used = Math.min(real, limit) // a client never sees a count above the limit
   return { used, limit, real, over: Math.max(0, real - limit), left: Math.max(0, limit - real), pct: Math.min(1, real / limit), atLimit: real >= limit }
 }

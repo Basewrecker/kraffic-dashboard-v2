@@ -52,7 +52,7 @@ const outlined = `${btn} border border-[var(--done-faint)] transition-colors dur
 // until then, or null for a new signup · onDashboard()
 // usage { prompts, competitors, logins } (downgrade) · price (cancel: the renewal price, for the "Keep my plan" confirm)
 // onPlan({ defer, kept }) · onKeep() (the change is withdrawn / the plan resumed; called when they leave)
-export default function CalmMoment({ mode, from, to = null, date, email, usage = null, price = null, amount = null, last4 = null, handoff = null, onPlan, onKeep, onDashboard }) {
+export default function CalmMoment({ mode, from, to = null, date, email, usage = null, kept = false, price = null, amount = null, last4 = null, handoff = null, onPlan, onKeep, onDashboard }) {
   const root = useRef(null)
   const tlRef = useRef(null)
   const [said, setSaid] = useState('')
@@ -64,9 +64,13 @@ export default function CalmMoment({ mode, from, to = null, date, email, usage =
   const day = shortDate(date)
   const head = proc ? 'Payment on its way' : step === 'kept' ? (down ? `You’re staying on ${from.name}` : 'Your plan is back on') : down ? `${to.name} starts ${day}` : `${from.name} ends ${day}`
   const sub = proc ? (from ? BANK_NOTICE_CHANGE : BANK_WAIT) : step === 'kept' ? `Nothing changes. It renews ${day}.` : down ? 'Nothing changes today. You won’t be charged until then.' : 'You keep everything until then. Nothing more will be charged.'
-  const leaving = down ? from.engines.filter((e) => !to.engines.some((o) => o.label === e.label)) : []
+  // kept.engines (Choose what to keep): the engines the client kept, and the ones paused from the date
+  const kept_ = kept?.engines ?? null
+  const leaving = kept_ ? kept_.off : down ? from.engines.filter((e) => !to.engines.some((o) => o.label === e.label)) : []
+  const staying = kept_ ? kept_.on : to?.engines ?? []
   const rows = down ? METRICS.filter(([k]) => to[k] != null).map(([k, word, label]) => ({ k, word, label, used: usage?.[k] ?? 0, limit: to[k], was: from[k] })) : []
-  const over = rows.filter((r) => r.used > r.limit)
+  // kept (Choose what to keep, owner 2026-12-02): the client chose what stays, so nothing reads as over
+  const over = kept ? [] : rows.filter((r) => r.used > r.limit)
   const hand = !reduce && handoff ? handoff : null
 
   useLayoutEffect(() => {
@@ -226,7 +230,7 @@ export default function CalmMoment({ mode, from, to = null, date, email, usage =
           <div data-d="row" className="mt-10 w-full max-w-[600px]">
             <div className="grid grid-cols-3 divide-x divide-[var(--done-line)]">
               {rows.map((r) => {
-                const isOver = r.used > r.limit
+                const isOver = !kept && r.used > r.limit
                 return (
                   <div key={r.k} className="flex min-w-0 flex-col items-center px-2">
                     <span className={`tabular-nums ${isOver ? 'text-[var(--done-warn)]' : ''}`}><span className="text-kpi">{r.used}</span> <span className={`text-small ${isOver ? '' : 'text-[var(--done-muted)]'}`}>of {r.limit}</span>{r.was != null && r.was !== r.limit && <span data-calm-delta className="ml-1.5 text-small font-medium text-[var(--done-muted)]"><span className="sr-only">, </span>{r.limit < r.was ? '−' : '+'}{Math.abs(r.limit - r.was)}</span>}</span>
@@ -235,6 +239,7 @@ export default function CalmMoment({ mode, from, to = null, date, email, usage =
                 )
               })}
             </div>
+            {kept && <p data-calm-kept className="mx-auto mt-5 max-w-[520px] text-small text-[var(--done-muted)] text-pretty">What you didn’t keep is paused from {day}, not deleted. You can change what you keep until then.</p>}
             {over.length > 0 && (
               <p className="mx-auto mt-5 max-w-[520px] text-small text-[var(--done-warn)] text-pretty">
                 You’ll keep {over.map((r) => plural(r.used, r.word)).join(' and ')} on {to.name}, but can’t add more. Remove {over.map((r) => plural(r.used - r.limit, r.word)).join(' and ')} before {day}, or stay on {from.name}.
@@ -244,15 +249,15 @@ export default function CalmMoment({ mode, from, to = null, date, email, usage =
         )}
         {down && (
           <div data-d="row" className="mt-8 flex flex-col items-center">
-            <ul aria-label={`AI engines on ${to.name}: ${to.engines.map((e) => e.label).join(', ')}${leaving.length ? `. Not on ${to.name} from ${day}: ${leaving.map((e) => e.label).join(', ')}` : ''}`} className="flex flex-wrap items-start justify-center gap-5">
-              {to.engines.map((e) => <li key={e.label} title={e.label}><EngineMark e={e} /></li>)}
+            <ul aria-label={`AI engines on ${to.name}: ${staying.map((e) => e.label).join(', ')}${leaving.length ? `. Not on ${to.name} from ${day}: ${leaving.map((e) => e.label).join(', ')}` : ''}`} className="flex flex-wrap items-start justify-center gap-5">
+              {staying.map((e) => <li key={e.label} title={e.label}><EngineMark e={e} /></li>)}
               {leaving.length > 0 && (
                 <li className="flex flex-col items-center">
                   <span className="flex gap-5 opacity-35">{leaving.map((e) => <span key={e.label} title={`${e.label}: not on ${to.name} from ${day}`}><EngineMark e={e} /></span>)}</span>
                 </li>
               )}
             </ul>
-            <span className="mt-3 text-small text-[var(--done-muted)]">{to.enginesLabel}{leaving.length > 0 && <> · {leaving.map((e) => e.label).join(' and ')} not on {to.name} from {day}</>}</span>
+            <span className="mt-3 text-small text-[var(--done-muted)]">{kept_ ? <>{staying.map((e) => e.label).join(' and ')} kept{leaving.length > 0 && <> · {leaving.map((e) => e.label).join(', ')} paused from {day}</>}</> : <>{to.enginesLabel}{leaving.length > 0 && <> · {leaving.map((e) => e.label).join(' and ')} not on {to.name} from {day}</>}</>}</span>
           </div>
         )}
         {proc && (
