@@ -103,17 +103,17 @@ function cardAction(plan, b, current) {
     case 'demo': return guard({ label: mine ? 'Subscribe' : short, look: mine ? 'ink' : 'soft', act: 'review' })
     case 'pending': return b.pending.plan.id === plan.id
       ? guard({ label: 'Finish payment', look: 'ink', act: 'pay' })
-      : { label: current ? short : 'Subscribe', look: 'soft', off: blocked ?? `You started a payment for ${b.pending.plan.name}. Finish or change it first.` }
+      : { label: current ? short : 'Subscribe', look: 'soft', off: `You started a payment for ${b.pending.plan.name}. Finish or change it first.` }
     case 'active': {
       if (mine) return manage
       const BANK_TIP_CHANGE = 'Your bank payment is processing. Your plan changes once it clears; nothing else can be changed until then.'
-      if (b.processing) return { label: b.processing.plan.id === plan.id ? 'Processing' : short, look: 'soft', off: blocked ?? BANK_TIP_CHANGE }
+      if (b.processing) return { label: b.processing.plan.id === plan.id ? 'Processing' : short, look: 'soft', off: BANK_TIP_CHANGE }
       // the booked plan's card (owner, 2026-11-28): "Switching to Growth on Dec 27" in the note slot, and Withdraw
       if (b.scheduled?.plan.id === plan.id) return guard({ label: 'Withdraw', look: 'soft', act: 'withdraw', helper: <>Switching to <B>{plan.name}</B> on <B>{date(b.scheduled.starts)}</B></> })
       return guard({ label: change, look: 'soft', act: 'review' })
     }
-    case 'cancelling': return mine ? manage : { label: change, look: 'soft', off: blocked ?? 'Keep your plan to switch.' }
-    case 'pastdue': return mine ? manage : { label: change, look: 'soft', off: blocked ?? 'Pay the overdue invoice to switch plans.' }
+    case 'cancelling': return mine ? manage : { label: change, look: 'soft', off: 'Keep your plan to switch.' }
+    case 'pastdue': return mine ? manage : { label: change, look: 'soft', off: 'Pay the overdue invoice to switch plans.' }
     // no plan / hand-set, ended, demo ended. One black primary per view: the most chosen plan's; the others are outlined
     default: return guard({ label: 'Subscribe', look: plan.tag === 'Most chosen' ? 'ink' : 'soft', act: 'review' })
   }
