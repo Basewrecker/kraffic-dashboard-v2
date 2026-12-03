@@ -1288,45 +1288,16 @@ html[data-theme="dark"] { --medal-silver-text: #C4CAD4; --medal-bronze-text: #DD
 html[data-theme="dark"] { --moment-bg: #0B0B0B; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --moment-bg: #0B0B0B; } }
 
-/* Plans, the card row (owner, 2026-12-02 and the 2026-12-03 alignment pass; the app's .plan-cards-wrap). One column on
-   phones and 2 per row from 768 to 1100px (PLAN_ROW_GRID in plan/planCols.js). From 1101px: every tab's cards share the
-   width a card has in the largest tab (--plan-cols, at most 4), --plan-n of them per row, the row centred, so a tab with
-   fewer cards than columns is centred too; more plans wrap onto further rows. Where every plan's column would be 280px
-   or more (the row is 260 + n × 280 wide for its n plans: 540 / 820 / 1100 / 1380), the row takes the compare table's
-   own columns (--plan-table-cols: the label column, then one per plan, 12px apart) and each card sits over its plan's
-   column (--plan-col); a tab with one plan: the card is no wider than 420px, centred on its column. */
-.plan-box { container: plan-cards / inline-size; }
-.plan-table-cols { --plan-label: minmax(160px, 1.05fr); }
-@media (min-width: 1024px) { .plan-table-cols, .plan-row { --plan-label: 260px; } }
+/* Plans, the card row (owner, 2026-12-02 and 12-03; the app's .plan-cards-wrap). One column on phones and 2 per row from
+   768 to 1100px (PLAN_ROW_GRID in plan/planCols.js). From 1101px: every tab's cards share the width a card has in the
+   largest tab (--plan-cols, at most 4), --plan-n of them per row from the content's left edge, so a tab with fewer
+   cards keeps the same slots and the rest stay empty; more plans wrap onto further rows. The cards' parts and rows are
+   the row's own rows (subgrid), so the gap between cards that wrap is a margin. */
 @media (min-width: 1101px) {
   .plan-row { grid-template-columns: repeat(var(--plan-n), calc((100% - (var(--plan-cols) - 1) * 12px) / var(--plan-cols))); }
   .plan-row > article:nth-child(n + 5) { margin-top: 12px; }
 }
-@media (max-width: 1100px) { .plan-row { row-gap: 0; } .plan-row > article { margin-bottom: 12px; } }
-@container plan-cards (min-width: 540px) {
-  @media (min-width: 1101px) {
-    .plan-row[data-per-row="1"] { grid-template-columns: var(--plan-table-cols); justify-content: normal; }
-    .plan-row[data-per-row="1"] > article { grid-column-start: var(--plan-col); justify-self: center; width: 100%; max-width: 420px; }
-  }
-}
-@container plan-cards (min-width: 820px) {
-  @media (min-width: 1101px) {
-    .plan-row[data-per-row="2"] { grid-template-columns: var(--plan-table-cols); justify-content: normal; }
-    .plan-row[data-per-row="2"] > article { grid-column-start: var(--plan-col); }
-  }
-}
-@container plan-cards (min-width: 1100px) {
-  @media (min-width: 1101px) {
-    .plan-row[data-per-row="3"] { grid-template-columns: var(--plan-table-cols); justify-content: normal; }
-    .plan-row[data-per-row="3"] > article { grid-column-start: var(--plan-col); }
-  }
-}
-@container plan-cards (min-width: 1380px) {
-  @media (min-width: 1101px) {
-    .plan-row[data-per-row="4"] { grid-template-columns: var(--plan-table-cols); justify-content: normal; }
-    .plan-row[data-per-row="4"] > article { grid-column-start: var(--plan-col); }
-  }
-}
+@media (max-width: 1100px) { .plan-row > article { margin-bottom: 12px; } }
 
 /* 1. picking a card: the others dim and drift back; the picked one lifts (its shadow deepens), then hands over to the dialog */
 .plan-row[data-picking] > article { transition: opacity 240ms var(--motion-ease-out), transform 240ms var(--motion-ease-out); }
