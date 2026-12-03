@@ -11,6 +11,7 @@ import { promptUsage } from '../../plan/plan.js'
 import { reducedMotion } from '../../lib/motionTokens'
 import { TODAY, addMonths, daysUntil, fullDate, money, monthName, shortDate } from '../../billing/format.js'
 import { WORKSPACE, billingView, dueToday, priceOf, whyOff } from '../../billing/state.js'
+import { wasEndingParts } from '../../billing/change.js'
 import { noticeOf } from '../../billing/notice.js'
 import { keepFor, keepHref, scheduledKeep } from '../../plan/keepState.js'
 import { KIND_WORDS } from '../../plan/keep.js'
@@ -251,6 +252,7 @@ function EndedHero({ b, off }) {
 // next renewal, with no part charge (pending decision 9).
 // "prompts and engines", "prompts, engines, competitors and logins"
 const listWords = (kinds) => { const w = kinds.map((k) => KIND_WORDS[k][1]); return w.length < 2 ? w.join('') : `${w.slice(0, -1).join(', ')} and ${w[w.length - 1]}` }
+const Parts = ({ parts }) => parts.map((x, i) => (typeof x === 'string' ? x : <B key={i}>{x.b}</B>))
 function ChangePlan({ b }) {
   const params = useParams()
   const id = params.get('change')
@@ -282,6 +284,8 @@ function ChangePlan({ b }) {
       ) : <Btn look="quiet" onClick={close}>Close</Btn>}>
       {picked ? (
         <div className="flex flex-col gap-3 text-[14px] leading-5 text-stone-700 text-pretty">
+          {/* the plan was set to end (owner, 2026-12-03): the first thing said is what happens to that */}
+          {b.status === 'cancelling' && <p data-change-was-ending><Parts parts={wasEndingParts({ current: b.plan.name, endsLabel: shortDate(b.paidThrough), picked: picked.name, upgrade })} /></p>}
           {upgrade
             ? <p><B>{picked.name}</B> starts today. Due today <B>{money(due)}</B>, prorated for the rest of this month · Renews <B>{shortDate(b.renews)}</B> at <B>{money(priceOf(picked.id))}</B>.</p>
             : <Pending as="p" n="decision 9">Starts <B>{shortDate(b.renews)}</B> · no charge today. Until then you stay on {b.plan.name}; from {shortDate(b.renews)} you pay <B>{money(priceOf(picked.id))}</B> per month.</Pending>}

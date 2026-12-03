@@ -2,6 +2,7 @@
 // account's state from here, and every state in the brief's checklist opens from the address:
 //
 //   ?billing=live                   the workspace's billing is live (default: not live = today's page, no prices)
+//   ?keptcard=1 (the card after Keep my plan) · ?handset=1|<date> &agency=0 (a plan set by hand that ends; with ?sub=none)
 //   ?sub=none|demo|pending|active|processing|scheduled|cancelling|pastdue|ended|demo-ended     the subscription's state
 //                                   (processing: on Growth, the upgrade to Authority was paid from a bank account and
 //                                   hasn't cleared; the plan changes only when it does)
@@ -172,6 +173,10 @@ export function billingState() {
     seller, admin, who,
     canAct: true, // everyone signed in can buy, change, cancel or keep the plan (owner, 2026-12-02: anyone signed in can change the plan, except a read-only preview, which the mock doesn't model)
     status: sub, plan, price: priceOf(plan.id),
+    // ?keptcard=1: "Keep my plan" was just pressed on the plan's card (the card says it will keep renewing)
+    kept: p.get('keptcard') === '1',
+    // ?handset=1|<date> (with ?sub=none): the plan was set by hand and ends on a date; &agency=0: a direct client
+    handSet: sub === 'none' && p.get('handset') ? { planName: plan?.name ?? null, endsAt: p.get('handset') === '1' ? addDays(TODAY, 12) : p.get('handset'), byAgency: p.get('agency') !== '0' } : null,
     show: p.get('show'),
   }
   // usage the Billing tab's meters show beside the prompts (promptUsage()): competitors, logins and brands in use are

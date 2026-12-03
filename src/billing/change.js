@@ -57,3 +57,25 @@ export function planChange(plan, current, { price = null, currentPrice = null, h
     over: Math.max(0, used - plan.prompts),
   }
 }
+
+// ---- a plan that is set to end, and a plan set by hand (owner, 2026-12-03; the app's own strings) ---------------------
+// The other cards' button while the plan is set to end: a plan that costs more starts now ("Upgrade now": the
+// cancellation goes once it is paid); any other starts on the day the plan was set to end ("Switch on Dec 27": the
+// cancellation is removed and the plan starts then). endsLabel: that day, already formatted.
+export const endingLabel = (price, currentPrice, endsLabel) => (price != null && currentPrice != null && price > currentPrice ? 'Upgrade now' : `Switch on ${endsLabel}`)
+// The first lines of the change's confirmation and of the upgrade checkout while the plan is set to end, as parts
+// (bold: the dates and the new plan's name):
+//   a switch    "Your Growth plan was set to end on Dec 27. You’ll switch to Starter on Dec 27 instead."
+//   an upgrade  "Your Growth plan was set to end on Dec 27. Once this upgrade is paid it keeps renewing instead."
+export function wasEndingParts({ current = null, endsLabel, picked = null, startsLabel = endsLabel, upgrade = false }) {
+  const head = [`Your ${current || 'current'} plan was set to end on `, { b: endsLabel }]
+  return upgrade ? [...head, '. Once this upgrade is paid it keeps renewing instead.']
+    : [...head, '. You’ll switch to ', { b: picked }, ' on ', { b: startsLabel }, ' instead.']
+}
+// A package set by hand with an end date, for an account with no subscription, under the Plans title:
+//   "Your Growth access (set by your agency) ends Dec 15. Choose a plan to keep going after that."
+// A direct client has no agency: the bracket is left out. No plan name: "Your access ends …".
+export const handSetParts = ({ planName = null, endsLabel, byAgency = false }) => [
+  `Your ${planName ? `${planName} ` : ''}access${byAgency ? ' (set by your agency)' : ''} ends `, { b: endsLabel }, '. Choose a plan to keep going after that.',
+]
+export const partsText = (parts) => parts.map((x) => (typeof x === 'string' ? x : x.b)).join('')

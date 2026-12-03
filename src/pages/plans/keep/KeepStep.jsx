@@ -1,3 +1,4 @@
+import { wasEndingParts } from '../../../billing/change.js'
 import { useMemo } from 'react'
 import { navigate } from '../../../router'
 import { setParams, useParams } from '../../../components/audit/parts'
@@ -55,6 +56,10 @@ export default function KeepStep() {
   const renews = b.scheduled?.starts ?? b.renews
   const day = renews ? shortDate(renews) : 'your renewal'
   const plans = mode === 'downgrade' || mode === 'upgrade'
+  // the plan was set to end (owner, 2026-12-03): the flow says first what happens to that
+  const wasEnding = plans && b.status === 'cancelling' && from
+    ? wasEndingParts({ current: from.name, endsLabel: shortDate(b.paidThrough), picked: model?.plan.name, upgrade: mode === 'upgrade' }).map((x, i) => (typeof x === 'string' ? x : <span key={i} className="font-semibold">{x.b}</span>))
+    : null
   const leave = () => navigate(back ?? (plans ? '/plans?tab=plans' : '/plans?tab=billing'))
 
   if (!model || !model.tabs.length) {
@@ -88,7 +93,7 @@ export default function KeepStep() {
   return (
     <KeepFlow
       key={mode} tabs={tabs} mode={mode} planName={plan.name} day={day} suggestions={model.suggestions} roles={model.roles} own={model.own}
-      start={model.start} pre={model.pre} initialTab={params.get('tab')} onStep={(kind) => setParams({ tab: kind })}
+      start={model.start} pre={model.pre} before={wasEnding} initialTab={params.get('tab')} onStep={(kind) => setParams({ tab: kind })}
       onFinish={finish} onLeave={leave} shellTitle={plans ? 'Checkout' : 'Plans'} backLabel={plans ? 'Back to Plans' : 'Back'}
     />
   )

@@ -5,6 +5,7 @@ import { setParams, useParams } from '../../components/audit/parts'
 import ConfirmPopover from '../../components/prompts/ConfirmPopover'
 import { billingState, priceOf, tabFor, WORKSPACE } from '../../billing/state.js'
 import { money, shortDate } from '../../billing/format.js'
+import { endingLabel, handSetParts } from '../../billing/change.js'
 import { B, Btn, DateTip, Pending, RenewalTerms, Skeleton, StatusPill, Tabs, TextLink } from '../../billing/ui.jsx'
 import { changeHref, keepHref, pausedState } from '../../plan/keepState.js'
 import BillingTab from './BillingTab'
@@ -89,7 +90,8 @@ function cardAction(plan, b, current) {
   //   the current plan        "Manage subscription", ink (active, cancelling and past due alike)
   //   a plan that costs more  "Upgrade now" (owner, 2026-11-29: it starts today, prorated)
   //   any other plan          "Upgrade at renewal" (bigger by its limits) or "Switch at renewal"
-  //   cancelling / past due   the same labels, off, with CANCELLING_TIP / PAST_DUE_TIP
+  //   set to end (cancelling) its own card "Keep my plan" (ink, one click); the others "Upgrade now" / "Switch on <date>"
+  //   past due                the same labels, off, with PAST_DUE_TIP
   //   a bank payment open     that plan "Processing" (off, BANK_TIP_CHANGE); every other change off with the same tip
   //   a payment started       its plan "Finish payment" (ink); the others off: "You started a payment for …"
   //   demo / no plan / ended  "Subscribe" on the current plan (ink), else the short label; Enterprise "Talk to us"
@@ -106,14 +108,19 @@ function cardAction(plan, b, current) {
       ? guard({ label: 'Finish payment', look: 'ink', act: 'pay' })
       : { label: current ? short : 'Subscribe', look: 'soft', off: `You started a payment for ${b.pending.plan.name}. Finish or change it first.` }
     case 'active': {
-      if (mine) return manage
+      // just kept (owner, 2026-12-03): the card says so in its note slot
+      if (mine) return b.kept ? { ...manage, helper: <span role="status" data-billing-kept-line><B>{plan.name}</B> will keep renewing on <B>{date(b.renews)}</B>.</span> } : manage
       const BANK_TIP_CHANGE = 'Your bank payment is processing. Your plan changes once it clears; nothing else can be changed until then.'
       if (b.processing) return { label: b.processing.plan.id === plan.id ? 'Processing' : short, look: 'soft', off: BANK_TIP_CHANGE }
       // the booked plan's card (owner, 2026-11-28): "Switching to Growth on Dec 27" in the note slot, and "Keep my plan" (owner, 2026-12-03: was "Withdraw")
       if (b.scheduled?.plan.id === plan.id) return guard({ label: 'Keep my plan', look: 'soft', act: 'withdraw', helper: <>Switching to <B>{plan.name}</B> on <B>{date(b.scheduled.starts)}</B></> })
       return guard({ label: change, look: 'soft', act: 'review' })
     }
-    case 'cancelling': return mine ? manage : { label: change, look: 'soft', off: 'Keep your plan to switch.' }
+    // owner, 2026-12-03 (as the app): while the plan is set to end, its own card undoes that in one click ("Keep my
+    // plan": no review step, no payment) and the other cards still work and say what will happen: "Upgrade now" (the
+    // cancellation goes once it is paid) or "Switch on <the day it was set to end>". Only an overdue invoice switches them off.
+    case 'cancelling': return mine ? guard({ label: 'Keep my plan', look: 'ink', act: 'keepnow' })
+      : guard({ label: endingLabel(priceOf(plan.id), current ? priceOf(current.id) : null, date(b.paidThrough)), look: 'soft', act: 'review' })
     case 'pastdue': return mine ? manage : { label: change, look: 'soft', off: 'Pay the overdue invoice to switch plans.' }
     // no plan / hand-set, ended, demo ended. One black primary per view: the most chosen plan's; the others are outlined
     default: return guard({ label: 'Subscribe', look: plan.tag === 'Most chosen' ? 'ink' : 'soft', act: 'review' })
@@ -305,7 +312,7 @@ export default function PlansPage() {
       // the card the client picks is one continuous object (owner, 2026-11-28): it lifts here, then flies into its place
       // in the checkout's first step (Checkout.jsx). Phones and reduced motion: straight to the checkout
       // an account with a plan walks Choose what to keep first (owner, 2026-12-03): no lift, the flow is its own page
-      const href = changeHref(plan, PLANS.find((p) => p.id === activePlan().id) ?? null, { hasSub: Boolean(b.hasSub && b.status === 'active') })
+      const href = changeHref(plan, PLANS.find((p) => p.id === activePlan().id) ?? null, { hasSub: Boolean(b.hasSub && (b.status === 'active' || b.status === 'cancelling')) })
       const card = anchor?.closest?.('article')
       if (href.startsWith('/plans/keep')) navigate(href)
       else if (card && !reducedMotion() && window.matchMedia('(min-width: 768px)').matches) {
@@ -314,6 +321,8 @@ export default function PlansPage() {
         setTimeout(() => navigate(`/plans/checkout?plan=${plan.id}&from=${activePlan().id}`), 170)
       } else navigate(`/plans/checkout?plan=${plan.id}&from=${activePlan().id}`)
     }
+    // "Keep my plan" on the card of a plan set to end: done at once; the card then says it keeps renewing
+    else if (act === 'keepnow') setParams({ sub: 'active', keptcard: '1', msg: null })
     else if (act === 'manage') { setParams({ tab: 'billing', msg: null }); requestAnimationFrame(() => document.getElementById('billing-first')?.focus()) }
     else if (act === 'change') setParams({ tab: 'billing', change: plan.id, msg: null })
     else if (act === 'withdraw' || act === 'resume') setConfirm({ kind: act, anchor, plan })
@@ -354,6 +363,8 @@ export default function PlansPage() {
           </p>
         )}
         {/* demo only: when it ends (the date is said here once, not on the cards) */}
+        {/* a plan set by hand that ends on a date (owner, 2026-12-03, the app's line) */}
+        {b.handSet && <p data-plans-handset className="mt-1 text-[13px] leading-[18px] text-stone-600 text-pretty lg:text-[14px] lg:leading-5">{handSetParts({ planName: b.handSet.planName, endsLabel: shortDate(b.handSet.endsAt), byAgency: b.handSet.byAgency }).map((x, i) => (typeof x === 'string' ? x : <DateTip key={i} iso={b.handSet.endsAt} bold />))}</p>}
         {b.status === 'demo' && <p className="mt-1 text-[13px] leading-[18px] text-stone-600 lg:text-[14px] lg:leading-5">Demo ends <DateTip iso={b.demoEnds} bold /></p>}
       </div>
       {!ended && b.status !== 'demo-ended' && <HeaderBell hairline={false} className="lg:pt-1" />}
@@ -373,9 +384,8 @@ export default function PlansPage() {
         </section>
       )}
       {!ended && b.status !== 'demo-ended' && (
-        // owner, 2026-12-03 (as the app): "Trusted by" (label and logos as one group) is centred on the switch's axis; the
-        // title and the Plans / Billing tabs stay left
-        <div data-trusted-by className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
+        // owner, 2026-12-03 (later the same day): "Trusted by" and the switch are left-aligned again, with the title
+        <div data-trusted-by className="flex flex-wrap items-center gap-x-5 gap-y-2">
           <span className="text-[13px] leading-[18px] text-stone-500">Trusted by</span>
           {TRUSTED.filter((t) => t.domain !== account.domain).map((t) => (
             <span key={t.domain} className="inline-flex items-center gap-2 text-[15px] leading-[22px] text-stone-700">
@@ -396,8 +406,8 @@ export default function PlansPage() {
         </section>
       ) : (
         <>
-          {/* owner, 2026-12-03 (as the app): the switch is centred on the cards' container, on one axis with "Trusted by" */}
-          <div className="mt-2 flex justify-center"><GroupSwitch id="plans-top" value={group} onChange={setGroup} counts={counts} /></div>
+          {/* owner, 2026-12-03 (later the same day): left-aligned again, under "Trusted by" */}
+          <div className="mt-2 flex justify-start"><GroupSwitch id="plans-top" value={group} onChange={setGroup} counts={counts} /></div>
           {/* owner, 2026-12-02 (the app's breakpoints, plans.tsx .plan-cards-wrap): phones one column; 768–1100px 2 per row;
               from 1101px the shared width of the largest tab, at most 4 per row, more plans wrap onto the next row */}
           {/* owner, 2026-12-03 (as the app, after the alignment pass was partly undone): equal slots sized by the tab with

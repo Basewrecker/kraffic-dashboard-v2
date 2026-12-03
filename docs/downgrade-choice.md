@@ -9,6 +9,24 @@ Code: rules `src/plan/keep.js` (tested in `keep.test.js`) · account items `src/
 
 ## Step by step, for downgrades and upgrades (owner, 2026-12-03)
 
+**A plan that is set to end, and a plan set by hand (owner, 2026-12-03; the app's own strings, mirrored here):**
+- Plans, the plan's own card: **"Keep my plan"** (ink), one click, no confirm and no payment. The card's note slot then
+  says "**<Plan>** will keep renewing on **<date>**." (`role="status"`, `data-billing-kept-line`; mock: `&keptcard=1`).
+- Plans, the other cards stay on: **"Upgrade now"** for a plan that costs more, else **"Switch on <date>"** (the day
+  the plan was set to end). `billing/change.js` `endingLabel`, tested. Only an overdue invoice switches them off.
+- Both go into the step-by-step flow, which says first (`KeepFlow` `before`, `data-keep-before`): "Your <Plan> plan was
+  set to end on **<date>**. You’ll switch to **<new plan>** on **<date>** instead." or, for an upgrade, "… Once this
+  upgrade is paid it keeps renewing instead." The Billing tab's change confirmation starts with the same sentence
+  (`data-change-was-ending`), and the upgrade checkout says the upgrade one under the pay button
+  (`data-checkout-was-ending`). `wasEndingParts`, tested. The checkout no longer turns away a plan set to end.
+- A plan set by hand that ends on a date, no subscription: one line under the Plans title (`data-plans-handset`):
+  "Your <Plan> access (set by your agency) ends **<date>**. Choose a plan to keep going after that." A direct client:
+  no bracket. `handSetParts`, tested. Mock: `?sub=none&handset=1` (`&agency=0`).
+- Plans: "Trusted by" and the Customized / Self-serve switch are left-aligned again.
+- Not mirrored: the app's "Review your plan" dialog and its error step ("Choose another plan" / "Open Billing" /
+  "Try again"). The mock has no such dialog (a card goes to the flow or the checkout), so there is nothing to copy from.
+Screenshots: `/Volumes/Files/kraffic-design/billing/ending-hotfix/` (`_sync-tools/plans-ending-shots.mjs`, 4 CHECK lines).
+
 **Follow-ups (owner, 2026-12-03, from the app's port):**
 - **The server's refusal reason under the last button.** `onFinish` may reject with an error carrying `reason` (one
   plain sentence). The bar (and the phone line) then reads "<reason> Nothing was changed." with Retry; without a reason

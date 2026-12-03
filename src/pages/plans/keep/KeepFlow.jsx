@@ -21,6 +21,7 @@ import { CompetitorPanel, EnginePanel, LoginPanel, OWNER_LOCK, PromptPanel } fro
 //   suggestions  { competitors: [{ id, label, domain, together }] } from the brand's own data
 //   roles        [{ id, label }] an invite can have (one: shown as text) · own: the brand's domain
 //   start        { keep: { kind: [id] }, add } to open with (a saved choice); default: the pre-selection, nothing added
+//   before       a line said first, over the intro (the wiring's: "Your Growth plan was set to end on …"); optional
 //   pre          { kind: [id] } what "Reset to our picks" goes back to; default: the first `limit` of each list
 //   initialTab   the step it opens on · onStep(kind): the step changed (the mock keeps it in the address)
 //   onFinish     ({ keep: { prompts, engines, logins, competitors: [id] }, add: { competitors: [{ domain, name }],
@@ -51,7 +52,7 @@ function Counter({ step, className = '' }) {
   )
 }
 
-export default function KeepFlow({ tabs, mode: modeProp, direction, planName, day = 'your renewal', suggestions = null, roles = [], own = null, start = null, pre = null, initialTab = null, onStep, onFinish, onLeave, shellTitle = 'Checkout', backLabel = 'Back' }) {
+export default function KeepFlow({ tabs, mode: modeProp, direction, planName, day = 'your renewal', suggestions = null, roles = [], own = null, start = null, pre = null, before = null, initialTab = null, onStep, onFinish, onLeave, shellTitle = 'Checkout', backLabel = 'Back' }) {
   const mode = modeProp ?? direction ?? 'downgrade'
   const kinds = tabs.map((t) => t.kind)
   const [draft, setDraft] = useState(() => startDraft(tabs, start))
@@ -112,6 +113,7 @@ export default function KeepFlow({ tabs, mode: modeProp, direction, planName, da
     <Shell onBack={onLeave} title={shellTitle} backLabel={backLabel}>
       <div className="cx-enter mx-auto flex max-w-[1040px] flex-col pb-28 md:pb-32" data-keep-step={mode}>
         <h1 className="text-[28px] leading-8 font-semibold tracking-[-0.02em] text-stone-900 md:text-[32px] md:leading-10">{title}</h1>
+        {before && <p className="mt-2 max-w-[720px] text-[15px] leading-[22px] text-stone-900 text-pretty" data-keep-before>{before}</p>}
         <p className="mt-2 max-w-[720px] text-[15px] leading-[22px] text-stone-600 text-pretty">{intro}</p>
         {preLine && <p className="mt-1 max-w-[720px] text-[13px] leading-[18px] text-stone-500 tabular-nums text-pretty" data-keep-preline>{preLine}</p>}
 

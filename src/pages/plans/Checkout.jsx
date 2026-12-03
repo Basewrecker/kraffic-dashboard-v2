@@ -6,7 +6,7 @@ import { PLANS, planAction } from '../../plan/catalog.js'
 import { activePlan, promptUsage } from '../../plan/plan.js'
 import { TODAY, addMonths, money, shortDate } from '../../billing/format.js'
 import { BANK_CLEARS, WORKSPACE, billingState, dueToday, invoicePreview, priceOf } from '../../billing/state.js'
-import { planChange } from '../../billing/change.js'
+import { planChange, wasEndingParts } from '../../billing/change.js'
 import { getMoment, setMoment } from '../../billing/moment.js'
 import { keepFor, keepHref, pausedState } from '../../plan/keepState.js'
 import { addSummary } from '../../plan/keepFlow.js'
@@ -70,7 +70,8 @@ export default function Checkout() {
   const b = billingState()
   const show = params.get('cshow')
   const isDone = params.get('step') === 'done'
-  const hasSub = Boolean(b.hasSub && b.status === 'active')
+  // a plan set to end can still be changed (owner, 2026-12-03): an upgrade is paid here and the plan keeps renewing
+  const hasSub = Boolean(b.hasSub && (b.status === 'active' || b.status === 'cancelling'))
   const current = PLANS.find((p) => p.id === (params.get('from') ?? activePlan().id)) ?? null
   const priced = PLANS.filter((p) => priceOf(p.id) != null)
   // the plan from the card; else the next plan up from theirs
@@ -239,9 +240,9 @@ export default function Checkout() {
       </div>
     </Shell>
   )
-  if (show === 'subscribed' || (b.hasSub && ['cancelling', 'pastdue'].includes(b.status) && !isDone) || (hasSub && current?.id === plan.id && !isDone)) {
+  if (show === 'subscribed' || (b.hasSub && b.status === 'pastdue' && !isDone) || (hasSub && current?.id === plan.id && !isDone)) {
     return plain('You already have a plan',
-      <>You’re on {b.plan.name}{b.status === 'cancelling' ? ', and it’s set to end. Keep your plan to change plans.' : b.status === 'pastdue' ? '. Pay the overdue invoice to change plans.' : '. To change it, open Billing.'}</>,
+      <>You’re on {b.plan.name}{b.status === 'pastdue' ? '. Pay the overdue invoice to change plans.' : '. To change it, open Billing.'}</>,
       <PayButton label="Open Billing" onClick={() => navigate('/plans?tab=billing')} />)
   }
   if (show === 'retired') {
@@ -262,6 +263,10 @@ export default function Checkout() {
   const notes = (
     <>
       {failed && <p role="alert" className="mt-3 flex items-start gap-1.5 text-[14px] leading-5 text-negative"><AlertCircle size={15} className="mt-0.5 shrink-0" aria-hidden />Couldn’t take the payment. Nothing was charged. Try again.</p>}
+      {/* an upgrade from a plan that was set to end (owner, 2026-12-03) */}
+      {b.status === 'cancelling' && change.kind === 'upgrade' && current && (
+        <p className="mt-3 text-[13px] leading-[18px] text-stone-600 tabular-nums text-pretty" data-checkout-was-ending>{wasEndingParts({ current: current.name, endsLabel: shortDate(b.paidThrough), upgrade: true }).map((x, i) => (typeof x === 'string' ? x : <span key={i} className="font-semibold text-stone-900">{x.b}</span>))}</p>
+      )}
       {adds && (
         <p className="mt-3 text-[13px] leading-[18px] text-stone-600 tabular-nums" data-cx-adds>
           After payment: {adds} added. <button type="button" onClick={() => navigate(keepHref({ mode: 'upgrade', plan: plan.id, from: current?.id ?? null }))} className="rounded font-medium text-stone-900 underline decoration-[var(--color-line-strong)] underline-offset-[3px] outline-none hover:decoration-current focus-visible:ring-2 focus-visible:ring-focus">Change</button>
