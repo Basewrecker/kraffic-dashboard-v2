@@ -11,7 +11,7 @@ import Segmented from '../dashboard/Segmented'
 import { setParams, useParams } from '../audit/parts'
 import { useComments } from './CommentsProvider'
 import { DraftCard, ThreadCard } from './parts'
-import { filterThreads, lastActivity, notifyNote } from './logic'
+import { filterThreads, lastActivity, notifyNote, otherVersionNote, otherVersionTitle } from './logic'
 import { resolveAnchor } from './anchors'
 
 export function CommentsButton({ className }) {
@@ -61,7 +61,7 @@ export default function CommentsPanel() {
   const v = cm.view
   // the other versions' threads under the same filter, newest activity first
   const others = v.others.map((g) => ({ ...g, threads: filterThreads(g.threads, cm.filter, cm.me).sort((a, b) => lastActivity(b).localeCompare(lastActivity(a))) })).filter((g) => g.threads.length)
-  const empty = EMPTY[cm.filter === 'open' && !cm.canWrite ? 'openRead' : cm.filter]
+  const empty = EMPTY[cm.filter === 'open' && !cm.canStart ? 'openRead' : cm.filter]
   const close = () => { drawer.close(); if (q.get('thread')) setTimeout(() => setParams({ thread: null }), 0) }
   const show = (id) => { close(); setTimeout(() => cm.showOnPage(id), 260) }
   const meta = one
@@ -102,11 +102,11 @@ export default function CommentsPanel() {
                   </ul>
                 )}
                 {others.map((g) => (
-                  <section key={g.version} aria-label={`Comments on the ${g.label} version`} data-cm-other-version className={sorted.length > 0 ? 'mt-2 border-t border-line pt-5' : ''}>
-                    <h3 className="text-[13px] leading-[18px] font-semibold text-stone-900">On the {g.label} version</h3>
+                  <section key={g.version} aria-label={`Comments: ${otherVersionTitle(g).toLowerCase()}`} data-cm-other-version className={sorted.length > 0 ? 'mt-2 border-t border-line pt-5' : ''}>
+                    <h3 className="text-[13px] leading-[18px] font-semibold text-stone-900">{otherVersionTitle(g)}</h3>
                     <p className="mt-0.5 text-[12px] leading-4 text-stone-500">
-                      {v.viewingOld && g.version === v.latest.id ? 'Written on the latest version.' : `Written before the page was updated${v.shown ? ` on ${v.shown.label}` : ''}.`} You can reply and resolve here.
-                      {cm.openVersion && <> <button type="button" onClick={() => cm.openVersion(g.version)} className="inline-flex items-center gap-1 rounded font-medium text-stone-900 underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-focus">Open that version<ArrowRight size={12} aria-hidden /></button></>}
+                      {otherVersionNote(g, v.shown, { canWrite: cm.canWrite })}
+                      {cm.openVersion && g.label && <> <button type="button" onClick={() => cm.openVersion(g.version)} className="inline-flex items-center gap-1 rounded font-medium text-stone-900 underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-focus">Open that version<ArrowRight size={12} aria-hidden /></button></>}
                     </p>
                     <ul className="mt-1 flex flex-col divide-y divide-[var(--div)]">
                       {g.threads.map((t) => (

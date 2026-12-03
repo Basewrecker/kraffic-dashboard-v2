@@ -224,6 +224,12 @@ export const COMMENT_STATES = [
     ['Panel', `${B}?comments=many&write=0&panel=1`],
     ['Panel: empty', `${B}?comments=empty&write=0&panel=1`],
   ] },
+  { title: 'Reply and resolve only (no new thread)', items: [
+    ['Benchmarking: threads with reply and resolve, no new comment', `${B}?comments=many&start=0&thread=b1`],
+    ['The toolbar: Copy only', `${B}?start=0&ai=0&select=${enc('cell:bench.engine.cerave.gemini')}`],
+    ['Panel: empty', `${B}?comments=empty&start=0&panel=1`],
+    ['An older version on screen: the panel lists the newer version’s threads', `${W}?comments=rerun&version=2026-10-26&panel=1`],
+  ] },
   { title: 'Comments on an older version, in the panel', items: [
     ['Re-run: older-version threads listed in the panel', `${W}?comments=rerun&panel=1`],
     ['Re-run, no way to open the older version: the page note', `${W}?comments=rerun&openv=0`],

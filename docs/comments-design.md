@@ -160,8 +160,15 @@ Comment only, behind an allowlist. The app copies these files 1:1, so every swit
   no reply box, no Resolve / Reopen, no Edit / Delete, no Comment button, no ⌘/Ctrl + Alt + M. The toolbar is Copy
   (plus Ask AI when the page has it). The panel's empty text is "Comments on this page show here." and its footer
   "View only: you can read these comments, not add or change them."
+- **Reply and resolve only.** `canStart={false}` on the provider (or the store's `canStart: false`; `?start=0`): reply,
+  Resolve and Reopen stay; the Comment button, ⌘/Ctrl + Alt + M and the new-comment box are gone. An older version on
+  screen is always like this (decision 6; the app's server answers 409 to a new thread there).
+- **Times are the viewer's.** `when(iso, now, zone)`: no zone means the viewer's local time (the app). The mock's store
+  sets `commentsZone = 'UTC'` so its fixed clock reads the same on every machine.
 - **Older versions, in the panel.** Under the page's own threads the panel lists the threads on other versions, by
-  version ("On the Oct 26 version · Written before the page was updated on Nov 2. You can reply and resolve here."):
+  version ("On the Oct 26 version · Written before the page was updated on Nov 2. You can reply and resolve here."; a
+  version later than the one on screen: "Written on a later version of this page."; one the page doesn't know: "On
+  another version · Written on another version of this page."):
   reply and resolve work, the quote isn't a link, and there's no new comment there. The Open / Resolved / Mine counts
   cover everything the panel lists; the header button counts this version's open threads. When the page has no way to
   open another version (`openVersion: null`, `?openv=0`), "Open that version" is gone and the page's note says

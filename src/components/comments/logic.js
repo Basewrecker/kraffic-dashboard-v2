@@ -117,7 +117,13 @@ export function versionView(threads, versions, viewing = null) {
   const viewingOld = !!(latest && shown && shown.id !== latest.id)
   // the threads on the other versions (any status), newest version first: the panel lists them under the page's own,
   // where they can be replied to and resolved (no new ones there)
-  const others = versions.filter((v) => v.id !== shownId).map((v) => ({ version: v.id, label: v.label, threads: threads.filter((t) => t.version === v.id) })).filter((g) => g.threads.length)
+  // newer: the version is later than the one on screen (a teammate's page came from a later sync). A thread whose version
+  // isn't in the list at all is kept too, last, as "another version" (label null, newer null).
+  const at = versions.findIndex((v) => v.id === shownId)
+  const known = new Set(versions.map((v) => v.id))
+  const stray = [...new Set(threads.filter((t) => t.version && !known.has(t.version)).map((t) => t.version))]
+  const others = [...versions.map((v, i) => ({ version: v.id, label: v.label, newer: i < at })), ...stray.map((id) => ({ version: id, label: null, newer: null }))]
+    .filter((g) => g.version !== shownId).map((g) => ({ ...g, threads: threads.filter((t) => t.version === g.version) })).filter((g) => g.threads.length)
   return { latest, shown, here, elsewhere, others, viewingOld, note: viewingOld ? `This report was re-run on ${latest.label}. These comments are on the ${shown.label} version.` : null }
 }
 
@@ -157,17 +163,22 @@ export function mapOffsets(lengths, start, end) {
 
 // ---- dates ------------------------------------------------------------------------------------------------------------
 const MO = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-export function when(iso, now) {
+// zone: an IANA time zone ('UTC', 'Asia/Kolkata'); none: the viewer's own (the app). The mock passes 'UTC' so its fixed
+// clock reads the same on every machine (data/commentsStore.js commentsZone).
+export function when(iso, now, zone) {
   const d = new Date(iso), n = new Date(now)
-  const day = (x) => Date.UTC(x.getUTCFullYear(), x.getUTCMonth(), x.getUTCDate())
-  const diff = Math.round((day(n) - day(d)) / 864e5)
-  const h = d.getUTCHours(), time = `${h % 12 || 12}:${String(d.getUTCMinutes()).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`
+  const fmt = new Intl.DateTimeFormat('en-US', { timeZone: zone || undefined, year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit', hourCycle: 'h23' })
+  const at = (x) => Object.fromEntries(fmt.formatToParts(x).filter((p) => p.type !== 'literal').map((p) => [p.type, Number(p.value)]))
+  const a = at(d), z = at(n)
+  const day = (x) => Date.UTC(x.year, x.month - 1, x.day)
+  const diff = Math.round((day(z) - day(a)) / 864e5)
+  const time = `${a.hour % 12 || 12}:${String(a.minute).padStart(2, '0')} ${a.hour < 12 ? 'AM' : 'PM'}`
   if (diff === 0) {
     const mins = Math.round((n - d) / 6e4)
     return mins < 1 ? 'Just now' : mins < 60 ? `${mins} min ago` : `Today, ${time}`
   }
   if (diff === 1) return `Yesterday, ${time}`
-  return `${MO[d.getUTCMonth()]} ${d.getUTCDate()}${d.getUTCFullYear() === n.getUTCFullYear() ? '' : `, ${d.getUTCFullYear()}`}`
+  return `${MO[a.month - 1]} ${a.day}${a.year === z.year ? '' : `, ${a.year}`}`
 }
 // "Alex Morgan" → AM
 export const initialsOf = (name = '') => { const w = String(name).trim().split(/\s+/).filter(Boolean); return w.length ? (w[0][0] + (w.length > 1 ? w.at(-1)[0] : '')).toUpperCase() : '?' }
@@ -190,6 +201,14 @@ export function notifyLine(verb, { mentioned = [], starter = null, email = false
     ? [says(active, 'a notification and an email'), says(replyTo, 'a notification'), says(pending, 'an email (invite pending)')]
     : [says([...active, ...replyTo], 'a notification')]).filter(Boolean)
   return parts.length ? `${verb}. ${parts.join('; ')}.` : verb
+}
+// The panel's heading and line for the threads of another version, whichever way it lies from the one on screen
+export const otherVersionTitle = (g) => (g.label ? `On the ${g.label} version` : 'On another version')
+export function otherVersionNote(g, shown, { canWrite = true } = {}) {
+  const where = g.newer === true ? 'Written on a later version of this page.'
+    : g.newer === false ? `Written before the page was updated${shown?.label ? ` on ${shown.label}` : ''}.`
+      : 'Written on another version of this page.'
+  return canWrite ? `${where} You can reply and resolve here.` : where
 }
 // The panel's footer: what the page's notifications really do
 export const notifyNote = ({ email = false, canWrite = true } = {}) => (canWrite

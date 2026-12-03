@@ -5,8 +5,8 @@ import { useState } from 'react'
 import { Check, MessageSquare, MoreHorizontal, RotateCcw } from 'lucide-react'
 import ActionMenu from '../audit/ActionMenu'
 import ConfirmPopover from '../prompts/ConfirmPopover'
-import { initialsOf, parseMentions, plainBody, when } from './logic'
-import { FAILED, nowIso, useComments } from './CommentsProvider'
+import { initialsOf, parseMentions, plainBody } from './logic'
+import { FAILED, useComments, whenAt } from './CommentsProvider'
 import Composer from './Composer'
 
 export function Avatar({ person, size = 24 }) {
@@ -51,7 +51,7 @@ function CommentRow({ c, thread, isFirst, expanded, showResolve }) {
         <div className="flex min-h-7 items-start gap-1.5">
           <span className="min-w-0 flex-1">
             <span className="block truncate text-[13px] leading-[18px] font-semibold text-stone-900">{author?.name ?? 'Someone'}</span>
-            <span className="block text-[12px] leading-4 text-stone-500 tabular-nums">{when(c.createdAt, nowIso())}{c.editedAt && ' · edited'}</span>
+            <span className="block text-[12px] leading-4 text-stone-500 tabular-nums">{whenAt(c.createdAt)}{c.editedAt && ' · edited'}</span>
           </span>
           <span className="-mr-1 flex shrink-0 items-center gap-0.5">
             {cm.canWrite && isFirst && showResolve && (thread.status === 'resolved'
@@ -93,7 +93,7 @@ export function ThreadCard({ thread, active, mode = 'margin', missing = false, o
   return (
     <div className="flex flex-col gap-3">
       {showQuote && <Quote anchor={thread.anchor} missing={missing && !noShow} onClick={mode === 'panel' && !noShow && !missing && thread.status !== 'resolved' ? () => (onShow ? onShow() : cm.showOnPage(thread.id)) : undefined} />}
-      {thread.status === 'resolved' && resolver && <p className="-mt-1 text-[12px] leading-4 text-stone-500">Resolved by {resolver.id === cm.me ? 'you' : resolver.name} · {when(thread.resolvedAt, nowIso())}</p>}
+      {thread.status === 'resolved' && resolver && <p className="-mt-1 text-[12px] leading-4 text-stone-500">Resolved by {resolver.id === cm.me ? 'you' : resolver.name} · {whenAt(thread.resolvedAt)}</p>}
       {thread.comments.map((c, i) => (open || i === 0) && <CommentRow key={c.id} c={c} thread={thread} isFirst={i === 0} expanded={open} showResolve={open || mode === 'margin'} />)}
       {!open && replies > 0 && <p className="-mt-1 pl-[38px] text-[12px] leading-4 font-medium text-stone-500">{replies === 1 ? '1 reply' : `${replies} replies`}</p>}
       {failed && (

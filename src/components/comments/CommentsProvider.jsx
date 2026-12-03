@@ -8,18 +8,20 @@
 // The data and the saves come from one hook, data/commentsStore.js (useCommentsStore): the app replaces that file only.
 // URL (so every state can be opened and screenshotted): ?comments=empty|one|many|resolved|mention|other|compose|rerun|edit|
 // delete|failpost|failresolve (default many) · &thread=<id> (the active thread) · &panel=1 (&filter=open|resolved|mine) ·
-// &version=<id> (an older version) · &write=0 · &ai=0 · &email=1 · &openv=0 · &fail=1 (data/commentsStore.js)
+// &version=<id> (an older version) · &write=0 · &start=0 · &ai=0 · &email=1 · &openv=0 · &fail=1 (data/commentsStore.js)
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { useParams, openDrawer } from '../audit/parts'
 import { useToast } from '../dashboard/overlays'
 import { useMedia } from '../../hooks/useMedia'
-import { commentsNow, useCommentsStore } from '../../data/commentsStore'
-import { counts, mentionIds, mentionable, notifyLine, serializeMentions, versionView } from './logic'
+import { commentsNow, commentsZone, useCommentsStore } from '../../data/commentsStore'
+import { counts, mentionIds, mentionable, notifyLine, serializeMentions, versionView, when } from './logic'
 import { resolveAnchor } from './anchors'
 
 const Ctx = createContext(null)
 export const useComments = () => useContext(Ctx)
 export const nowIso = commentsNow
+// a comment's time, against the store's clock, in the store's zone (the app: the viewer's own)
+export const whenAt = (iso) => when(iso, commentsNow(), commentsZone)
 export const WIDE = '(min-width: 1280px)' // the margin shows from here; below it, the panel / sheet holds the threads
 // what a change that isn't typed (so has no box to keep the text in) says when it can't be saved
 export const FAILED = { resolve: 'Couldn’t resolve this.', reopen: 'Couldn’t reopen this.', delete: 'Couldn’t delete this.' }
@@ -28,16 +30,20 @@ export const FAILED = { resolve: 'Couldn’t resolve this.', reopen: 'Couldn’t
 //   suggest(kind, text), apply(anchor, text) → undo (edit) }. No ai: the toolbar is Copy | Comment, with no Ask AI.
 // side: a page with its own right column starts on it ('aside').
 // canWrite (default true): false makes the layer read only: threads can be read, nothing can be added or changed.
+// canStart (default true): false keeps reply, resolve and reopen but starts no new thread (no Comment button, shortcut or
+//   new-comment box). An older version on screen is always like this (owner's decision 6).
 // email (default: the store's): true once a mention also sends an email; the copy follows it.
-export default function CommentsProvider({ docId, title, ai: aiProp = null, side: side0 = null, canWrite: canWriteProp = true, email: emailProp, children }) {
+export default function CommentsProvider({ docId, title, ai: aiProp = null, side: side0 = null, canWrite: canWriteProp = true, canStart: canStartProp = true, email: emailProp, children }) {
   const q = useParams()
   const store = useCommentsStore(docId)
   const { threads, seed } = store
   const canWrite = canWriteProp && store.canWrite !== false
+  const view = versionView(threads, store.versions, q.get('version'))
+  const canStart = canWrite && canStartProp && store.canStart !== false && !view.viewingOld
   const email = emailProp ?? !!store.email
   const ai = store.ai === false ? null : aiProp
   const [activeId, setActive] = useState(() => q.get('thread') ?? seed.activeId)
-  const [draft, setDraft] = useState(seed.draft && canWrite ? { anchor: seed.draft, text: seed.draftText, error: !!seed.draftError } : null)
+  const [draft, setDraft] = useState(seed.draft && canStart ? { anchor: seed.draft, text: seed.draftText, error: !!seed.draftError } : null)
   const [editing, setEditing] = useState(seed.editing)
   const [confirm, setConfirm] = useState(seed.confirm)
   const [failed, setFailed] = useState(seed.failed ?? {}) // threadId → { what: 'resolve' | 'reopen' | 'delete', cid? }
@@ -48,13 +54,12 @@ export default function CommentsProvider({ docId, title, ai: aiProp = null, side
   useEffect(() => {
     if (prevSeed.current === seed) return
     prevSeed.current = seed
-    setActive(seed.activeId); setDraft(seed.draft && canWrite ? { anchor: seed.draft, text: seed.draftText, error: !!seed.draftError } : null); setEditing(seed.editing); setConfirm(seed.confirm); setFailed(seed.failed ?? {})
+    setActive(seed.activeId); setDraft(seed.draft && canStart ? { anchor: seed.draft, text: seed.draftText, error: !!seed.draftError } : null); setEditing(seed.editing); setConfirm(seed.confirm); setFailed(seed.failed ?? {})
   }, [seed]) // eslint-disable-line react-hooks/exhaustive-deps
   const wide = useMedia(WIDE)
   const people = store.people
   const byId = Object.fromEntries(people.map((p) => [p.id, p]))
   const me = store.me
-  const view = versionView(threads, store.versions, q.get('version'))
   const here = view.here
   const listed = [...here, ...view.others.flatMap((g) => g.threads)] // the panel: this version's threads, then the other versions'
   const surface = useRef(null) // the content root, for scrolling to an anchor
@@ -101,14 +106,14 @@ export default function CommentsProvider({ docId, title, ai: aiProp = null, side
   }
 
   const api = {
-    docId, title, ai, canWrite, email, side, setSide, threads, here, listed, view, versions: store.versions, people, byId, me, wide, surface,
+    docId, title, ai, canWrite, canStart, email, side, setSide, threads, here, listed, view, versions: store.versions, people, byId, me, wide, surface,
     mentionable: mentionable(people, { email }).filter((p) => p.id !== me),
     openVersion: store.openVersion ?? null,
     activeId, setActive, draft, setDraft, editing, setEditing, confirm, setConfirm, filter, setFilter, toast, failed,
     counts: counts(here, me), panelCounts: counts(listed, me),
     openPanel, showOnPage,
     // a selection's Comment button: a draft card (the margin), or the composer in the panel / sheet
-    startDraft: (anchor) => { if (!canWrite) return; setDraft({ anchor, text: '' }); setActive(null); if (side) setSide('comments'); if (!wide) openPanel() },
+    startDraft: (anchor) => { if (!canStart) return; setDraft({ anchor, text: '' }); setActive(null); if (side) setSide('comments'); if (!wide) openPanel() },
     cancelDraft: () => setDraft(null),
     // post, reply and edit return the save's promise: the box keeps its text and shows "Couldn't save" when it rejects
     post: (text, picked) => {

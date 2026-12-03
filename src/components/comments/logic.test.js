@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { counts, filterThreads, findQuote, initialsOf, insertMention, layoutCards, mapOffsets, matchMembers, mentionIds, mentionQuery, mentionable, namesLine, notifyLine, notifyNote, occurrenceAt, parseMentions, plainBody, serializeMentions, versionView, when } from './logic.js'
+import { counts, filterThreads, findQuote, initialsOf, insertMention, layoutCards, mapOffsets, matchMembers, mentionIds, mentionQuery, mentionable, namesLine, notifyLine, notifyNote, occurrenceAt, otherVersionNote, otherVersionTitle, parseMentions, plainBody, serializeMentions, versionView, when } from './logic.js'
 import { ME, commentPeople, commentScenario, mentionsOf, repliesTo, SCENARIOS } from '../../data/comments.js'
 
 const overlap = (tops, items) => {
@@ -130,12 +130,12 @@ test('offsets map back to text nodes', () => {
 
 test('times read like the rest of the app', () => {
   const now = '2026-11-03T18:00:00Z'
-  assert.equal(when('2026-11-03T17:59:40Z', now), 'Just now')
-  assert.equal(when('2026-11-03T17:20:00Z', now), '40 min ago')
-  assert.equal(when('2026-11-03T09:12:00Z', now), 'Today, 9:12 AM')
-  assert.equal(when('2026-11-02T15:05:00Z', now), 'Yesterday, 3:05 PM')
-  assert.equal(when('2026-10-29T14:10:00Z', now), 'Oct 29')
-  assert.equal(when('2025-10-29T14:10:00Z', now), 'Oct 29, 2025')
+  assert.equal(when('2026-11-03T17:59:40Z', now, 'UTC'), 'Just now')
+  assert.equal(when('2026-11-03T17:20:00Z', now, 'UTC'), '40 min ago')
+  assert.equal(when('2026-11-03T09:12:00Z', now, 'UTC'), 'Today, 9:12 AM')
+  assert.equal(when('2026-11-02T15:05:00Z', now, 'UTC'), 'Yesterday, 3:05 PM')
+  assert.equal(when('2026-10-29T14:10:00Z', now, 'UTC'), 'Oct 29')
+  assert.equal(when('2025-10-29T14:10:00Z', now, 'UTC'), 'Oct 29, 2025')
   assert.equal(initialsOf('Alex Morgan'), 'AM')
   assert.equal(initialsOf(''), '?')
   assert.equal(namesLine(['A', 'B', 'C']), 'A, B and C')
@@ -233,4 +233,34 @@ test('the failed-save states: a new comment that keeps its text, and a resolve t
   assert.deepEqual(Object.values(r.failed), [{ what: 'resolve' }])
   assert.equal(r.threads.find((t) => t.id === Object.keys(r.failed)[0]).status, 'open')
   assert.deepEqual(commentScenario('benchmarking', 'many').failed, {})
+})
+
+// ---- what the port found (2026-12-03) ---------------------------------------------------------------------------------
+test('a comment’s time is the viewer’s local time, not UTC', () => {
+  const now = '2026-11-03T18:00:00Z'
+  // 9:12 AM UTC is 2:42 PM in India and 4:12 AM in New York (EST)
+  assert.equal(when('2026-11-03T09:12:00Z', now, 'Asia/Kolkata'), 'Today, 2:42 PM')
+  assert.equal(when('2026-11-03T09:12:00Z', now, 'America/New_York'), 'Today, 4:12 AM')
+  // the day is the viewer's too: 3:05 AM UTC on Nov 3 is still Nov 2 in New York, and "now" is Nov 3 there
+  assert.equal(when('2026-11-03T03:05:00Z', now, 'America/New_York'), 'Yesterday, 10:05 PM')
+  assert.equal(when('2026-11-03T03:05:00Z', now, 'UTC'), 'Today, 3:05 AM')
+  // 8 PM UTC on Nov 2 is already Nov 3 in India, where "now" is 11:30 PM on Nov 3
+  assert.equal(when('2026-11-02T20:00:00Z', now, 'Asia/Kolkata'), 'Today, 1:30 AM')
+  // no zone: the machine's own, whatever it is (never throws)
+  assert.match(when('2026-11-03T09:12:00Z', now), /^(Today|Yesterday), \d{1,2}:\d{2} (AM|PM)$/)
+})
+test('another version’s threads are worded by which way the version lies', () => {
+  const versions = [{ id: 'v3', label: 'Nov 2' }, { id: 'v2', label: 'Oct 26' }, { id: 'v1', label: 'Oct 19' }]
+  const threads = [{ id: 'a', version: 'v1', status: 'open' }, { id: 'd', version: 'v3', status: 'open' }, { id: 'x', version: 'v9', status: 'open' }]
+  const v = versionView(threads, versions, 'v2')
+  assert.deepEqual(v.others.map((g) => [g.version, g.newer]), [['v3', true], ['v1', false], ['v9', null]])
+  const [newer, older, stray] = v.others
+  assert.equal(otherVersionNote(newer, v.shown), 'Written on a later version of this page. You can reply and resolve here.')
+  assert.equal(otherVersionNote(older, v.shown), 'Written before the page was updated on Oct 26. You can reply and resolve here.')
+  assert.equal(otherVersionNote(stray, v.shown), 'Written on another version of this page. You can reply and resolve here.')
+  assert.equal(otherVersionNote(newer, v.shown, { canWrite: false }), 'Written on a later version of this page.')
+  assert.equal(otherVersionTitle(newer), 'On the Nov 2 version')
+  assert.equal(otherVersionTitle(stray), 'On another version')
+  // a thread on a version the list doesn't know is never dropped
+  assert.ok(v.others.flatMap((g) => g.threads).some((t) => t.id === 'x'))
 })

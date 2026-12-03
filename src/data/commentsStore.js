@@ -6,6 +6,7 @@
 //   versions    the document's versions, newest first [{ id, label }]
 //   people      the workspace's team [{ id, name, email, status: 'active' | 'pending' }]
 //   me          the signed-in user's id
+//   canStart    false: reply, resolve and reopen only, no new thread (the app: an older version, where the server answers 409)
 //   canWrite    false: read only (a superadmin's "view as", a read-only preview). The provider's canWrite prop wins when false.
 //   ai          false: no Ask AI on this page, whatever the page passes (v1: Copy and Comment only)
 //   email       true once a mention also sends an email (later step; v1: the bell only, active members only)
@@ -18,8 +19,10 @@
 // Every save returns a promise that rejects when the save fails; the layer then keeps what was typed and shows
 // "Couldn't save" with Retry. The store updates `threads` itself once a save succeeds.
 // commentsNow(): the clock the "Today, 4:10 PM" lines are read against (the app: the real time).
+// commentsZone: the time zone those lines are written in. The app: undefined (the viewer's own). The mock: 'UTC', so its
+// fixed clock reads the same on every machine.
 //
-// The mock: nothing is saved past a reload. URL: ?comments=<scenario> (data/comments.js) · &write=0 (read only) ·
+// The mock: nothing is saved past a reload. URL: ?comments=<scenario> (data/comments.js) · &write=0 (read only) · &start=0 (reply and resolve only) ·
 // &ai=0 (no Ask AI) · &email=1 (mentions also email) · &openv=0 (no way to open another version) · &fail=1 (every save fails)
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useParams, setParams } from '../components/audit/parts'
@@ -28,6 +31,7 @@ import { COMMENTS_NOW, ME, SCENARIOS, commentPeople, commentScenario } from './c
 const LOADED = Date.now()
 // the mock's clock: its "now" plus the time since the page loaded, so a new comment reads "Just now"
 export const commentsNow = () => new Date(Date.parse(COMMENTS_NOW) + (Date.now() - LOADED)).toISOString()
+export const commentsZone = 'UTC'
 let seq = 0
 const newId = (p) => `${p}${Date.now().toString(36)}${seq++}`
 
@@ -54,6 +58,7 @@ export function useCommentsStore(docId) {
   return {
     threads, versions: seed.versions, people, me: ME,
     canWrite: q.get('write') !== '0',
+    canStart: q.get('start') !== '0',
     ai: q.get('ai') !== '0',
     email: q.get('email') === '1',
     openVersion: q.get('openv') === '0' ? null : (id) => setParams({ version: id === first ? null : id, thread: null }),

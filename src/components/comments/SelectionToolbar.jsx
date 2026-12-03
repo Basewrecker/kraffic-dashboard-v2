@@ -7,7 +7,7 @@
 // ⌘/Ctrl + B / I format the draft; ⌘/Ctrl + Alt + M comments.
 // The bar's size and surface are the menus' (ActionMenu): 32px buttons in a 4px-padded rounded-lg raised box.
 // A page that passes no `ai` adapter has no Ask AI at all: the bar is Copy | Comment (no second separator, no button, no
-// ?ask= state). Read only (cm.canWrite false): no Comment button and no ⌘/Ctrl + Alt + M either, so the bar is Copy.
+// ?ask= state). No new threads (cm.canStart false: read only, reply-and-resolve only, an older version): no Comment button and no ⌘/Ctrl + Alt + M either, so the bar is Copy.
 // ?select=<quote> | cell:<key> | text:<key>|<quote> opens it on load; &ask=menu|explain|why|rewrite|shorten|clearer|brand|link
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -29,7 +29,7 @@ export default function SelectionToolbar({ rootRef }) {
   const cm = useComments()
   const edit = cm.ai?.variant === 'edit'
   const hasAi = !!cm.ai
-  const canComment = cm.canWrite
+  const canComment = cm.canStart
   const [cand, setCand] = useState(null) // { anchor, range?, el?, from: 'select' | 'hover' | 'click' | 'url' }
   const [mode, setMode] = useState('bar') // bar · menu · link · answer · suggest
   const [result, setResult] = useState(null)
