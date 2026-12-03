@@ -68,7 +68,7 @@ function CommentRow({ c, thread, isFirst, expanded, showResolve, compact = false
               : <button type="button" onClick={(e) => { e.stopPropagation(); cm.resolve(thread.id) }} className={iconBtn} aria-label="Resolve" title="Resolve"><Check size={15} aria-hidden /></button>)}
             {cm.canWrite && own && (expanded || isFirst) && (
               <span ref={setMenuEl} onClick={(e) => e.stopPropagation()}>
-                <ActionMenu label={isFirst ? 'Comment actions' : 'Reply actions'} className={compact ? `${iconBtn} !h-6 !w-6` : iconBtn}
+                <ActionMenu floating={compact} label={isFirst ? 'Comment actions' : 'Reply actions'} className={compact ? `${iconBtn} !h-6 !w-6` : iconBtn}
                   items={[{ label: 'Edit', onClick: () => { cm.setActive(thread.id); cm.setEditing(c.id) } }, { label: 'Delete', danger: true, onClick: del }]}>
                   <MoreHorizontal size={15} aria-hidden />
                 </ActionMenu>
@@ -84,7 +84,7 @@ function CommentRow({ c, thread, isFirst, expanded, showResolve, compact = false
         <ConfirmPopover anchor={menuEl.querySelector('button')}
           title={isFirst ? 'Delete this comment?' : 'Delete this reply?'}
           body={isFirst && thread.comments.length > 1 ? `Its ${thread.comments.length - 1 === 1 ? 'reply goes' : `${thread.comments.length - 1} replies go`} too. Everyone stops seeing it.` : 'Everyone stops seeing it.'}
-          onConfirm={() => cm.remove(c.id)} onCancel={() => cm.setConfirm(null)} />
+          layer="z-[80]" onConfirm={() => cm.remove(c.id)} onCancel={() => cm.setConfirm(null)} />
       )}
     </div>
   )

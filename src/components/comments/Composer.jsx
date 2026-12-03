@@ -67,7 +67,7 @@ export default function Composer({ initial = '', initialPicked = [], placeholder
       if ((e.key === 'Enter' && !e.metaKey && !e.ctrlKey) || e.key === 'Tab') { e.preventDefault(); pick(list[hi]); return }
     }
     if (e.key === 'Escape') {
-      e.preventDefault(); e.stopPropagation()
+      e.preventDefault(); e.stopPropagation(); e.nativeEvent?.stopImmediatePropagation?.()
       if (open) setClosedAt(q.start)
       else { setText(''); setError(false); onCancel?.(); ta.current?.blur() }
       return

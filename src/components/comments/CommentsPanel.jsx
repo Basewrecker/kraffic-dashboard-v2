@@ -33,7 +33,8 @@ const PANEL = { id: 'comments' }
 const findPanel = (id) => (id ? PANEL : null)
 
 const EMPTY = {
-  open: ['No open comments', 'Select any text, a table cell or a chart point, then Comment.'],
+  open: ['No open comments', 'Select any text, or click a table cell or a chart point, to add one.'],
+  openNarrow: ['No open comments', 'Select any text, a table cell or a chart point, then Comment.'],
   openRead: ['No open comments', 'Comments on this page show here.'],
   resolved: ['Nothing resolved yet', 'Resolved comments move here. You can reopen them.'],
   mine: ['Nothing for you yet', 'Threads you start, reply to or are mentioned in show here.'],
@@ -62,7 +63,7 @@ export default function CommentsPanel() {
   const v = cm.view
   // the other versions' threads under the same filter, newest activity first
   const others = v.others.map((g) => ({ ...g, threads: filterThreads(g.threads, cm.filter, cm.me).sort((a, b) => lastActivity(b).localeCompare(lastActivity(a))) })).filter((g) => g.threads.length)
-  const empty = EMPTY[cm.filter === 'open' && !cm.canStart ? 'openRead' : cm.filter]
+  const empty = EMPTY[cm.filter === 'open' ? (!cm.canStart ? 'openRead' : cm.wide ? 'open' : 'openNarrow') : cm.filter]
   const close = () => { drawer.close(); if (q.get('thread')) setTimeout(() => setParams({ thread: null }), 0) }
   const show = (id) => { close(); setTimeout(() => cm.showOnPage(id), 260) }
   const note = notifyNote({ email: cm.email, canWrite: cm.canWrite, notifies: cm.notifies })

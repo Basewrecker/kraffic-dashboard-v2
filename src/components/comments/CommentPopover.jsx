@@ -9,6 +9,7 @@
 // From 768px; narrower, the Comments sheet holds the box and the thread (CommentsPanel.jsx).
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useParams } from '../audit/parts'
 import { useComments } from './CommentsProvider'
 import { placePopover } from './logic'
 import { resolveAnchor } from './anchors'
@@ -25,7 +26,9 @@ export default function CommentPopover({ rootRef }) {
   const [, bump] = useState(0)
   const thread = !cm.draft && cm.activeId ? cm.here.find((t) => t.id === cm.activeId && t.status !== 'resolved') ?? null : null
   const anchor = cm.draft?.anchor ?? thread?.anchor ?? null
-  const on = !!anchor && cm.wide
+  // the Comments panel is open: it shows the threads itself
+  const panelOpen = !!useParams().get('panel')
+  const on = !!anchor && cm.wide && !panelOpen
   const live = useRef({})
   live.current = { on, thread, draft: cm.draft }
   const close = () => { cm.dirty.current = false; if (live.current.draft) cm.cancelDraft(); else cm.setActive(null) }
@@ -51,8 +54,22 @@ export default function CommentPopover({ rootRef }) {
       // a new comment that was clicked into and left empty: closed. With words typed it stays until Esc or ✕
       if (draft && !draft.live && !cm.dirty.current) cm.cancelDraft()
     }
+    // Esc closes the popover and nothing under it: heard first (capture) and marked taken (preventDefault), so a dialog
+    // the page sits in (the draft workspace) stays open. A menu, the delete confirmation or the @ list open on top
+    // take their own Esc first.
     const onKey = (e) => {
-      if (e.key === 'Escape' && !e.defaultPrevented) { close(); return }
+      if (e.key === 'Escape') {
+        const t = e.target
+        if (document.querySelector('[data-popover]') || t.closest?.('[role="menu"]') || (t.matches?.('textarea') && ref.current?.contains(t))) return
+        e.preventDefault(); close(); return
+      }
+      // Tab stays inside the popover once focus is in it
+      if (e.key === 'Tab' && ref.current?.contains(document.activeElement)) {
+        const f = [...ref.current.querySelectorAll('button:not([disabled]), textarea:not([disabled]), a[href]')].filter((n) => n.offsetParent !== null)
+        const i = f.indexOf(document.activeElement)
+        if (f.length && ((e.shiftKey && i <= 0) || (!e.shiftKey && i === f.length - 1))) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus() }
+        return
+      }
       // from a selection, Tab moves into the box (when no toolbar is there to take it first)
       if (e.key === 'Tab' && !e.shiftKey && live.current.draft && !ref.current?.contains(document.activeElement) && !document.querySelector('[data-cm-toolbar]')) {
         const box = ref.current?.querySelector('textarea')
@@ -60,8 +77,8 @@ export default function CommentPopover({ rootRef }) {
       }
     }
     document.addEventListener('pointerdown', onDown, true)
-    document.addEventListener('keydown', onKey)
-    return () => { document.removeEventListener('pointerdown', onDown, true); document.removeEventListener('keydown', onKey) }
+    document.addEventListener('keydown', onKey, true)
+    return () => { document.removeEventListener('pointerdown', onDown, true); document.removeEventListener('keydown', onKey, true) }
   }, [on]) // eslint-disable-line react-hooks/exhaustive-deps
   useLayoutEffect(() => {
     const el = ref.current
@@ -86,7 +103,7 @@ export default function CommentPopover({ rootRef }) {
   const at = hit && placePopover(hit.rects, size, { w: window.innerWidth, h: window.innerHeight })
   if (!at || at.hidden) return null
   return createPortal(
-    <div ref={ref} role="dialog" aria-label={cm.draft ? 'New comment' : 'Comment thread'} data-cm-popover={cm.draft ? 'draft' : 'thread'} data-thread={thread?.id} data-side={at.side}
+    <div ref={ref} role="dialog" aria-label={cm.draft ? 'New comment' : 'Comment thread'} data-cm-popover={cm.draft ? 'draft' : 'thread'} data-thread={thread?.id} data-side={at.side} data-own-focus
       // clicked or tabbed into: it no longer goes away with the selection
       onFocusCapture={() => { if (cm.draft?.live) cm.setDraft((d) => (d ? { ...d, live: false } : d)) }}
       className="cm-popover fixed z-[72] rounded-xl border border-line bg-raised p-3" style={{ left: at.x, top: at.y, width: Math.min(POP_W, window.innerWidth - 16) }}>

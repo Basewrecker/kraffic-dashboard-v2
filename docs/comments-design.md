@@ -36,6 +36,18 @@ sections below still say "margin card" or "margin column", read "the popover": t
 - **`store.notifies === false`** (mock: `&notify=0`): the panel's footer line is left out and the toast is the verb
   alone ("Comment added").
 
+Fixes after the app's browser pass (2026-12-03):
+- The delete confirmation opens above the popover (`ConfirmPopover` takes `layer`, here `z-[80]`).
+- The ⋯ menu in the popover floats over the page (`ActionMenu floating`: fixed, in a portal, opens upward when there is
+  no room), so the scrolling rows can't cut it off.
+- Esc closes only the top layer, in one press. The popover and the toolbar hear Esc first (capture) and mark it taken
+  (`preventDefault`); `useDialogFocus` ignores an Esc that is already taken, so the draft workspace stays open. Tab
+  stays inside the popover once focus is in it, and `useDialogFocus` leaves Tab alone while focus is in a layer marked
+  `data-own-focus` (the popover, the drawer), a confirm or a menu.
+- The popover is not drawn while the Comments panel is open.
+- The panel's empty line from 768px: "Select any text, or click a table cell or a chart point, to add one." (narrower:
+  "…then Comment.", where the bar still has the button).
+
 Colour (to confirm): the blue is `--send`, the one blue already in the system, as a tint: `--cm-sel` (18% light / 36%
 dark) for the live selection, a pointed-at cell and the comment being written; `--cm-sel-strong` for the open thread's
 text; `--cm-sel-ring` for the ring on an open cell or point. Saved highlights at rest stay the ink tint (`--cm-hl`).

@@ -98,6 +98,9 @@ export default function SelectionToolbar({ rootRef }) {
       if (!c || bar.current?.contains(e.target) || card.current?.contains(e.target) || e.target.closest?.('[data-cm-keep]')) return
       if (live.current.mode !== 'bar') close()
     }
+    // heard first, so a dialog the page sits in doesn't also close on this Esc (menus and fields take their own)
+    const onEsc = (e) => { const { cand: c, mode: m } = live.current; if (e.key === 'Escape' && c && m !== 'menu' && m !== 'link') { e.preventDefault(); close() } }
+    document.addEventListener('keydown', onEsc, true)
     const follow = () => setTick((x) => x + 1)
     document.addEventListener('selectionchange', onSel)
     document.addEventListener('keydown', onKey)
@@ -107,7 +110,7 @@ export default function SelectionToolbar({ rootRef }) {
     document.addEventListener('pointercancel', onPointer, true)
     window.addEventListener('scroll', follow, true)
     window.addEventListener('resize', follow)
-    return () => { clearTimeout(t); document.removeEventListener('selectionchange', onSel); document.removeEventListener('keydown', onKey); document.removeEventListener('pointerdown', onDown, true); document.removeEventListener('pointerdown', onPointer, true); document.removeEventListener('pointerup', onPointer, true); document.removeEventListener('pointercancel', onPointer, true); window.removeEventListener('scroll', follow, true); window.removeEventListener('resize', follow) }
+    return () => { clearTimeout(t); document.removeEventListener('keydown', onEsc, true); document.removeEventListener('selectionchange', onSel); document.removeEventListener('keydown', onKey); document.removeEventListener('pointerdown', onDown, true); document.removeEventListener('pointerdown', onPointer, true); document.removeEventListener('pointerup', onPointer, true); document.removeEventListener('pointercancel', onPointer, true); window.removeEventListener('scroll', follow, true); window.removeEventListener('resize', follow) }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   // a commentable cell or chart point: pointing at it (or clicking it) opens the read-only bar on it

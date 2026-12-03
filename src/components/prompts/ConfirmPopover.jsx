@@ -3,8 +3,8 @@ import { createPortal } from 'react-dom'
 
 // Small confirm popover anchored to a button. Rendered in a portal so the table card's
 // overflow-hidden can't clip it; flips above the anchor near the bottom of the viewport.
-// Closes on Escape, outside click or scroll.
-export default function ConfirmPopover({ anchor, title, body, confirmLabel = 'Delete', cancelLabel = 'Cancel', onConfirm, onCancel }) {
+// Closes on Escape, outside click or scroll. layer: its z-index class (above a floating card it is opened from).
+export default function ConfirmPopover({ anchor, title, body, confirmLabel = 'Delete', cancelLabel = 'Cancel', onConfirm, onCancel, layer = 'z-[60]' }) {
   const ref = useRef(null)
   const [pos, setPos] = useState(null)
   const cancel = useRef(onCancel) // latest callback without re-running the listener effect each render
@@ -22,7 +22,7 @@ export default function ConfirmPopover({ anchor, title, body, confirmLabel = 'De
 
   useEffect(() => {
     ref.current?.querySelector('[data-autofocus]')?.focus()
-    const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); cancel.current() } }
+    const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cancel.current() } }
     const onDown = (e) => { if (!ref.current?.contains(e.target) && !anchor?.contains(e.target)) cancel.current() }
     // ignore the tail of a scroll that brought the trigger into view (momentum / scrollIntoView)
     const opened = performance.now()
@@ -45,7 +45,7 @@ export default function ConfirmPopover({ anchor, title, body, confirmLabel = 'De
       role="alertdialog"
       aria-label={title}
       style={pos ? { top: pos.top, left: pos.left } : { top: -9999, left: -9999 }}
-      className="fixed z-[60] w-64 rounded-xl border border-line bg-overlay p-3 shadow-lg"
+      className={`fixed ${layer} w-64 rounded-xl border border-line bg-overlay p-3 shadow-lg`}
     >
       <p className="text-[14px] leading-5 font-medium text-stone-900">{title}</p>
       <p className="mt-0.5 text-[13px] leading-[18px] text-stone-600">{body}</p>

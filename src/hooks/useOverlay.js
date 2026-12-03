@@ -81,8 +81,12 @@ export function useDialogFocus(panelRef, active, onCloseRef, { returnTo = null }
     ;(el.querySelector('[data-autofocus]') ?? el).focus()
 
     const onKey = (e) => {
-      if (e.key === 'Escape') { onCloseRef.current(); return }
+      // Esc that something on top already took (a popover, a drawer or a menu opened from this dialog: they mark the
+      // event with preventDefault) is not ours
+      if (e.key === 'Escape') { if (!e.defaultPrevented) onCloseRef.current(); return }
       if (e.key !== 'Tab') return
+      // focus is in a layer opened over this dialog (it keeps its own Tab order): leave it there
+      if (document.activeElement?.closest?.('[data-own-focus], [data-popover], [role="menu"]')) return
       const f = items()
       if (!f.length) { e.preventDefault(); return }
       const inside = el.contains(document.activeElement)

@@ -52,7 +52,7 @@ export default function DrawerShell({ drawer, title, meta, footer, children }) {
   const onKeyDown = (e) => {
     if (e.key === 'Escape') { e.preventDefault(); close() }
     else if (e.key === 'Tab') {
-      const f = [...panel.current.querySelectorAll('button:not([disabled]), a[href]')].filter((el) => el.offsetParent !== null)
+      const f = [...panel.current.querySelectorAll('button:not([disabled]), a[href], textarea:not([disabled]), input:not([disabled])')].filter((el) => el.offsetParent !== null)
       if (!f.length) return
       const first = f[0], last = f[f.length - 1]
       if (e.shiftKey && (document.activeElement === first || document.activeElement === panel.current)) { e.preventDefault(); last.focus() }
@@ -67,6 +67,7 @@ export default function DrawerShell({ drawer, title, meta, footer, children }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="detail-drawer-title"
+        data-own-focus
         tabIndex={-1}
         className={`${SHEET_BASE} md:w-[min(560px,100vw)] ${shown ? SHEET_IN : SHEET_OUT}`}
       >
