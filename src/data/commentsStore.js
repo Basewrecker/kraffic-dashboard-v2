@@ -4,6 +4,7 @@
 // useCommentsStore(docId) → {
 //   threads     every thread of the document, on any version (the shape in data/comments.js)
 //   versions    the document's versions, newest first [{ id, label }]
+//   version     optional: the id of the version on screen, when the page's address doesn't say (the mock reads ?version=)
 //   people      the workspace's team [{ id, name, email, status: 'active' | 'pending' }]
 //   me          the signed-in user's id
 //   canStart    false: reply, resolve and reopen only, no new thread (the app: an older version, where the server answers 409)

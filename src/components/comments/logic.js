@@ -103,6 +103,8 @@ export const byPlace = (order) => (a, b) => (order[a.id] ?? 1e9) - (order[b.id] 
 // Returns the threads on the version shown, and a note for threads that sit on another version:
 //   viewingOld  you're on an older version ("This report was re-run on {latest}. These comments are on the {this} version.")
 //   elsewhere   [{ version, label, count }]: open threads kept on other versions (shown as a line with "Open that version")
+// the version on screen: the page's `version` prop, else the store's field, else the address's ?version= (the mock)
+export const onScreen = (prop, stored, url) => prop ?? stored ?? url ?? null
 export function versionView(threads, versions, viewing = null) {
   const latest = versions[0] ?? null
   const shownId = viewing && versions.some((v) => v.id === viewing) ? viewing : latest?.id ?? null

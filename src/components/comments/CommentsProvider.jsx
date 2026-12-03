@@ -14,7 +14,7 @@ import { useParams, openDrawer } from '../audit/parts'
 import { useToast } from '../dashboard/overlays'
 import { useMedia } from '../../hooks/useMedia'
 import { commentsNow, commentsZone, useCommentsStore } from '../../data/commentsStore'
-import { counts, mentionIds, mentionable, notifyLine, serializeMentions, versionView, when } from './logic'
+import { counts, mentionIds, mentionable, notifyLine, onScreen, serializeMentions, versionView, when } from './logic'
 import { resolveAnchor } from './anchors'
 
 const Ctx = createContext(null)
@@ -33,12 +33,15 @@ export const FAILED = { resolve: 'Couldn’t resolve this.', reopen: 'Couldn’t
 // canStart (default true): false keeps reply, resolve and reopen but starts no new thread (no Comment button, shortcut or
 //   new-comment box). An older version on screen is always like this (owner's decision 6).
 // email (default: the store's): true once a mention also sends an email; the copy follows it.
-export default function CommentsProvider({ docId, title, ai: aiProp = null, side: side0 = null, canWrite: canWriteProp = true, canStart: canStartProp = true, email: emailProp, children }) {
+// version: the id of the version on screen, for a page that knows it without `?version=` in its address (the app). It
+//   takes the place of the URL read; the store's `version` field does the same when the page passes none. Neither given:
+//   `?version=`, else the newest.
+export default function CommentsProvider({ docId, title, ai: aiProp = null, side: side0 = null, canWrite: canWriteProp = true, canStart: canStartProp = true, email: emailProp, version: versionProp, children }) {
   const q = useParams()
   const store = useCommentsStore(docId)
   const { threads, seed } = store
   const canWrite = canWriteProp && store.canWrite !== false
-  const view = versionView(threads, store.versions, q.get('version'))
+  const view = versionView(threads, store.versions, onScreen(versionProp, store.version, q.get('version')))
   const canStart = canWrite && canStartProp && store.canStart !== false && !view.viewingOld
   const email = emailProp ?? !!store.email
   const ai = store.ai === false ? null : aiProp

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { counts, filterThreads, findQuote, initialsOf, insertMention, layoutCards, mapOffsets, matchMembers, mentionIds, mentionQuery, mentionable, namesLine, notifyLine, notifyNote, occurrenceAt, otherVersionNote, otherVersionTitle, parseMentions, plainBody, serializeMentions, versionView, when } from './logic.js'
+import { counts, filterThreads, findQuote, initialsOf, insertMention, layoutCards, mapOffsets, matchMembers, mentionIds, mentionQuery, mentionable, namesLine, notifyLine, notifyNote, occurrenceAt, otherVersionNote, otherVersionTitle, parseMentions, plainBody, serializeMentions, versionView, when, onScreen } from './logic.js'
 import { ME, commentPeople, commentScenario, mentionsOf, repliesTo, SCENARIOS } from '../../data/comments.js'
 
 const overlap = (tops, items) => {
@@ -263,4 +263,11 @@ test('another version’s threads are worded by which way the version lies', () 
   assert.equal(otherVersionTitle(stray), 'On another version')
   // a thread on a version the list doesn't know is never dropped
   assert.ok(v.others.flatMap((g) => g.threads).some((t) => t.id === 'x'))
+})
+
+test('the version on screen: the page’s prop, else the store’s, else the address’s', () => {
+  assert.equal(onScreen('v3', 'v2', 'v1'), 'v3')
+  assert.equal(onScreen(undefined, 'v2', 'v1'), 'v2')
+  assert.equal(onScreen(undefined, undefined, 'v1'), 'v1')
+  assert.equal(onScreen(undefined, undefined, null), null)
 })

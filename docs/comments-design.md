@@ -277,3 +277,7 @@ Screenshots: `tb-*.png` in `/Volumes/Files/kraffic-design/comments/`, sheet `too
 15. Formatting writes Markdown and saves as a hand edit (like Edit draft); there's no separate "suggest edits" mode. — **approved** (owner, 2026-12-02)
 16. Ask AI answers on the read-only pages are short (2–3 sentences) and only use the page's own numbers; with no earlier
     value they say so instead of guessing. — **approved** (owner, 2026-12-02)
+
+- **The version on screen without `?version=`** (the app, 2026-12-03): `<CommentsProvider version={id}>`, or the store's
+  `version` field, takes the place of the URL read (`onScreen` in `logic.js`), so the dated wording ("On the Dec 7
+  version") works on a page whose address doesn't name the version.
