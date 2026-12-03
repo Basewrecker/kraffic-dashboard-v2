@@ -13,7 +13,7 @@ import { PlatformIcon } from '../../components/dashboard/icons'
 import HeaderBell from '../../notifications/NotificationsBell'
 import { account } from '../../data/mock'
 import { PLAN, activePlan, isSuperadmin, promptUsage } from '../../plan/plan.js'
-import { planCols, withPreviewPlans } from '../../plan/planCols.js'
+import { PLAN_ROW_GRID, planCols, withPreviewPlans } from '../../plan/planCols.js'
 import { setMoment, useMoment } from '../../billing/moment.js'
 import { reducedMotion } from '../../lib/motionTokens'
 import { FOOT_NOTE, GROUPS, PLANS, SECTIONS, TRUSTED, planAction, planNote } from '../../plan/catalog.js'
@@ -373,10 +373,11 @@ export default function PlansPage() {
         </section>
       ) : (
         <>
-          <div className="mt-2"><GroupSwitch id="plans-top" value={group} onChange={setGroup} counts={counts} /></div>
+          {/* owner, 2026-12-03 (as the app): the switch is centred on the cards' container; "Trusted by" stays left */}
+          <div className="mt-2 flex justify-center"><GroupSwitch id="plans-top" value={group} onChange={setGroup} counts={counts} /></div>
           {/* owner, 2026-12-02 (the app's breakpoints, plans.tsx .plan-cards-wrap): phones one column; 768–1100px 2 per row;
               from 1101px the shared width of the largest tab, at most 4 per row, more plans wrap onto the next row */}
-          <div data-picking={mo.pick ? mo.pick.planId : undefined} className="plan-row grid grid-cols-1 items-stretch gap-3 py-1.5 md:grid-cols-2 min-[1101px]:grid-cols-[repeat(var(--plan-cols),minmax(0,1fr))]" style={{ '--plan-cols': across }}>
+          <div data-picking={mo.pick ? mo.pick.planId : undefined} className={`plan-row ${PLAN_ROW_GRID} items-stretch gap-3 py-1.5`} style={{ '--plan-cols': across }}>
             {shown.map((p) => <PlanCard key={p.id} plan={p} b={b} current={current} req={stateOf(p)} onAct={onAct} slot={slot}
               picked={mo.pick?.planId === p.id} gone={false} landed={mo.landed === p.id} />)}
           </div>

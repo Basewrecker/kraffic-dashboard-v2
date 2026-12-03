@@ -2,6 +2,9 @@
 // the most plans, but never more than 4 across; a tab with more plans wraps onto further rows at the same width, and a
 // tab with fewer keeps the shared width, left-aligned. counts: the number of plans in each tab.
 export const MAX_PER_ROW = 4
+// The row's grid. The two ranges don't overlap (2 per row only up to 1100px): with a plain `md:grid-cols-2` beside the
+// 1101px rule, which one wins depends on the order the CSS is written in, and the cards came out 2 per row at 1440.
+export const PLAN_ROW_GRID = 'grid grid-cols-1 md:max-[1100px]:grid-cols-2 min-[1101px]:grid-cols-[repeat(var(--plan-cols),minmax(0,1fr))]'
 export const planCols = (counts) => Math.max(1, Math.min(MAX_PER_ROW, Math.max(0, ...counts)))
 
 // ?more=N (mock preview only): N extra sample plans in the tab on show, copies of its last plan, to see a tab of 5–8
