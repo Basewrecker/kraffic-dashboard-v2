@@ -6,7 +6,7 @@ import ConfirmPopover from '../../components/prompts/ConfirmPopover'
 import { billingState, priceOf, tabFor, WORKSPACE } from '../../billing/state.js'
 import { money, shortDate } from '../../billing/format.js'
 import { B, Btn, DateTip, Pending, RenewalTerms, Skeleton, StatusPill, Tabs, TextLink } from '../../billing/ui.jsx'
-import { keepHref, pausedState } from '../../plan/keepState.js'
+import { changeHref, keepHref, pausedState } from '../../plan/keepState.js'
 import BillingTab from './BillingTab'
 import SiteLogo from '../../components/ui/SiteLogo'
 import { PlatformIcon } from '../../components/dashboard/icons'
@@ -304,8 +304,11 @@ export default function PlansPage() {
     } else if (act === 'review') {
       // the card the client picks is one continuous object (owner, 2026-11-28): it lifts here, then flies into its place
       // in the checkout's first step (Checkout.jsx). Phones and reduced motion: straight to the checkout
+      // an account with a plan walks Choose what to keep first (owner, 2026-12-03): no lift, the flow is its own page
+      const href = changeHref(plan, PLANS.find((p) => p.id === activePlan().id) ?? null, { hasSub: Boolean(b.hasSub && b.status === 'active') })
       const card = anchor?.closest?.('article')
-      if (card && !reducedMotion() && window.matchMedia('(min-width: 768px)').matches) {
+      if (href.startsWith('/plans/keep')) navigate(href)
+      else if (card && !reducedMotion() && window.matchMedia('(min-width: 768px)').matches) {
         const r = (sel) => card.querySelector(sel)?.getBoundingClientRect() ?? null
         setMoment({ pick: { planId: plan.id, rect: card.getBoundingClientRect(), nameRect: r('[data-card-name]'), numRect: r('[data-card-num]') }, landed: null })
         setTimeout(() => navigate(`/plans/checkout?plan=${plan.id}&from=${activePlan().id}`), 170)

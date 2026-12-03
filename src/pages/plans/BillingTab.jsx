@@ -263,7 +263,9 @@ function ChangePlan({ b }) {
   const upgrade = picked && rank(picked.name) > rank(b.plan.name)
   // a downgrade under what the account uses: the Choose what to keep step comes next (owner, 2026-12-02)
   const keep = picked && !upgrade ? keepFor(picked) : null
-  const toKeep = () => navigate(keepHref({ mode: 'downgrade', plan: picked.id, from: b.plan.id, next: 'schedule', back: '/plans?tab=billing' }))
+  // every plan change walks the four steps (owner, 2026-12-03): a downgrade is scheduled by their last button, an
+  // upgrade goes on to the payment
+  const toKeep = () => navigate(keepHref({ mode: upgrade ? 'upgrade' : 'downgrade', plan: picked.id, from: b.plan.id, next: upgrade ? null : 'schedule', back: '/plans?tab=billing' }))
   const due = picked && b.renews ? dueToday(b.plan.id, picked.id, daysUntil(b.renews), daysUntil(b.renews, addMonths(b.renews, -1))) : 0
   return (
     <Modal open={open} onClose={close} size={picked ? 'md' : 'lg'} stepKey={picked ? 'confirm' : 'pick'}
@@ -273,12 +275,9 @@ function ChangePlan({ b }) {
         <>
           <div className="flex w-full items-center justify-between gap-2" data-review-actions>
             <Btn look="quiet" onClick={() => setParams({ change: 'pick' })}>Back</Btn>
-            {upgrade
-              ? <Btn look="ink" onClick={() => navigate(`/plans/checkout?billing=live&sub=active&plan=${picked.id}&from=${b.plan.id}`)}>Continue to payment</Btn>
-              : keep?.over.length ? <Btn look="ink" onClick={toKeep} data-keep-next>Choose what to keep</Btn>
-                : <Btn look="ink" onClick={() => setParams(params.get('save') === 'fail' ? { change: null } : { change: null, sub: 'scheduled', to: picked.id, msg: 'scheduled' })}>Schedule change</Btn>}
+            <Btn look="ink" onClick={toKeep} data-keep-next>{keep?.over.length ? 'Choose what to keep' : 'Continue'}</Btn>
           </div>
-          {upgrade && <p className="w-full text-left text-[12px] leading-4 text-stone-500" data-review-note>You’ll pay on the next page. Card details go straight to our payment provider.</p>}
+          <p className="w-full text-left text-[12px] leading-4 text-stone-500" data-review-note>{upgrade ? 'Next: check what you track, then pay. Card details go straight to our payment provider.' : keep?.over.length ? 'Nothing is scheduled until the last step.' : 'Next: check what you track, then schedule the change.'}</p>
         </>
       ) : <Btn look="quiet" onClick={close}>Close</Btn>}>
       {picked ? (

@@ -9,11 +9,12 @@
 // Sample switch (mock only): ?tracked=4 — an account with 4 engines on (Claude off on Tracking), so a downgrade to
 // Visibility is over on prompts only.
 import { useEffect, useState } from 'react'
-import { PLANS } from './catalog.js'
+import { PLANS, planAction } from './catalog.js'
 import { activePlan } from './plan.js'
 import { billingState } from '../billing/state.js'
-import { keepItems } from '../data/keep.js'
-import { KINDS, limitsOf, lockedIds, overKinds, pausedFrom, preselectAll, roomLeft, activeCount } from './keep.js'
+import { keepExtras, keepItems } from '../data/keep.js'
+import { KINDS, limitsOf, lockedIds, overKinds, pausedFrom, preselectAll, ranked, roomLeft, activeCount } from './keep.js'
+import { emptyAdd } from './keepFlow.js'
 
 const STORE = 'auden:keep'
 const EVENT = 'auden:keep'
@@ -26,19 +27,29 @@ const write = (s) => { try { sessionStorage.setItem(STORE, JSON.stringify(s)) } 
 export const planById = (id) => PLANS.find((p) => p.id === id) ?? null
 export const items = () => keepItems({ enginesOn: sticky('tracked') === '4' ? ['aio', 'aimode', 'gemini', 'chatgpt'] : null })
 
-// what a move to `plan` asks for: the kinds over its limits, the pre-selection, and the saved choice (if any)
+// what a move to `plan` asks for: the kinds over its limits, the pre-selection, and the saved choice (if any).
+// The step-by-step flow (owner, 2026-12-03) shows every kind, so `pre` and `choice` hold all four (a kind within its
+// limit keeps everything) and `add` is what the flow added (saved with the choice by its last button, never before)
 export function keepFor(plan) {
   const all = items()
   const limits = limitsOf(plan)
   const over = overKinds(all, limits)
-  const pre = preselectAll(all, plan, over)
+  const pre = preselectAll(all, plan, KINDS)
   const saved = read().choice?.[plan.id] ?? null
-  const choice = Object.fromEntries(over.map((k) => [k, saved?.[k] ?? pre[k]]))
-  return { plan, items: all, limits, over, pre, choice, saved: Boolean(saved) }
+  const choice = Object.fromEntries(KINDS.map((k) => [k, saved?.[k] ?? pre[k]]))
+  return { plan, items: all, limits, over, pre, choice, add: { ...emptyAdd(), ...saved?.add }, saved: Boolean(saved) }
 }
-export function saveChoice(planId, selection) {
+// the flow's four steps for a move to `plan`, as the app's read returns them: [{ kind, limit, count, items }] in the
+// steps' order, each list in the pre-selection's order; with what a step can add (data/keep.js keepExtras)
+export function flowFor(plan) {
+  const k = keepFor(plan)
+  const tabs = KINDS.map((kind) => { const list = ranked(kind, k.items[kind], plan); return { kind, limit: k.limits[kind], count: list.length, items: list } })
+  return { ...k, tabs, ...keepExtras() }
+}
+// the flow's last button: the choice and the adds, in one save
+export function saveChoice(planId, selection, add = null) {
   const s = read()
-  write({ ...s, choice: { ...s.choice, [planId]: selection } })
+  write({ ...s, choice: { ...s.choice, [planId]: add ? { ...selection, add } : selection } })
 }
 
 // the booked downgrade, when it is over a limit (the "Change what you keep" entries); else null
@@ -90,6 +101,13 @@ export function useKeep() {
 }
 
 // the picker's address
+// Where a plan change goes first (owner, 2026-12-03): an account with a plan walks the four steps whichever way it
+// moves (a bigger plan: mode upgrade, then the payment; a smaller one: mode downgrade, then it is scheduled). A first
+// subscription has nothing to keep or add to yet: straight to the checkout
+export function changeHref(plan, current, { hasSub = false, back = null, next = null } = {}) {
+  if (!hasSub || !current || current.id === plan.id) return `/plans/checkout?plan=${plan.id}${current ? `&from=${current.id}` : ''}`
+  return keepHref({ mode: planAction(plan, current) === 'Upgrade' ? 'upgrade' : 'downgrade', plan: plan.id, from: current.id, back, next })
+}
 export const keepHref = (params) => `/plans/keep?${new URLSearchParams(Object.entries(params).filter(([, v]) => v != null)).toString()}`
 // where the "Change what you keep" / "Turn paused items back on" links come back to
 export const here = () => (typeof window === 'undefined' ? '/' : window.location.pathname + window.location.search)

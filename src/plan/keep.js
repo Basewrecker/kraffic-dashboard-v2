@@ -5,9 +5,11 @@
 // items, per kind (the shape data/keep.js builds from the mock's data; the app's adapter returns the same):
 //   prompts      { id, label, topic, since (ISO: when tracking started), visibility (0–100, latest sync) }
 //   engines      { id, label }                                  (the account's engines that are on, Tracking's order)
-//   competitors  { id, label, domain, mentions, brand }         (mentions: answers that named it, latest sync)
-//   logins       { id, label, email, owner, lastActiveAt }      (active members; lastActiveAt ms or null)
-export const KINDS = ['prompts', 'engines', 'competitors', 'logins']
+//   competitors  { id, label, domain, mentions, together, brand } (mentions: answers that named it, latest sync;
+//                together: answers that named it AND the brand: "In N answers with you")
+//   logins       { id, label, email, owner, lastActiveAt, pending }  (members and pending invites; lastActiveAt ms or null)
+// the order of the steps everywhere (owner, 2026-12-03): Prompts → Engines → Logins → Competitors
+export const KINDS = ['prompts', 'engines', 'logins', 'competitors']
 export const KIND_WORDS = {
   prompts: ['prompt', 'prompts'],
   engines: ['engine', 'engines'],

@@ -7,6 +7,98 @@ truth; the app copies these strings exactly. `{…}` is a value from the data.
 Code: rules `src/plan/keep.js` (tested in `keep.test.js`) · account items `src/data/keep.js` · state
 `src/plan/keepState.js` · the step `src/pages/plans/keep/KeepStep.jsx` (`/plans/keep`) · page parts `src/plan/Paused.jsx`.
 
+## Step by step, for downgrades and upgrades (owner, 2026-12-03)
+
+This replaces the single screen for a plan change. Where this section and the older ones below disagree, this one wins.
+
+Code: rules `src/plan/keepFlow.js` (tested in `keepFlow.test.js`) · the flow `src/pages/plans/keep/KeepFlow.jsx` (props
+in, one callback out; reads and saves nothing) · its step panels `src/pages/plans/keep/panels.jsx` · the mock's page
+around it `src/pages/plans/keep/KeepStep.jsx` · what a step can add `src/data/keep.js` `keepExtras()`.
+
+**The flow.** Steps in this order, always all four: Prompts → Engines → Logins → Competitors (also the order of the
+tabs after the change, and of "fewer prompts, engines, logins and competitors"). The primary button is **Continue**
+and moves to the next step; on the last step it is **Schedule change** (downgrade), **Continue to payment** (upgrade)
+or **Save choices** (a booked downgrade). **Back** goes to the previous step; on the first step it leaves. The tabs
+stay clickable; each shows its count against the limit and ✓ within the limit (the red count and alert icon over it).
+Continue waits only for the step it is on; the last button waits for every step. The bar says "Step 2 of 4", or why
+the button waits.
+
+**Every plan change goes through it.** Plans' card button and Billing's Change plan both open it (`changeHref`,
+keepState.js): a bigger plan as `mode=upgrade`, a smaller one as `mode=downgrade`. A first subscription (no plan yet)
+goes straight to the checkout. A downgrade's last button schedules the change and lands on the calm screen (from
+Billing: back on Billing); the checkout's own "Schedule change" page is no longer on the way. An upgrade's last button
+goes to the checkout, which lists what was added under the Pay button.
+
+**A step within its limit** has no checkboxes: the list, and the line "You have 3 of 10. You can add 7 more." At the
+limit: "You have 5 of 5. That’s all your new plan includes." No limit: "You have 3. Your new plan has no limit." A
+step over its limit is the picker as before (checkboxes, the counter, Reset to our picks) and adds nothing.
+
+**Adding in place**, while the new plan has room (a step that opened full or over shows no form):
+
+| Step | What | Words |
+|---|---|---|
+| Competitors (any plan change) | rows: logo, name, domain, "In {60} answers with you". Block "Add competitor" with the counter "{5} of {10}": a domain field + Add, then "Suggested from your answers" (logo, name, domain, "In {41} answers with you", Add). An added row: "New" · Remove | field placeholder "competitor.com" · errors: "Enter a domain, like example.com." · "That competitor is already on your list." · "That’s your own site." · "Your new plan’s {10} competitors are all used." · under the block: "Tracked from the first sync after payment." (upgrade) / "Tracked from {Dec 27}, when the change takes effect." (downgrade) |
+| Logins (any plan change) | rows as before (owner locked when choosing; a pending invite reads "Invite pending" and counts). Block "Invite someone" "{4} of {5}": Email + Role + "Add invite". A queued row: the email, its role, "Sends after payment" / "Sends {Dec 27}" · Remove | errors: "Enter an email address, like sam@example.com." · "That person is already on your team." · "That person already has a pending invite." · "You’ve already added that invite." · "Your new plan’s {5} logins are all used." · under the block: "Invites are sent after payment." / "Invites are sent on {Dec 27}, when the change takes effect." |
+| Prompts (upgrade only) | Block "Add prompts" "{154} of {300}" above the table: a box, "One prompt per line", + Add. Added ones listed with "New" · Remove | errors: "Type a prompt first." · "You already track that prompt." / "…those prompts." · note: "{2} already tracked" · "{2} left out: no room on your new plan" |
+| Engines | no adding here | with room: "Turn engines on in Tracking once the change is live." (a downgrade's Prompts step with room: "Add prompts in Prompt Hub once the change is live.") |
+
+A block that filled up with what was added here: "You’ve used all {5}. Remove one to add another {competitor}."
+
+**Nothing is saved until the last button.** Under the intro: "Nothing is saved until you choose “{Schedule change}”
+on the last step." The draft lives in the flow's own state; leaving by the header arrow or Back calls only `onLeave`.
+The last button calls `onFinish({ keep, add })` once. If that save fails the flow stays open: "Couldn’t save your
+choices. Nothing was changed. Retry" (`?save=fail`).
+
+**Titles and intros.** Downgrade, something over: as before. Downgrade, all within: "{Growth} starts **{Dec 27}**.
+Everything you use now fits it, so nothing is paused." Upgrade: title "Set up {Authority}", intro "{Authority} starts
+today, once you’ve paid. Check what you track and add to it now, or add later."
+
+**Prompts table.** The Topic column shows only when some prompt has a topic; no column of "—" (`?topics=0`).
+
+**Elsewhere.** Billing's Change plan confirm: the button reads "Continue" ("Choose what to keep" when something is
+over); the note under it "Next: check what you track, then pay. Card details go straight to our payment provider."
+(upgrade) / "Next: check what you track, then schedule the change." / "Nothing is scheduled until the last step."
+Checkout, after an upgrade's flow: "After payment: {2 competitors, 1 invite and 2 prompts} added. Change".
+
+### What the app hands in and gets back (KeepFlow.jsx's props)
+
+| Prop | Shape |
+|---|---|
+| `tabs` | `[{ kind, limit, count, items }]`, all four, in the order prompts, engines, logins, competitors. `limit: null` = no limit. Items as below, already in the pre-selection's order. `pick: true` forces the checkboxes (swap, restore) |
+| `direction` (or `mode`) | `'downgrade'` \| `'upgrade'`; the mock also uses `'change'`, `'swap'`, `'restore'` |
+| `planName`, `day` | "Authority", "Dec 27" |
+| `suggestions` | `{ competitors: [{ id, label, domain, together }] }` |
+| `roles`, `own` | `[{ id, label }]` (one role is shown as text, two or more as a menu) · the brand's own domain |
+| `start`, `pre` | `{ keep: { kind: [id] }, add }` to open with · `{ kind: [id] }` for "Reset to our picks". Both optional |
+| `initialTab`, `onStep(kind)` | the step it opens on · told when the step changes |
+| `onFinish(result)` | `{ keep: { prompts, engines, logins, competitors: [id] }, add: { competitors: [{ domain, name }], logins: [{ email, role }], prompts: [{ text }] } }`. May return a promise (pending: "Saving…"; rejected: the error line) |
+| `onLeave()` | the header arrow, and Back on the first step |
+
+New item fields: a competitor's `together` (answers that named it and the brand; the mock's number is a sample share
+of its mentions) and a login's `pending`.
+
+### URLs
+
+| Scenario | URL |
+|---|---|
+| Downgrade over every limit (Authority → Starter) | `/plans/keep?billing=live&sub=active&now=authority&mode=downgrade&plan=starter&from=authority` (`&tab=engines` opens a step) |
+| Downgrade within every limit (Authority → Growth) | `…&mode=downgrade&plan=growth&from=authority` |
+| Some over, some within (Authority → Visibility) | `…&mode=downgrade&plan=visibility&from=authority` |
+| Upgrade (Growth → Authority) | `/plans/keep?billing=live&sub=active&now=growth&mode=upgrade&plan=authority&from=growth` |
+| No topics · the save fails | add `&topics=0` · `&save=fail` |
+
+Screenshots: `<media>/billing/keep-steps/` (`_sync-tools/keep-steps-shots.mjs`, which also checks in the browser that
+abandoning saves nothing and that the last button hands the adds to the checkout).
+
+### Not decided by the owner (the mock's own choices)
+
+- The upgrade's title "Set up {Plan}" and both intros.
+- Engines can't be added in the flow (only competitors, invites and, on an upgrade, prompts were asked for).
+- Prompts are added in an inline box, not by a link to Prompt Hub (a link would leave the flow and lose the draft).
+- A step that opened over its limit never shows an add form, even after unticking below the limit.
+- One invitable role (Member), shown as text; the menu appears when the data lists more.
+- Billing's Usage counts 2 logins where the flow counts 3 (it counts the pending invite, as ruled on 2026-12-02).
+
 ## Sample scenarios (URLs)
 
 The mock's account is on Authority (`billing=live`): 152 prompts, 5 engines on (AI Overview, AI Mode, Gemini, ChatGPT,
@@ -30,8 +122,8 @@ the tab, like the other billing switches. The choice and the paused items are ke
 
 ## The rules (keep.js)
 
-- The step shows a tab only for a limit that is over: count > the new plan's limit. Order: Prompts · Engines ·
-  Competitors · Logins. None over: no step.
+- (Superseded 2026-12-03 for a plan change: every step shows, Prompts · Engines · Logins · Competitors.) After the
+  change (swap, restore) a tab shows only for a kind with paused items.
 - Pre-selection, ticked when the step opens and applied at the renewal if the client never confirms:
   prompts: the longest tracking history first (a tie: higher visibility, then A→Z); engines: the new plan's listed order
   (its catalogue list), then the rest in Tracking's order; competitors: the most mentioned first; logins: the owner first,

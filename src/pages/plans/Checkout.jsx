@@ -9,6 +9,7 @@ import { BANK_CLEARS, WORKSPACE, billingState, dueToday, invoicePreview, priceOf
 import { planChange } from '../../billing/change.js'
 import { getMoment, setMoment } from '../../billing/moment.js'
 import { keepFor, keepHref, pausedState } from '../../plan/keepState.js'
+import { addSummary } from '../../plan/keepFlow.js'
 import { brandOf } from '../../billing/CardArt'
 import { reducedMotion } from '../../lib/motionTokens'
 import { PayButton, Shell, digits } from './checkout/parts'
@@ -113,10 +114,12 @@ export default function Checkout() {
   useEffect(() => () => timers.current.forEach(clearTimeout), [])
   // coming from a plan card: no hand-over animation on this page (round 4), so the lifted card is let go
   useEffect(() => { if (getMoment().pick) setMoment({ pick: null }) }, [])
-  // Choose what to keep (owner, 2026-12-02): a downgrade under what the account uses goes through the step first
-  // (/plans/keep), which comes back here with ?kept=1; nothing over a limit: straight to "Schedule change", as before
+  // Choose what to keep (owner, 2026-12-02; step by step for every plan change, 2026-12-03): a downgrade walks the four
+  // steps first (/plans/keep), whose last button schedules it and lands on this page's calm screen (?kept=1&step=done).
+  // An upgrade walks them from Plans and Billing and arrives here with ?kept=1; what it added is listed under the button
   const keep = change.deferred ? keepFor(plan) : null
-  const mustChoose = Boolean(keep?.over.length) && params.get('kept') !== '1' && !isDone
+  const mustChoose = Boolean(keep) && params.get('kept') !== '1' && !isDone
+  const adds = !change.deferred && hasSub && params.get('kept') === '1' ? addSummary(keepFor(plan).add) : null
   useEffect(() => {
     if (!mustChoose) return
     window.history.replaceState(null, '', keepHref({ mode: 'downgrade', plan: plan.id, from: current?.id ?? null }))
@@ -259,6 +262,11 @@ export default function Checkout() {
   const notes = (
     <>
       {failed && <p role="alert" className="mt-3 flex items-start gap-1.5 text-[14px] leading-5 text-negative"><AlertCircle size={15} className="mt-0.5 shrink-0" aria-hidden />Couldn’t take the payment. Nothing was charged. Try again.</p>}
+      {adds && (
+        <p className="mt-3 text-[13px] leading-[18px] text-stone-600 tabular-nums" data-cx-adds>
+          After payment: {adds} added. <button type="button" onClick={() => navigate(keepHref({ mode: 'upgrade', plan: plan.id, from: current?.id ?? null }))} className="rounded font-medium text-stone-900 underline decoration-[var(--color-line-strong)] underline-offset-[3px] outline-none hover:decoration-current focus-visible:ring-2 focus-visible:ring-focus">Change</button>
+        </p>
+      )}
       {keep?.over.length > 0 && (
         <p className="mt-3 text-[13px] leading-[18px] text-stone-600" data-cx-kept>
           You’ve chosen what to keep. <button type="button" onClick={() => navigate(keepHref({ mode: 'downgrade', plan: plan.id, from: current?.id ?? null }))} className="rounded font-medium text-stone-900 underline decoration-[var(--color-line-strong)] underline-offset-[3px] outline-none hover:decoration-current focus-visible:ring-2 focus-visible:ring-focus">Change</button>
