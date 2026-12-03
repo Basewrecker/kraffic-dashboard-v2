@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { counts, filterThreads, findQuote, initialsOf, insertMention, mapOffsets, matchMembers, mentionIds, mentionQuery, mentionable, namesLine, notifyLine, notifyNote, occurrenceAt, placePopover, otherVersionNote, otherVersionTitle, parseMentions, plainBody, serializeMentions, versionView, when, onScreen } from './logic.js'
+import { failReason, staleSyncNote, counts, filterThreads, findQuote, initialsOf, insertMention, mapOffsets, matchMembers, mentionIds, mentionQuery, mentionable, namesLine, notifyLine, notifyNote, occurrenceAt, placePopover, otherVersionNote, otherVersionTitle, parseMentions, plainBody, serializeMentions, versionView, when, onScreen } from './logic.js'
 import { ME, commentPeople, commentScenario, mentionsOf, repliesTo, SCENARIOS } from '../../data/comments.js'
 
 const VIEW = { w: 1440, h: 900 }
@@ -214,6 +214,19 @@ test('the panel’s footer follows what the page supports', () => {
   assert.equal(notifyNote({ notifies: false }), null)
   assert.equal(notifyNote({ notifies: false, canWrite: false }), 'View only: you can read these comments, not add or change them.')
   assert.equal(notifyLine('Comment added', { mentioned: [{ id: 'u2', name: 'Harsh Mehta', status: 'active' }], notifies: false }), 'Comment added')
+})
+test('a failed save or read: the server’s reason when it gives one sentence, else none', () => {
+  assert.equal(failReason({ reason: ' This report is from an older sync. ' }), 'This report is from an older sync.')
+  assert.equal(failReason(new Error('500')), null)
+  assert.equal(failReason({ reason: '' }), null)
+  assert.equal(failReason({ reason: { code: 409 } }), null)
+  assert.equal(failReason(null), null)
+})
+test('the note above a report from an older sync', () => {
+  assert.equal(staleSyncNote({ from: 'Oct 27', latest: 'Oct 28' }), 'This report was written from the Oct 27 sync. New comments start on a report from the newest sync (Oct 28): make a new report to add one. You can still reply to the comments here and resolve them.')
+  assert.equal(staleSyncNote({ from: 'Oct 27' }), 'This report was written from the Oct 27 sync. New comments start on a report from the newest sync: make a new report to add one. You can still reply to the comments here and resolve them.')
+  assert.equal(staleSyncNote({}), null)
+  assert.equal(staleSyncNote(), null)
 })
 test('the bell: a reply to a thread you started, by someone else, that doesn’t also mention you', () => {
   const r = repliesTo(ME)

@@ -13,6 +13,10 @@
 //   email       true once a mention also sends an email (later step; v1: the bell only, active members only)
 //   notifies    false while nothing is sent at all yet (no bell, no email): the panel's footer line and the "… gets a
 //               notification" part of the toast are left out. Default true
+//   stale       { from, latest } when the document was written from an older sync (the sync labels, "Oct 27"): a note
+//               above the page says so. The store also sets canStart false then. Otherwise null / absent
+//   error       set when the threads could not be read: an error, with `reason` when the server gave one sentence
+//               (shown in a toast; without one the toast says "Couldn’t load the comments.")
 //   openVersion (versionId) => void, or null when the page has no way to open another version
 //   seed        what the page opens with { activeId, draft, draftText, draftError, editing, confirm, failed }: the mock's states
 //   createThread({ anchor, version, body }) → Promise<thread>     addReply(threadId, body) → Promise
@@ -20,13 +24,13 @@
 //   setStatus(threadId, 'open' | 'resolved') → Promise
 // }
 // Every save returns a promise that rejects when the save fails; the layer then keeps what was typed and shows
-// "Couldn't save" with Retry. The store updates `threads` itself once a save succeeds.
+// "Couldn't save" with Retry. When the rejection carries `reason` (one plain sentence from the server), a toast says it. The store updates `threads` itself once a save succeeds.
 // commentsNow(): the clock the "Today, 4:10 PM" lines are read against (the app: the real time).
 // commentsZone: the time zone those lines are written in. The app: undefined (the viewer's own). The mock: 'UTC', so its
 // fixed clock reads the same on every machine.
 //
 // The mock: nothing is saved past a reload. URL: ?comments=<scenario> (data/comments.js) · &write=0 (read only) · &start=0 (reply and resolve only) ·
-// &ai=0 (no Ask AI) · &email=1 (mentions also email) · &notify=0 (nothing is sent yet) · &openv=0 (no way to open another version) · &fail=1 (every save fails)
+// &ai=0 (no Ask AI) · &email=1 (mentions also email) · &notify=0 (nothing is sent yet) · &openv=0 (no way to open another version) · &fail=1 (every save fails) · &fail=reason (fails with the server's reason) · &stale=1 (written from an older sync) · &read=fail | reason (the threads couldn't be read)
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useParams, setParams } from '../components/audit/parts'
 import { COMMENTS_NOW, ME, SCENARIOS, commentPeople, commentScenario } from './comments'
@@ -51,17 +55,21 @@ export function useCommentsStore(docId) {
     setThreads(seed.threads)
   }, [seed])
   const people = useMemo(() => commentPeople(), [])
-  const failing = q.get('fail') === '1'
+  const failing = q.get('fail') === '1' || q.get('fail') === 'reason'
+  const why = q.get('fail') === 'reason' ? 'This report was written from an older sync, so it can’t take new comments.' : null
+  const stale = q.get('stale') === '1' ? { from: 'Oct 27', latest: 'Oct 28' } : null
+  const error = useMemo(() => (q.get('read') === 'reason' ? { reason: 'Comments are switched off for this workspace.' } : q.get('read') === 'fail' ? new Error('read failed') : null), [q.get('read')]) // eslint-disable-line react-hooks/exhaustive-deps
   // a save: the change is made once it "succeeds"; ?fail=1 rejects after a moment instead
   const save = useCallback((change, value) => (failing
-    ? new Promise((_, reject) => { setTimeout(() => reject(new Error('The comment could not be saved')), 500) })
-    : Promise.resolve().then(() => { setThreads(change); return value })), [failing])
+    ? new Promise((_, reject) => { setTimeout(() => reject(Object.assign(new Error('The comment could not be saved'), why ? { reason: why } : {})), 500) })
+    : Promise.resolve().then(() => { setThreads(change); return value })), [failing, why])
   const patch = (id, fn) => (ts) => ts.map((t) => (t.id === id ? fn(t) : t))
   const first = seed.versions[0]?.id
   return {
     threads, versions: seed.versions, people, me: ME,
     canWrite: q.get('write') !== '0',
-    canStart: q.get('start') !== '0',
+    canStart: q.get('start') !== '0' && !stale,
+    stale, error,
     ai: q.get('ai') !== '0',
     email: q.get('email') === '1',
     notifies: q.get('notify') !== '0',

@@ -10,6 +10,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { ArrowRight, MessageSquare } from 'lucide-react'
 import { useComments } from './CommentsProvider'
 import { inRects, pointTarget, resolveAnchor } from './anchors'
+import { staleSyncNote } from './logic'
 import CommentPopover from './CommentPopover'
 import SelectionToolbar from './SelectionToolbar'
 
@@ -134,6 +135,16 @@ function VersionNote() {
   const cm = useComments()
   const v = cm.view
   const link = 'inline-flex items-center gap-1 rounded font-medium text-stone-900 underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-focus'
+  // written from an older sync: no new threads here (the store's `stale`)
+  const stale = staleSyncNote(cm.stale ?? {})
+  if (stale) {
+    return (
+      <p role="status" data-cm-ignore data-cm-stale className="flex items-start gap-2 rounded-lg bg-tint px-3 py-2 text-[13px] leading-[18px] text-stone-700 [text-wrap:pretty]">
+        <MessageSquare size={14} className="mt-0.5 shrink-0 text-stone-500" aria-hidden />
+        <span>{stale}</span>
+      </p>
+    )
+  }
   if (v.viewingOld) {
     return (
       <p role="status" data-cm-ignore className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg bg-tint px-3 py-2 text-[13px] leading-[18px] text-stone-700">

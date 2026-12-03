@@ -203,6 +203,13 @@ export function notifyLine(verb, { mentioned = [], starter = null, email = false
     : [says([...active, ...replyTo], 'a notification')]).filter(Boolean)
   return parts.length ? `${verb}. ${parts.join('; ')}.` : verb
 }
+// The server's own reason for a failed save or read: the error's `reason` when it is one plain sentence, else null
+// (the layer then says only "Couldn’t save")
+export const failReason = (e) => (typeof e?.reason === 'string' && e.reason.trim() ? e.reason.trim() : null)
+// A report written from an older sync (the app: new threads are refused there). from / latest: the syncs' labels
+export const staleSyncNote = ({ from, latest } = {}) => (from
+  ? `This report was written from the ${from} sync. New comments start on a report from the newest sync${latest ? ` (${latest})` : ''}: make a new report to add one. You can still reply to the comments here and resolve them.`
+  : null)
 // The panel's heading and line for the threads of another version, whichever way it lies from the one on screen
 export const otherVersionTitle = (g) => (g.label ? `On the ${g.label} version` : 'On another version')
 export function otherVersionNote(g, shown, { canWrite = true } = {}) {

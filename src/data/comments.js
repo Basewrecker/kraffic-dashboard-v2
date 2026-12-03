@@ -211,6 +211,12 @@ export const COMMENT_STATES = [
     ['Benchmarking: Ask AI menu', `${B}?select=${enc('cell:bench.engine.cerave.gemini')}&ask=menu`],
     ['Benchmarking: Why did this change? (Over time)', `${B}?select=${enc('point:bench.rank.ordinary.2026-09-21')}&ask=why`],
   ] },
+  { title: 'From the app: an older sync, and the server’s reason', items: [
+    ['A report written from an older sync (note, no new threads)', `${W}?comments=many&stale=1`],
+    ['A save that fails with the server’s reason (send a reply)', `${W}?comments=one&fail=reason`],
+    ['The threads couldn’t be read: the server’s reason', `${W}?comments=empty&read=reason`],
+    ['The threads couldn’t be read: no reason given', `${W}?comments=empty&read=fail`],
+  ] },
   { title: 'v1: Copy and Comment, no Ask AI (Benchmarking and the draft)', items: [
     ['Benchmarking: the toolbar without Ask AI', `${B}?ai=0&select=${enc('cell:bench.engine.cerave.gemini')}`],
     ['Draft: the toolbar without Ask AI', `${D}?ai=0&select=${enc('a ceramide moisturiser twice a day')}`],

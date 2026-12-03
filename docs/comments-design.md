@@ -48,6 +48,16 @@ Fixes after the app's browser pass (2026-12-03):
 - The panel's empty line from 768px: "Select any text, or click a table cell or a chart point, to add one." (narrower:
   "…then Comment.", where the bar still has the button).
 
+From the app (2026-12-03), now in the mock so the next copy carries them:
+- **A report written from an older sync**: `store.stale = { from: 'Oct 27', latest: 'Oct 28' }` shows a note above the
+  page (`logic.js` `staleSyncNote`, tested): "This report was written from the Oct 27 sync. New comments start on a
+  report from the newest sync (Oct 28): make a new report to add one. You can still reply to the comments here and
+  resolve them." The store sets `canStart` false with it. Mock: `&stale=1`.
+- **The server's reason**: a save that rejects with `reason` (one plain sentence) also shows that sentence in a toast
+  (6s); the box / card keeps its "Couldn’t save" line and retry. `store.error` (the threads couldn't be read) shows its
+  `reason` in a toast, or "Couldn’t load the comments." without one. `logic.js` `failReason`, tested. Mock:
+  `&fail=reason`, `&read=reason`, `&read=fail`.
+
 Colour (to confirm): the blue is `--send`, the one blue already in the system, as a tint: `--cm-sel` (18% light / 36%
 dark) for the live selection, a pointed-at cell and the comment being written; `--cm-sel-strong` for the open thread's
 text; `--cm-sel-ring` for the ring on an open cell or point. Saved highlights at rest stay the ink tint (`--cm-hl`).

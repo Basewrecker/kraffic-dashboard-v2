@@ -14,7 +14,7 @@ import { useParams, openDrawer } from '../audit/parts'
 import { useToast } from '../dashboard/overlays'
 import { useMedia } from '../../hooks/useMedia'
 import { commentsNow, commentsZone, useCommentsStore } from '../../data/commentsStore'
-import { counts, mentionIds, mentionable, notifyLine, onScreen, serializeMentions, versionView, when } from './logic'
+import { counts, failReason, mentionIds, mentionable, notifyLine, onScreen, serializeMentions, versionView, when } from './logic'
 import { resolveAnchor } from './anchors'
 
 const Ctx = createContext(null)
@@ -76,6 +76,10 @@ export default function CommentsProvider({ docId, title, ai: aiProp = null, canW
     const line = notifyLine(verb, { mentioned, starter: starterId && starterId !== me ? byId[starterId] ?? null : null, email, notifies })
     toast(line, line === verb ? {} : { duration: 4000 })
   }
+  // a failed save: the server's reason, when it gave one, in a toast (the box or the card still says "Couldn’t save")
+  const told = (p) => p.catch((e) => { const r = failReason(e); if (r) toast(r, { duration: 6000 }); throw e })
+  // the threads couldn't be read: say so once
+  useEffect(() => { if (store.error) toast(failReason(store.error) ?? 'Couldn’t load the comments.', { duration: 6000 }) }, [store.error]) // eslint-disable-line react-hooks/exhaustive-deps
   const clearFailed = (id) => setFailed((f) => { const { [id]: _, ...rest } = f; return rest })
   const fail = (id, what, cid) => setFailed((f) => ({ ...f, [id]: { what, cid } }))
 
@@ -95,7 +99,7 @@ export default function CommentsProvider({ docId, title, ai: aiProp = null, canW
   const setStatus = (id, status, quiet = false) => {
     const what = status === 'resolved' ? 'resolve' : 'reopen'
     clearFailed(id)
-    return store.setStatus(id, status).then(() => {
+    return told(store.setStatus(id, status)).then(() => {
       if (status === 'resolved') {
         if (activeId === id) setActive(null)
         if (!quiet) toast('Resolved', { action: { label: 'Undo', onClick: () => setStatus(id, 'open', true) } })
@@ -106,11 +110,11 @@ export default function CommentsProvider({ docId, title, ai: aiProp = null, canW
     const t = threads.find((x) => x.comments.some((c) => c.id === cid))
     setConfirm(null)
     if (t) clearFailed(t.id)
-    return store.deleteComment(cid).then(() => toast('Comment deleted'), () => t && fail(t.id, 'delete', cid))
+    return told(store.deleteComment(cid)).then(() => toast('Comment deleted'), () => t && fail(t.id, 'delete', cid))
   }
 
   const api = {
-    docId, title, ai, canWrite, canStart, email, notifies, dirty, threads, here, listed, view, versions: store.versions, people, byId, me, wide, surface,
+    docId, title, ai, canWrite, canStart, email, notifies, dirty, stale: store.stale ?? null, threads, here, listed, view, versions: store.versions, people, byId, me, wide, surface,
     mentionable: mentionable(people, { email }).filter((p) => p.id !== me),
     openVersion: store.openVersion ?? null,
     activeId, setActive, draft, setDraft, editing, setEditing, confirm, setConfirm, filter, setFilter, toast, failed,
@@ -125,7 +129,7 @@ export default function CommentsProvider({ docId, title, ai: aiProp = null, canW
     post: (text, picked) => {
       if (!draft) return Promise.resolve()
       const body = serializeMentions(text, picked)
-      return store.createThread({ anchor: draft.anchor, version: view.shown?.id ?? null, body }).then((t) => {
+      return told(store.createThread({ anchor: draft.anchor, version: view.shown?.id ?? null, body })).then((t) => {
         dirty.current = false; setDraft(null); if (t?.id) setActive(t.id)
         notify(body, 'Comment added')
       })
@@ -133,9 +137,9 @@ export default function CommentsProvider({ docId, title, ai: aiProp = null, canW
     reply: (id, text, picked) => {
       const body = serializeMentions(text, picked)
       const starter = threads.find((t) => t.id === id)?.comments[0]?.authorId ?? null
-      return store.addReply(id, body).then(() => notify(body, 'Reply added', starter))
+      return told(store.addReply(id, body)).then(() => notify(body, 'Reply added', starter))
     },
-    edit: (cid, text, picked) => store.editComment(cid, serializeMentions(text, picked)).then(() => setEditing(null)),
+    edit: (cid, text, picked) => told(store.editComment(cid, serializeMentions(text, picked))).then(() => setEditing(null)),
     remove,
     resolve: (id) => setStatus(id, 'resolved'),
     reopen: (id) => setStatus(id, 'open'),
