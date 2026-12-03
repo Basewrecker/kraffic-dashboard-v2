@@ -358,6 +358,8 @@ storage).
   Enterprise too), competitors, logins, refresh, AI engines, then the review call where the plan has one. A row a plan
   has no value for stays, muted, as "—" with the row's name. The rows are on shared grid rows (subgrid), so they are at
   the same height on every card. `src/plan/cardRows.js`.
+- **A plan with no price** (Enterprise), where the others show theirs: the price spot reads "Custom" with "pricing"
+  where they say "/mo"; its "500+ prompts" stays the first row (owner, 2026-12-03). The card gap is 12px (the app follows).
 - **The note slot**: one chip style for every note (a state's line too, which wraps inside its chip), 52px tall on every
   card of the tab, nothing cut.
 - **The booked plan's card** button reads "Keep my plan" (was "Withdraw"); the confirm was already "Keep my plan?".

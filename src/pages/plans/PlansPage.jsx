@@ -168,6 +168,9 @@ function PlanCard({ plan, b, current, req, onAct, slot = true, picked = false, g
           (the one place "/mo" is used). The number stays with its unit */}
       {priced
         ? <Pending as="p" n="decision 6" className="mt-2.5 whitespace-nowrap"><span data-card-num className="text-kpi font-bold tabular-nums text-stone-900">{money(priceOf(plan.id))}</span> <span className="text-[13px] leading-[18px] text-stone-500">/mo</span></Pending>
+        // owner, 2026-12-03: a plan with no price, where the others show theirs: "Custom" with "pricing" where they say
+        // "/mo" (its "500+ prompts" stays the list's first row, so the rows line up across the cards)
+        : promptsRow ? <p className="mt-2.5 whitespace-nowrap" data-card-custom><span data-card-num className="text-kpi font-bold text-stone-900">Custom</span> <span className="text-[13px] leading-[18px] text-stone-500">pricing</span></p>
         : <p className="mt-2.5 whitespace-nowrap"><span className="text-kpi font-bold tabular-nums text-stone-900">{plan.prompts}{plan.promptsPlus ? '+' : ''}</span> <span className="text-[13px] leading-[18px] text-stone-500">prompts</span></p>}
       <div aria-hidden className="mt-5 h-px bg-line" />
       {/* the note slot: two lines tall on every card of the tab, so the buttons line up; no slot when no card has a note */}
