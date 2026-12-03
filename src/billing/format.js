@@ -27,6 +27,17 @@ export function shortDate(iso, today = TODAY) {
   const base = `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}`
   return d.getUTCFullYear() === day(today).getUTCFullYear() ? base : `${base}, ${d.getUTCFullYear()}`
 }
+// a date on a receipt, always with its year: "Nov 29, 2026"
+export function longDate(iso) {
+  if (!iso) return '—'
+  const d = day(iso)
+  return `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`
+}
+// "Nov 29 – Dec 27, 2026": a receipt's period (the year on the end; on both when they differ)
+export function longPeriod(from, to) {
+  if (!from || !to) return ''
+  return day(from).getUTCFullYear() === day(to).getUTCFullYear() ? `${longDate(from).split(',')[0]} – ${longDate(to)}` : `${longDate(from)} – ${longDate(to)}`
+}
 // the full date for the dark tip: "Sunday, December 27, 2026"
 export function fullDate(iso) {
   if (!iso) return ''

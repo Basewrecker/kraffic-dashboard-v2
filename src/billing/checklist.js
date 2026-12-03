@@ -77,7 +77,12 @@ export const SCREENS = [
   { n: 4, title: 'Manage subscription (the "Billing" tab)', states: [
     ['Active · Overview (on Authority since Nov 29)', `${B}&sub=active`],
     ['Active · Usage', `${B}&sub=active&view=usage`], ['Active · Invoices', `${B}&sub=active&view=invoices`], ['Active · Payment & details', `${B}&sub=active&view=card`],
-    ['Invoice receipt drawer', `${B}&sub=active&view=invoices&inv=INV-0007`], ['Upcoming invoice drawer', `${B}&sub=active&view=invoices&inv=upcoming`],
+    // the receipt drawer and its PDF (owner, 2026-12-03)
+    ['Receipt · paid upgrade with proration', `${B}&sub=active&view=invoices&inv=INV-0007`], ['Receipt · first payment', `${B}&sub=active&view=invoices&inv=INV-0001`],
+    ['Receipt · renewal', `${B}&sub=active&view=invoices&inv=INV-0006`], ['Receipt · upcoming', `${B}&sub=active&view=invoices&inv=upcoming`],
+    ['Receipt · failed', `${B}&sub=pastdue&view=invoices&inv=INV-0006`], ['Receipt · refunded', `${B}&sub=ended&ended=refund&view=invoices&inv=INV-0008`],
+    ['Receipt · bank payment processing', `${B}&sub=processing&view=invoices&inv=INV-0007`], ['Receipt · no billing details', `${B}&sub=active&view=invoices&inv=INV-0007&details=min`],
+    ['Receipt PDF · A4', `/plans/pdf?billing=live&sub=active&inv=INV-0007`], ['Receipt PDF · Letter', `/plans/pdf?billing=live&sub=active&inv=INV-0007&paper=letter`],
     ['Before the Nov 29 upgrade (on Growth, limits amber and red)', `${B}&sub=active&now=growth`], ['A limit near full', `${B}&sub=active&usage=near`],
     // round 7: the six states of the demo-state menu (the Billing page's header, mock only), and the sub-tab addresses
     ['State · payment processing (a bank payment, still on Growth)', `${P}&sub=processing&tab=billing`], ['State · payment processing, first plan', `${P}&sub=processing&first=1&tab=billing`], ['State · payment processing · Plans ("Processing" on Authority)', `${P}&sub=processing&tab=plans`],

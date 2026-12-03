@@ -47,7 +47,10 @@ export function useDrawer(key, find, { exitMs = 250 } = {}) {
   return { item, open, shown: open && shown, close, panel }
 }
 
-export default function DrawerShell({ drawer, title, meta, footer, children }) {
+// header: a drawer's own header in place of the title + meta + Close (it must hold an element with
+//   id="detail-drawer-title" and its own Close; the receipt: logo, title, status, number, prev / next) · width: the
+//   panel's md+ width class · bodyClass: the scrolling body's own classes (the receipt lays its sections out as a column)
+export default function DrawerShell({ drawer, title, meta, footer, children, header = null, width = 'md:w-[min(560px,100vw)]', bodyClass = '' }) {
   const { shown, close, panel } = drawer
   const onKeyDown = (e) => {
     if (e.key === 'Escape') { e.preventDefault(); close() }
@@ -68,9 +71,10 @@ export default function DrawerShell({ drawer, title, meta, footer, children }) {
         aria-modal="true"
         aria-labelledby="detail-drawer-title"
         tabIndex={-1}
-        className={`${SHEET_BASE} md:w-[min(560px,100vw)] ${shown ? SHEET_IN : SHEET_OUT}`}
+        className={`${SHEET_BASE} ${width} ${shown ? SHEET_IN : SHEET_OUT}`}
       >
         <SheetHandle panelRef={panel} onClose={close} />
+        {header ?? (
         <header className="shrink-0 border-b border-line px-4 pb-4 pt-2 md:px-6 md:pt-5">
           <div className="flex items-start justify-between gap-3">
             <h2 id="detail-drawer-title" className="min-w-0 text-[20px] leading-7 font-semibold text-stone-900">{title}</h2>
@@ -81,7 +85,8 @@ export default function DrawerShell({ drawer, title, meta, footer, children }) {
           </div>
           <div className="mt-2 flex flex-wrap items-center gap-2 text-[13px] leading-[18px] text-stone-600 tabular-nums">{meta}</div>
         </header>
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-6 md:px-6"><ErrorBoundary name={`Drawer · ${title}`}>{children}</ErrorBoundary></div>
+        )}
+        <div className={`min-h-0 flex-1 overflow-y-auto px-4 pb-6 md:px-6 ${bodyClass}`}><ErrorBoundary name={`Drawer · ${title}`}>{children}</ErrorBoundary></div>
         {footer && <footer className={`flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-line px-4 pt-3 text-[13px] leading-[18px] text-stone-600 md:px-6 ${SHEET_FOOTER_PAD}`}>{footer}</footer>}
       </div>
     </div>

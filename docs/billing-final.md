@@ -363,3 +363,32 @@ storage).
 - **The booked plan's card** button reads "Keep my plan" (was "Withdraw"); the confirm was already "Keep my plan?".
 - Also fixed the same day: Plans crashed in the processing, payment-started, cancelling and past-due states; the cards
   came out 2 per row at 1440.
+
+## The receipt drawer and its PDF (owner, 2026-12-03; awaiting the owner's review)
+
+Billing → Invoices → a row. `src/billing/receipt.js` (`receiptOf`, tested) builds one receipt object; the drawer
+(`src/pages/plans/BillingInvoices.jsx`) and the PDF page (`src/pages/plans/receipt/ReceiptPdf.jsx`, `/plans/pdf?inv=…&paper=a4|letter`)
+draw it with the same pieces (`receipt/ReceiptParts.jsx`).
+
+- **Header**: the workspace's logo and name, newer / older, Close; then the title, the status pill and the invoice number.
+  The title is "Receipt" for a paid or refunded invoice, "Next invoice" for the upcoming one and "Invoice" for one that
+  isn't paid (failed, processing): an unpaid invoice is not a receipt.
+- **Hero**: the label and the amount (40/44 semibold), then one muted line. Paid: "Paid Nov 29, 2026 · Visa ending 4242".
+  Upcoming: "Due …". Failed: the amount in red, the decline, the retry date and "Pay now". Processing: the bank account and
+  the day it should clear. Refunded: the amount muted, the refund date and where it went back to.
+- **From / Billed to**: the workspace's legal entity, address, tax ID and support address; the customer's company, address,
+  tax ID and receipt email. A line we don't have isn't drawn (`partyLines`; preview `&details=min`).
+- **Line items**: description (the plan with its tier mark, the period under it), qty, amount. The proration credit is its
+  own muted line with a minus ("Unused time on Growth, Nov 29 – Dec 27, 2026"). Then subtotal, tax or "No tax", total,
+  amount paid, (refunded,) amount due.
+- **Payment**: the method with its brand's logo, the date and time, the receipt number (paid only).
+- **Activity**: this invoice's events, oldest first, in the GEO Tech Audit timeline's pattern. Only what happened; the
+  upcoming invoice has none.
+- **Footer** (stays put; the body scrolls): newer / older and "2 of 8", "Email receipt" ("Email invoice" when unpaid; none
+  for the upcoming one), "Download PDF" (the one primary; off with its reason for the upcoming one).
+- **PDF**: the same layout on A4 or Letter, always light: logo, title, hero, from / to, line items, totals, payment, and a
+  footer with the support address and "Page 1 of 1". No activity timeline.
+- **The app must supply** (samples in the mock): the seller's address and tax ID (`WORKSPACE`), each event's time of day,
+  the receipt number, tax. `components/audit/DrawerShell.jsx` gained optional `header`, `width` and `bodyClass` props; its
+  other users are unchanged.
+- Screenshots: `/Volumes/Files/kraffic-design/billing/receipt/` (`receipt-shots.mjs` in `_sync-tools`).

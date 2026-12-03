@@ -532,7 +532,7 @@ function Body({ b, bell, testMode, notice, show, off, viewOff, dead, c, u, ended
       {notice}
       {/* a tab's content fades in where the last one was (no slide); the height it leaves is held so the page doesn't jump */}
       <div key={view} id="bill-view-panel" role="tabpanel" aria-labelledby={`bill-view-tab-${view}`} className={`${stack} bill-fade min-h-[60vh] pt-2`}>{body}</div>
-      <InvoiceDrawer b={b} />
+      <InvoiceDrawer b={b} off={off} />
       {!ended && b.canAct && <ChangePlan b={b} />}
       {!ended && b.canAct && <CancelPlan b={b} />}
       {/* after cancelling: the calm ink screen (checkout/CalmMoment.jsx), "Authority ends Dec 27" */}

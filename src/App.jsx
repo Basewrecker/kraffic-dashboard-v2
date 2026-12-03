@@ -30,6 +30,7 @@ import { AccessEnded, ReducedShell, ShellNotices, isReduced } from './billing/Sh
 import { billingState } from './billing/state.js'
 import PaymentMoment from './billing/PaymentMoment'
 import Checkout from './pages/plans/Checkout'
+import ReceiptPdf from './pages/plans/receipt/ReceiptPdf'
 import ConsoleRouter from './pages/console/ConsoleRouter'
 import { useParams as useUrlParams } from './components/audit/parts'
 import TeamPage from './pages/team/TeamPage'
@@ -134,6 +135,8 @@ export default function App() {
   // where billing isn't live keeps today's small card
   // billing's two superadmin console pages (screens 7 and 8) sit outside the dashboard's shell
   // the checkout (owner, 2026-11-28): a focused full page, no sidebar
+  // the receipt's PDF (owner, 2026-12-03): a sheet of paper, no shell
+  if (path.startsWith('/plans/pdf')) return <ReceiptPdf />
   if (path.startsWith('/plans/keep')) return <TrackingProvider initial={krafficBackend ? initialTracking : appInitialTracking}><KeepStep /></TrackingProvider>
   if (path.startsWith('/plans/checkout')) return <TrackingProvider initial={krafficBackend ? initialTracking : appInitialTracking}><Checkout /></TrackingProvider>
   if (path.startsWith('/console')) return <TrackingProvider initial={krafficBackend ? initialTracking : appInitialTracking}><ConsoleRouter /></TrackingProvider>

@@ -1,16 +1,16 @@
 import { useEffect, useState } from 'react'
-import { ChevronLeft, ChevronRight, Download, Eye, Loader2, MoreHorizontal } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Download, Eye, Loader2, Mail, MoreHorizontal, X } from 'lucide-react'
 import Sheet, { SheetItem } from '../../components/ui/Sheet'
 import Segmented from '../../components/dashboard/Segmented'
-import DrawerShell, { SectionTitle, useDrawer } from '../../components/audit/DrawerShell'
+import DrawerShell, { useDrawer } from '../../components/audit/DrawerShell'
 import { navigate } from '../../router'
 import { openDrawer, setParams, useParams } from '../../components/audit/parts'
-import { NetworkLogo } from '../../billing/CardArt'
 import { fullDate, money, monthName, period, shortDate } from '../../billing/format.js'
+import { receiptOf } from '../../billing/receipt.js'
 import { WORKSPACE } from '../../billing/state.js'
 import { paidTotal } from '../../billing/usage.js'
 import { Btn, InlineError, TextLink } from '../../billing/ui.jsx'
-import { INK, MUTED, ReceiptLines, ReceiptTotal, receiptRows } from './checkout/Receipt'
+import { Hero, Items, Parties, Payment, Seller, Timeline } from './receipt/ReceiptParts'
 import { Count, HEAD_ROW, InvPill, PlanChip, ROW, T, planName, useBillToast } from './BillingParts'
 
 // The Billing page's Invoices tab. Round 7 (owner, 2026-11-30):
@@ -21,11 +21,10 @@ import { Count, HEAD_ROW, InvPill, PlanChip, ROW, T, planName, useBillToast } fr
 //            the page, columns spread evenly. The next invoice is the first row: its invoice cell says "Next invoice",
 //            "Upcoming" is said once, by its status. No pin
 //   a row    hover or keyboard focus shows "View" and "Download PDF" (mouse only; on touch screens they sit in a "⋯"
-//            menu at the row's end and nothing covers the row's text: owner, 2026-12-01, so tablets keep the For column); the row opens a drawer on the right with the
-//            receipt in the checkout's style (line items, the proration credit, the total, what it was paid with, the
-//            invoice number), ← / → to the newer and older invoice, Download PDF. Esc closes
+//            menu at the row's end and nothing covers the row's text: owner, 2026-12-01, so tablets keep the For column); the row opens the
+//            receipt drawer on the right (below: owner, 2026-12-03), ← / → to the newer and older invoice. Esc closes
 // The drawer is the app's (audit/DrawerShell: scrim, slide, focus trap, Esc and click-outside close, focus back to the
-// row; the page behind doesn't move) at ?inv=<number>|upcoming. "Download PDF" and "Download all" are stubs.
+// row; the page behind doesn't move) at ?inv=<number>|upcoming. "Download all" is a stub.
 // Previews: ?invoices=none|many|error · ?dl=fail
 export const describe = (inv) => (inv.kind === 'proration' ? 'Proration' : planName(inv.plan))
 
@@ -61,70 +60,48 @@ export function DownloadBtn({ inv, onFail, words = false, look = 'row' }) {
     </button>
   )
 }
-// what an invoice was (or will be) paid with: the card of its payment in the activity, else the card on file
-const methodOf = (b, inv) => inv.method ?? (b.activity ?? []).find((a) => a.number === inv.number && a.card)?.card ?? b.card
-function Method({ b, inv }) {
-  const m = methodOf(b, inv)
-  if (!m) return <span>Card on file</span> // everyone sees the card's brand and digits (owner, 2026-12-02: no owner-only billing left; everyone signed in, except a read-only preview, sees and changes it)
-  return (
-    <span className="inline-flex items-center gap-2">
-      {m.kind !== 'bank' && <span className="grid h-5 w-8 place-items-center rounded border border-line bg-surface"><NetworkLogo brand={m.brand} h={8} /></span>}
-      <span className="tabular-nums">{m.brand} <span aria-hidden className="text-stone-400">••••</span> {m.last4}</span>
-    </span>
-  )
-}
-
 // ---------------------------------------------------------------- the receipt drawer
-function Receipt({ b, inv }) {
-  const credit = inv.lines.find((l) => l.kind === 'credit')
-  const upcoming = inv.status === 'Upcoming'
-  const label = upcoming ? `Due ${shortDate(inv.date)}` : inv.status === 'Paid' ? `Paid ${shortDate(inv.date)}` : inv.status === 'Failed' ? 'Not paid' : inv.status === 'Processing' ? 'Processing' : inv.status
-  const d = b.details ?? {}
-  const dt = `text-[14px] leading-5 ${MUTED}`
-  const dd = `text-right text-[14px] leading-5 ${INK} tabular-nums`
-  return (
-    <>
-      <div className="mt-6 rounded-2xl bg-[var(--cx-panel)] p-6 md:p-8" data-receipt>
-        <div className="flex items-center justify-between gap-3"><PlanChip planId={inv.plan} />{inv.kind === 'proration' && <span className={`text-[13px] leading-[18px] ${MUTED}`}>Upgrade, prorated</span>}</div>
-        <ReceiptLines rows={receiptRows({ lines: inv.lines, planName: planName(inv.plan), creditName: credit ? planName(credit.plan) : null, from: inv.from, to: inv.to })} />
-        <ReceiptTotal label={label}><span className={inv.status === 'Void' || inv.status === 'Refunded' ? 'line-through decoration-stone-400' : ''}>{money(inv.amount)}</span></ReceiptTotal>
-        <dl className="mt-5 grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2.5 border-t border-[var(--cx-panel-line)] pt-4">
-          <dt className={dt}>{upcoming ? 'Will be charged to' : inv.status === 'Failed' ? 'Declined' : 'Paid with'}</dt><dd className={`${dd} flex justify-end`}><Method b={b} inv={inv} /></dd>
-          {!upcoming && <><dt className={dt}>Invoice number</dt><dd className={dd}>{inv.number}</dd></>}
-          {inv.status === 'Paid' && <><dt className={dt}>Receipt sent to</dt><dd className={`${dd} break-all`}>{d.email ?? WORKSPACE.owner}</dd></>}
-          {inv.status === 'Processing' && <><dt className={dt}>Expected to clear</dt><dd className={dd}>{shortDate(inv.clears)}</dd></>}
-        </dl>
-        {upcoming && <p className={`mt-4 text-[13px] leading-[18px] ${MUTED} text-pretty`}>The amount can change if your plan does.</p>}
-        {inv.status === 'Refunded' && <p className={`mt-4 text-[13px] leading-[18px] ${MUTED}`}>Returned to the card it was paid with.</p>}
-        {inv.status === 'Void' && <p className={`mt-4 text-[13px] leading-[18px] ${MUTED}`}>Cancelled. Nothing was collected.</p>}
-      </div>
-      <div className="grid grid-cols-1 gap-x-8 sm:grid-cols-2">
-        <div>
-          <SectionTitle>Billed to</SectionTitle>
-          <p className="mt-2 text-[14px] leading-[22px] text-stone-900">{d.company}</p>
-          <p className="whitespace-pre-line text-[13px] leading-5 text-stone-600">{d.address}</p>
-          <p className="text-[13px] leading-5 text-stone-600 tabular-nums">Tax ID {d.taxId}</p>
-        </div>
-        <div>
-          <SectionTitle>From</SectionTitle>
-          <p className="mt-2 text-[14px] leading-[22px] text-stone-900">{WORKSPACE.legalName}</p>
-          <p className="text-[13px] leading-5 text-stone-600">{WORKSPACE.support}</p>
-        </div>
-      </div>
-    </>
-  )
-}
-const NavBtn = ({ icon: Icon, label, to }) => (
-  <button type="button" aria-label={label} title={label} disabled={!to} onClick={() => setParams({ inv: to })} data-inv-nav={label.split(' ')[0].toLowerCase()}
-    className="grid size-8 place-items-center rounded-lg border border-line bg-surface text-stone-700 outline-none transition-colors duration-150 hover:border-[var(--color-line-strong)] hover:text-stone-900 focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-default disabled:opacity-40 disabled:hover:border-line">
+// Owner, 2026-12-03: "Make it read like a real, premium receipt". Top to bottom (billing/receipt.js builds it, the
+// pieces are receipt/ReceiptParts.jsx, shared with the PDF page):
+//   header   the workspace's logo and name · newer / older · Close; then "Receipt" (an unpaid one is an "Invoice"),
+//            the status pill and the invoice number
+//   hero     "Amount paid" and the amount, big; "Paid Nov 29, 2026 · Visa ending 4242" muted under it. Upcoming: due.
+//            Failed: the amount in red, the retry date and "Pay now". Processing, refunded: their own line
+//   parties  From (the workspace's legal entity) · Billed to (Billing details): only the lines there are
+//   items    description (the plan with its tier mark, the period under it) · qty · amount; the proration credit is
+//            its own muted line with a minus; then subtotal, tax or "No tax", total, amount paid, amount due
+//   payment  the method with its brand's logo, the date and time, the receipt number
+//   activity this invoice's own timeline (the GEO Tech Audit's pattern)
+//   footer   newer / older and "2 of 8" · "Email receipt" · "Download PDF" (the one primary). It stays put; the body
+//            scrolls. A short invoice still fills the drawer: the help line sits at the body's foot
+// "Download PDF" opens the PDF page (receipt/ReceiptPdf.jsx, /plans/pdf) in a new tab: a stub for the file.
+const NavBtn = ({ icon: Icon, label, to, where }) => (
+  <button type="button" aria-label={label} title={label} disabled={!to} onClick={() => setParams({ inv: to })} data-inv-nav={`${where}-${label.split(' ')[0].toLowerCase()}`}
+    className="grid size-8 place-items-center rounded-lg border border-line bg-surface text-stone-700 outline-none transition-colors duration-150 hover:border-[var(--color-line-strong)] hover:text-stone-900 focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-default disabled:opacity-40 disabled:hover:border-line max-md:size-10">
     <Icon size={15} aria-hidden />
   </button>
 )
-export function InvoiceDrawer({ b }) {
+export const pdfHref = (id) => { const q = new URLSearchParams(window.location.search); q.set('inv', id); return `/plans/pdf?${q}` }
+function EmailBtn({ r }) {
+  const toast = useBillToast()
+  const [busy, setBusy] = useState(false)
+  if (!r.email) return null
+  const send = () => { setBusy(true); setTimeout(() => { setBusy(false); toast(r.sentTo ? `Sent to ${r.sentTo}` : 'Sent') }, 700) }
+  return <Btn look="line" busy={busy} busyLabel="Sending…" onClick={send} data-receipt-email><Mail size={14} aria-hidden />{r.email}</Btn>
+}
+function PdfBtn({ r, onFail }) {
+  const [busy, setBusy] = useState(false)
+  if (!r.pdf) return <Btn look="ink" off="There’s no PDF until the invoice is issued." tipAt="end"><Download size={14} aria-hidden />Download PDF</Btn>
+  const fail = new URLSearchParams(window.location.search).get('dl') === 'fail'
+  const run = () => { setBusy(true); setTimeout(() => { setBusy(false); if (fail) onFail(); else window.open(pdfHref(r.id), '_blank', 'noopener') }, 800) }
+  return <Btn look="ink" busy={busy} busyLabel="Preparing…" onClick={run} data-receipt-pdf><Download size={14} aria-hidden />Download PDF</Btn>
+}
+export function InvoiceDrawer({ b, off = null }) {
   // the id itself is the drawer's item (a string stays the same between renders; the sample builds new invoice objects each time)
   const ids = [...(b.upcoming && (b.invoices ?? []).length ? ['upcoming'] : []), ...(b.invoices ?? []).map((i) => i.number)]
   const drawer = useDrawer('inv', (id) => (ids.includes(id) ? id : null))
   const [failed, setFailed] = useState(false)
+  const [paying, setPaying] = useState(false)
   const at = ids.indexOf(drawer.item)
   const newer = at > 0 ? ids[at - 1] : null
   const older = at >= 0 && at < ids.length - 1 ? ids[at + 1] : null
@@ -139,24 +116,62 @@ export function InvoiceDrawer({ b }) {
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
   }, [drawer.open, newer, older])
+  useEffect(() => { setFailed(false) }, [drawer.item])
   if (!drawer.item) return null
   const inv = drawer.item === 'upcoming' ? b.upcoming : b.invoices.find((i) => i.number === drawer.item)
   if (!inv) return null
-  const upcoming = inv.status === 'Upcoming'
+  const r = receiptOf(b, inv, { workspace: WORKSPACE, planName })
+  const pay = () => { setPaying(true); setTimeout(() => navigate(`/plans/pay?kind=invoice&plan=${b.plan.id}&back=${encodeURIComponent('/plans' + window.location.search)}`), 700) }
+  const nav = (where) => (
+    <span className="flex items-center gap-1.5">
+      <NavBtn where={where} icon={ChevronLeft} label="Newer invoice (←)" to={newer} />
+      <NavBtn where={where} icon={ChevronRight} label="Older invoice (→)" to={older} />
+    </span>
+  )
   return (
-    <DrawerShell drawer={drawer} title={upcoming ? 'Next invoice' : inv.status === 'Paid' ? 'Receipt' : 'Invoice'}
-      meta={<><span title={fullDate(inv.date)}>{upcoming ? 'Due ' : ''}{shortDate(inv.date)}</span><InvPill status={inv.status} /></>}
+    <DrawerShell drawer={drawer} title={r.title} width="md:w-[min(600px,100vw)]" bodyClass="flex flex-col"
+      header={(
+        <header className="shrink-0 border-b border-line px-4 pb-4 pt-2 md:px-6 md:pt-4" data-receipt-head>
+          <div className="flex items-center justify-between gap-3">
+            <Seller name={WORKSPACE.product} />
+            <span className="flex shrink-0 items-center gap-2">
+              <span className="max-md:hidden">{nav('head')}</span>
+              <button type="button" onClick={drawer.close} aria-label="Close"
+                className="-mr-1 grid size-10 shrink-0 place-items-center rounded-lg text-stone-600 outline-none transition-colors duration-150 hover:bg-tint hover:text-stone-900 focus-visible:ring-2 focus-visible:ring-focus md:size-8">
+                <X size={16} aria-hidden />
+              </button>
+            </span>
+          </div>
+          <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
+            <h2 id="detail-drawer-title" className="text-[20px] leading-7 font-semibold text-stone-900">{r.title}</h2>
+            <InvPill status={r.status} />
+            {r.number && <span className="ml-auto text-[13px] leading-[18px] text-stone-600 tabular-nums" title={fullDate(inv.date)}>{r.number}</span>}
+          </div>
+        </header>
+      )}
       footer={(
         <>
-          <span className="flex items-center gap-1.5">
-            <NavBtn icon={ChevronLeft} label="Newer invoice (←)" to={newer} />
-            <NavBtn icon={ChevronRight} label="Older invoice (→)" to={older} />
-            {failed && <InlineError className="ml-2" onRetry={() => setFailed(false)}>Couldn’t download the invoice.</InlineError>}
+          <span className="flex min-w-0 items-center gap-3">
+            {nav('foot')}
+            <span className="whitespace-nowrap tabular-nums" data-inv-count>{at + 1} of {ids.length}</span>
           </span>
-          {upcoming ? <span>No PDF yet. It’s issued on {shortDate(inv.date)}.</span> : <DownloadBtn inv={inv} look="btn" onFail={() => setFailed(true)} />}
+          <span className="flex flex-wrap items-center justify-end gap-2 max-md:w-full max-md:[&>*]:flex-1">
+            <EmailBtn r={r} />
+            <PdfBtn r={r} onFail={() => setFailed(true)} />
+          </span>
+          {failed && <InlineError className="w-full" onRetry={() => setFailed(false)}>Couldn’t download the PDF.</InlineError>}
         </>
       )}>
-      <div key={drawer.item} className="bill-fade"><Receipt b={b} inv={inv} /></div>
+      <div key={drawer.item} className="bill-fade flex flex-1 flex-col gap-8 pt-6" data-receipt={r.status}>
+        <Hero r={r} action={r.hero.pay ? <Btn look="ink" off={off} disabled={b.seller === 'paused'} busy={paying} onClick={pay} data-receipt-pay>Pay now</Btn> : null} />
+        <Parties r={r} />
+        <Items r={r} />
+        <Payment r={r} />
+        <Timeline r={r} />
+        <p className="mt-auto border-t border-[var(--div)] pt-4 text-[13px] leading-[18px] text-stone-500 text-pretty" data-receipt-help>
+          Questions about this {r.title === 'Receipt' ? 'receipt' : 'invoice'}? Email <a href={`mailto:${WORKSPACE.support}`} className="rounded font-medium text-stone-900 underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-focus">{WORKSPACE.support}</a>.
+        </p>
+      </div>
     </DrawerShell>
   )
 }

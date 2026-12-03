@@ -37,7 +37,10 @@ const q = () => {
 }
 
 // the workspace (the seller on the invoice): product name, legal name and support address are data, never fixed copy
-export const WORKSPACE = { product: 'Auden AI', legalName: 'Auden Labs, Inc.', support: 'support@auden.ai', owner: 'billing@northfield.example' }
+export const WORKSPACE = { product: 'Auden AI', legalName: 'Auden Labs, Inc.', support: 'support@auden.ai', owner: 'billing@northfield.example',
+  // SAMPLE, INVENTED (the receipt, owner 2026-12-03: "our legal entity, address and tax ID from the workspace"): the
+  // seller's address and tax ID. The app must supply the workspace's own; a line it doesn't have is not drawn.
+  address: '2261 Market Street, Suite 4100\nSan Francisco, CA 94114\nUnited States', taxId: 'US EIN 98-7654321' }
 // ^ owner: the address receipts go to. SAMPLE (Billing page rebuild, owner 2026-11-29: "Receipt email uses the demo
 // brand, not northfield.example"): the Done card's sample brand, Northfield, on a reserved domain. The app must supply it.
 // SAMPLE billing details (the Billing tab's "Payment & details"): a made-up company, address and tax ID for the same
@@ -184,7 +187,8 @@ export function billingState() {
   const withSub = (extra) => ({ ...base, hasSub: true, renews, periodStart: PERIOD_START, upgradedOn: upgraded ? TODAY : null,
     usage: { competitors: 4, logins: 2, brands: 2 }, brandLimit: BRAND_LIMIT[plan.id] ?? null,
     usageHistory: USAGE_HISTORY.map((h, i) => (i === USAGE_HISTORY.length - 1 ? { ...h, plan: plan.id } : h)),
-    card: { brand: 'Visa', last4: '4242', exp: '2028-04' }, details: BILLING_DETAILS,
+    // ?details=min (preview): the customer gave no company, address or tax ID: the receipt shows only what there is
+    card: { brand: 'Visa', last4: '4242', exp: '2028-04' }, details: p.get('details') === 'min' ? { email: WORKSPACE.owner } : BILLING_DETAILS,
     invoices: list(paid), upcoming: upcoming(plan), activity: acts(done), ...extra })
   switch (sub) {
     case 'demo': return { ...base, hasSub: false, demoEnds: addDays(TODAY, 30), demoDays: 30 }
