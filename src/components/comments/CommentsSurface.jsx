@@ -1,38 +1,28 @@
-// The commentable content and its margin.
-// Wide (≥1280px), once the page has an open thread or a draft: a 272px margin on the right; each card at its anchor's
-// top, pushed down (or, above the active card, up) so none overlap; the active card moves 12px left with a stronger edge.
-// Narrower: no margin; highlights stay, and a tap opens the thread in the panel (a bottom sheet on phones).
-// Text: a soft highlight (the CSS Custom Highlight API: nothing in the page's DOM changes), stronger when active.
-// Cells and chart points: a ring and a small marker. Resolved threads: none of these.
-// Select text, or point at a cell / chart point: the selection toolbar (SelectionToolbar.jsx: Copy or Bold / Italic /
-// Link, Comment, Ask AI).
-// aside: a page that has its own right column (the content draft's checks) passes it here; on wide screens the column
-// then switches between it and the comments (cm.side), instead of a margin being added.
+// The commentable content.
+// Text: a soft highlight (the CSS Custom Highlight API: nothing in the page's DOM changes); the one being written or
+// read is the soft blue of a selection. Cells and chart points: a ring and a small marker. Resolved threads: none.
+// Select text, or click a cell / chart point: the comment popover opens right beside it (CommentPopover.jsx), and a
+// click on a highlight, a ring or a marker opens that thread in the same popover. There is no margin column (owner,
+// 2026-12-03); the Comments panel lists every thread. Narrower than 768px: a tap opens the thread in the panel's sheet.
+// The selection toolbar (SelectionToolbar.jsx) carries what else can be done with a selection (format, Ask AI).
+// aside: a page that has its own right column (the content draft's checks) passes it here with `columns`; it stays put.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ArrowRight, MessageSquare } from 'lucide-react'
 import { useComments } from './CommentsProvider'
-import { layoutCards } from './logic'
 import { inRects, pointTarget, resolveAnchor } from './anchors'
-import { DraftCard, ThreadCard } from './parts'
+import CommentPopover from './CommentPopover'
 import SelectionToolbar from './SelectionToolbar'
 
 const DRAFT = '__draft'
-const MARGIN = 272
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 
 export default function CommentsSurface({ children, className = '', contentClassName = '', aside: pageAside = null, columns = null, gap = 24, rootKey = 'page' }) {
   const cm = useComments()
-  const wrap = useRef(null)
   const root = useRef(null)
-  const aside = useRef(null)
-  const cards = useRef({})
   const ranges = useRef({})
-  const [geo, setGeo] = useState({}) // id → { top (from the margin's top), rects (in the root), kind } | null (not on the page)
-  const [heights, setHeights] = useState({})
+  const [geo, setGeo] = useState({}) // id → { rects (in the root), kind } | null (not on the page)
   const [tick, setTick] = useState(0)
   const open = cm.here.filter((t) => t.status !== 'resolved')
-  const own = !!pageAside
-  const showMargin = own ? cm.wide && cm.side === 'comments' : cm.wide && (open.length > 0 || !!cm.draft)
   const items = [...open.map((t) => ({ id: t.id, anchor: t.anchor })), ...(cm.draft ? [{ id: DRAFT, anchor: cm.draft.anchor }] : [])]
   const activeId = cm.draft ? DRAFT : cm.activeId
   cm.surface.current = root.current
@@ -42,18 +32,17 @@ export default function CommentsSurface({ children, className = '', contentClass
     const r = root.current
     if (!r) return
     const rb = r.getBoundingClientRect()
-    const top0 = (aside.current ?? r).getBoundingClientRect().top
     const next = {}
     ranges.current = {}
     for (const it of items) {
       const hit = resolveAnchor(r, it.anchor)
       if (!hit) { next[it.id] = null; continue }
       if (hit.range) ranges.current[it.id] = hit.range
-      next[it.id] = { kind: it.anchor.kind, top: Math.round(hit.box.top - top0), rects: hit.rects.map((x) => ({ x: Math.round(x.left - rb.left), y: Math.round(x.top - rb.top), w: Math.round(x.width), h: Math.round(x.height) })) }
+      next[it.id] = { kind: it.anchor.kind, rects: hit.rects.map((x) => ({ x: Math.round(x.left - rb.left), y: Math.round(x.top - rb.top), w: Math.round(x.width), h: Math.round(x.height) })) }
     }
     setGeo((g) => (same(g, next) ? g : next))
     paint(ranges.current, activeId)
-  }, [JSON.stringify(items), activeId, showMargin]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [JSON.stringify(items), activeId]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useLayoutEffect(() => { measure() }, [measure, tick])
   useEffect(() => {
@@ -69,13 +58,8 @@ export default function CommentsSurface({ children, className = '', contentClass
     return () => { ro.disconnect(); window.removeEventListener('resize', onResize); r.removeEventListener('scroll', onResize, true); ts.forEach(clearTimeout) }
   }, [])
   useEffect(() => () => { try { window.CSS?.highlights?.delete('cm'); window.CSS?.highlights?.delete('cm-active') } catch { /* no highlight API */ } }, [])
-  // the cards' heights, for the layout
-  useLayoutEffect(() => {
-    const h = {}
-    for (const [id, el] of Object.entries(cards.current)) if (el) h[id] = el.offsetHeight
-    setHeights((x) => (same(x, h) ? x : h))
-  })
 
+  const openThread = (id) => { if (cm.wide) cm.setActive(id); else cm.openPanel(id) }
   // a click on a highlight, a ring or a marker opens its thread; a click elsewhere in the content closes the active one
   const onClick = (e) => {
     if (!window.getSelection()?.isCollapsed) return
@@ -83,41 +67,21 @@ export default function CommentsSurface({ children, className = '', contentClass
     const key = el?.getAttribute('data-ck')
     let hit = key ? open.find((t) => t.anchor.key === key && t.anchor.kind !== 'text') : null
     if (!hit) hit = open.find((t) => ranges.current[t.id] && inRects([...ranges.current[t.id].getClientRects()], e.clientX, e.clientY))
-    if (hit) { if (cm.wide) { cm.setActive(hit.id); if (cm.side) cm.setSide('comments') } else cm.openPanel(hit.id) }
+    if (hit) openThread(hit.id)
     else if (cm.activeId && cm.wide) cm.setActive(null)
   }
 
-  const laid = layoutCards(items.filter((it) => geo[it.id]).map((it) => ({ id: it.id, top: geo[it.id].top, height: heights[it.id] ?? 96 })), { activeId })
-  const bottom = Math.max(0, ...Object.entries(laid).map(([id, top]) => top + (heights[id] ?? 96)))
   return (
-    <div ref={wrap} className={`flex flex-col gap-3 ${className}`}>
+    <div className={`flex flex-col gap-3 ${className}`}>
       <VersionNote />
-      <div data-cm-margin={(showMargin && !own) || undefined} className={own ? 'grid items-start max-lg:!grid-cols-1' : showMargin ? 'grid items-start gap-6' : ''}
-        style={own ? { gridTemplateColumns: columns ?? `minmax(0,1fr) ${MARGIN}px`, columnGap: gap, rowGap: 40 } : showMargin ? { gridTemplateColumns: `minmax(0,1fr) ${MARGIN}px` } : undefined}>
+      <div className={pageAside ? 'grid items-start max-lg:!grid-cols-1' : ''} style={pageAside ? { gridTemplateColumns: columns ?? 'minmax(0,1fr) 272px', columnGap: gap, rowGap: 40 } : undefined}>
         <div ref={root} data-cm-root data-ck={rootKey} data-ck-kind="text" className={`relative min-w-0 ${contentClassName}`} onClick={onClick}>
           {children}
-          <Marks geo={geo} open={open} activeId={activeId} onOpen={(id) => { if (cm.wide) { cm.setActive(id); if (cm.side) cm.setSide('comments') } else cm.openPanel(id) }} />
+          <Marks geo={geo} open={open} activeId={activeId} onOpen={openThread} />
         </div>
-        {own && !showMargin && pageAside}
-        {showMargin && (
-          <aside ref={aside} aria-label="Comments" className="relative min-w-0" style={{ minHeight: bottom }}>
-            {items.map((it) => {
-              if (!geo[it.id]) return null
-              const t = open.find((x) => x.id === it.id)
-              const active = it.id === activeId
-              return (
-                <div key={it.id} ref={(el) => { cards.current[it.id] = el }} data-thread={it.id}
-                  onClick={() => t && !active && cm.setActive(it.id)}
-                  onKeyDown={(e) => { if (e.key === 'Escape' && active && t && !e.defaultPrevented) cm.setActive(null) }}
-                  className={`cm-card absolute left-0 right-0 rounded-xl border bg-raised p-3 ${active ? 'cm-card-active' : 'cursor-pointer'}`}
-                  style={{ top: laid[it.id] ?? geo[it.id].top }}>
-                  {it.id === DRAFT ? <DraftCard /> : <ThreadCard thread={t} active={active} />}
-                </div>
-              )
-            })}
-          </aside>
-        )}
+        {pageAside}
       </div>
+      <CommentPopover rootRef={root} />
       <SelectionToolbar rootRef={root} />
     </div>
   )

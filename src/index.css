@@ -1106,8 +1106,8 @@ html[data-theme="dark"] { --nc-unread: #3CCB7F; }
 }
 .nc-scroll { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 56px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 56px), transparent); }
 
-/* Comments (design/comments): the highlight on a commented selection, the ring on a commented cell / chart point, and
-   the margin card's edge. Ink only (no hue), stronger when the thread is active. Cards use the popover surface
+/* Comments (design/comments): the highlight on a commented selection and the ring on a commented cell / chart point.
+   At rest: ink only (no hue). The one being written or read: the soft blue below (--cm-sel). Cards use the popover surface
    (--color-raised, the hairline, a soft lift in light; a border only in dark). */
 :root {
   --cm-hl: color-mix(in srgb, var(--ink) 9%, transparent);
@@ -1138,17 +1138,41 @@ html[data-theme="dark"] {
   }
 }
 ::highlight(cm) { background-color: var(--cm-hl); }
-::highlight(cm-active) { background-color: var(--cm-hl-active); text-decoration: underline 1.5px var(--ink); text-underline-offset: 3px; }
-.cm-card { border-color: var(--cm-edge); box-shadow: var(--cm-lift); transition: top 200ms var(--fc-ease-out), transform 200ms var(--fc-ease-out), border-color 150ms ease-out, box-shadow 150ms ease-out; }
-.cm-card:hover { border-color: var(--color-line-strong); }
-.cm-card-active, .cm-card-active:hover { border-color: var(--cm-edge-active); box-shadow: var(--cm-lift-active); transform: translateX(-12px); }
+::highlight(cm-active) { background-color: var(--cm-sel-strong); }
 .cm-ring { box-shadow: 0 0 0 1.5px var(--cm-ring); background: var(--cm-hl); transition: box-shadow 150ms ease-out; }
-.cm-ring-active { box-shadow: 0 0 0 2px var(--cm-ring-active); }
+.cm-ring-active { box-shadow: 0 0 0 2px var(--cm-sel-ring); background: var(--cm-sel); }
 .cm-mark { background: var(--color-raised); color: var(--color-stone-700); box-shadow: 0 0 0 1px var(--color-line-strong); transition: background-color 150ms ease-out, color 150ms ease-out; }
 .cm-mark:hover, .cm-mark-active { background: var(--ink); color: var(--on-ink); box-shadow: none; }
 .cm-pop { animation: cm-pop 140ms var(--fc-ease-out) both; }
 @keyframes cm-pop { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .cm-card, .cm-ring, .cm-mark { transition: none; } .cm-pop { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .cm-ring, .cm-mark { transition: none; } .cm-pop, .cm-popover { animation: none; } }
+
+/* The comment popover and what it is about (owner, 2026-12-03: "the selection gets a soft blue highlight … rounded card,
+   our dark/light tokens, soft shadow"). The blue is the system's one blue (--send) as a tint: a new use of it, not a new
+   colour. It marks only what is selected or open right now (the live selection, the comment being written, the thread
+   being read, a cell or point pointed at); a saved highlight at rest stays the ink tint (--cm-hl). */
+:root {
+  --cm-sel: color-mix(in srgb, var(--send) 18%, transparent);
+  --cm-sel-strong: color-mix(in srgb, var(--send) 26%, transparent);
+  --cm-sel-ring: color-mix(in srgb, var(--send) 72%, transparent);
+  --cm-pop-shadow: 0 12px 32px rgb(16 24 40 / .12), 0 2px 6px rgb(16 24 40 / .06);
+}
+html[data-theme="dark"] {
+  --cm-sel: color-mix(in srgb, var(--send) 36%, transparent);
+  --cm-sel-strong: color-mix(in srgb, var(--send) 50%, transparent);
+  --cm-sel-ring: color-mix(in srgb, var(--send) 60%, #FFFFFF);
+  --cm-pop-shadow: 0 14px 36px rgb(0 0 0 / .5);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --cm-sel: color-mix(in srgb, var(--send) 36%, transparent);
+    --cm-sel-strong: color-mix(in srgb, var(--send) 50%, transparent);
+    --cm-sel-ring: color-mix(in srgb, var(--send) 60%, #FFFFFF);
+    --cm-pop-shadow: 0 14px 36px rgb(0 0 0 / .5);
+  }
+}
+.cm-popover { box-shadow: var(--cm-pop-shadow); animation: cm-pop 140ms var(--fc-ease-out) both; }
+.cm-pop-rows { scrollbar-width: thin; }
 
 /* Ask AI and the live selection (design/comments, owner 2026-12-02: "Ask AI is the one accent-coloured button", the
    selection in "our soft accent"). The accent is the Reports send blue (--send), the one blue already in the system;
@@ -1170,6 +1194,6 @@ html[data-theme="dark"] {
     --ai-soft: color-mix(in srgb, var(--send) 30%, transparent);
   }
 }
-[data-cm-root] ::selection { background-color: var(--ai-soft); }
-::highlight(cm-live) { background-color: var(--ai-soft); }
+[data-cm-root] ::selection { background-color: var(--cm-sel); }
+::highlight(cm-live) { background-color: var(--cm-sel); }
 ::highlight(cm-del) { background-color: var(--ai-soft); text-decoration: line-through 1.5px var(--color-stone-500); color: var(--color-stone-500); }

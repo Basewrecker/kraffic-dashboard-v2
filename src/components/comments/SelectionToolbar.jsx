@@ -2,7 +2,11 @@
 // Select text (or point at / click a commentable cell or chart point): a small bar appears just above the selection and
 // follows it while the page scrolls. Read-only pages: Copy | Comment | Ask AI ("Explain this", "Why did this change?").
 // The content draft (editable): Bold · Italic · Link | Comment | Ask AI (Rewrite, Shorten, Make it clearer, Match brand
-// guidelines). Comment opens the margin card. Ask AI is the one accent button; the live selection has the soft accent.
+// guidelines). Ask AI is the one accent button; the live selection is the soft blue.
+// Comments (owner, 2026-12-03): from 768px a selection opens the comment popover itself, right under it
+// (CommentPopover.jsx), and a click on a cell or chart point does the same, so the bar has no Comment button there and
+// shows only when it has something else to offer (format, Ask AI). Narrower: the bar keeps Copy | Comment, and Comment
+// opens the box in the Comments sheet.
 // Keyboard: Tab from a selection moves into the bar; ← → move between buttons; Enter acts; Esc closes (a menu first).
 // ⌘/Ctrl + B / I format the draft; ⌘/Ctrl + Alt + M comments.
 // The bar's size and surface are the menus' (ActionMenu): 32px buttons in a 4px-padded rounded-lg raised box.
@@ -30,6 +34,9 @@ export default function SelectionToolbar({ rootRef }) {
   const edit = cm.ai?.variant === 'edit'
   const hasAi = !!cm.ai
   const canComment = cm.canStart
+  // the popover comes with the selection (wide): the bar is for what else can be done, and is left out when that is nothing
+  const inline = canComment && cm.wide
+  const showBar = edit || hasAi || !cm.wide
   const [cand, setCand] = useState(null) // { anchor, range?, el?, from: 'select' | 'hover' | 'click' | 'url' }
   const [mode, setMode] = useState('bar') // bar · menu · link · answer · suggest
   const [result, setResult] = useState(null)
@@ -44,22 +51,33 @@ export default function SelectionToolbar({ rootRef }) {
   // the selection → a candidate; a collapsed selection closes the bar (unless a menu, field or card is open)
   useEffect(() => {
     let t = 0
+    let down = false // the mouse is still dragging the selection out: wait for it to be let go
     const onSel = () => {
       clearTimeout(t)
+      if (down) return
       t = setTimeout(() => {
         const s = anchorFromSelection(rootRef.current)
         const { mode: m, cand: c } = live.current
+        const f = fns.current
+        const inPop = !!document.activeElement?.closest?.('[data-cm-popover]')
         if (s) {
           const r = window.getSelection().getRangeAt(0).cloneRange()
           if (c?.from === 'select' && m !== 'bar' && sameAnchor(c.anchor, s.anchor)) return
           setCand({ anchor: s.anchor, range: r, from: 'select' }); setMode('bar'); setResult(null)
-        } else if (c && m === 'bar' && c.from !== 'hover' && !bar.current?.contains(document.activeElement)) close()
-      }, 120)
+          // the comment popover opens with the selection, without taking the keyboard; a comment being typed stays
+          if (f.inline && !f.dirty.current && !sameAnchor(f.draft?.anchor, s.anchor)) f.startDraft(s.anchor, { focus: false, live: true })
+        } else {
+          if (c && m === 'bar' && c.from !== 'hover' && !bar.current?.contains(document.activeElement)) close()
+          // the selection is gone and its popover was never clicked into: it goes too
+          if (f.draft?.live && !f.dirty.current && !inPop) f.cancelDraft()
+        }
+      }, 160)
     }
+    const onPointer = (e) => { down = e.type === 'pointerdown' && !e.target.closest?.('[data-cm-popover], [data-cm-keep]'); if (e.type !== 'pointerdown') onSel() }
     const onKey = (e) => {
       const { cand: c, mode: m } = live.current
       const mod = e.metaKey || e.ctrlKey
-      if (mod && e.altKey && e.code === 'KeyM') { const a = fns.current.canComment ? anchorFromSelection(rootRef.current) : null; if (a) { e.preventDefault(); fns.current.comment(a.anchor) } return }
+      if (mod && e.altKey && e.code === 'KeyM') { const a = fns.current.canComment ? anchorFromSelection(rootRef.current) : null; if (a) { e.preventDefault(); fns.current.comment(a.anchor, true) } return }
       if (edit && mod && !e.altKey && (e.key === 'b' || e.key === 'i')) {
         const a = anchorFromSelection(rootRef.current)
         if (a) { e.preventDefault(); fns.current.format(a.anchor, e.key === 'b' ? 'bold' : 'italic') }
@@ -84,9 +102,12 @@ export default function SelectionToolbar({ rootRef }) {
     document.addEventListener('selectionchange', onSel)
     document.addEventListener('keydown', onKey)
     document.addEventListener('pointerdown', onDown, true)
+    document.addEventListener('pointerdown', onPointer, true)
+    document.addEventListener('pointerup', onPointer, true)
+    document.addEventListener('pointercancel', onPointer, true)
     window.addEventListener('scroll', follow, true)
     window.addEventListener('resize', follow)
-    return () => { clearTimeout(t); document.removeEventListener('selectionchange', onSel); document.removeEventListener('keydown', onKey); document.removeEventListener('pointerdown', onDown, true); window.removeEventListener('scroll', follow, true); window.removeEventListener('resize', follow) }
+    return () => { clearTimeout(t); document.removeEventListener('selectionchange', onSel); document.removeEventListener('keydown', onKey); document.removeEventListener('pointerdown', onDown, true); document.removeEventListener('pointerdown', onPointer, true); document.removeEventListener('pointerup', onPointer, true); document.removeEventListener('pointercancel', onPointer, true); window.removeEventListener('scroll', follow, true); window.removeEventListener('resize', follow) }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   // a commentable cell or chart point: pointing at it (or clicking it) opens the read-only bar on it
@@ -108,7 +129,9 @@ export default function SelectionToolbar({ rootRef }) {
     }
     const click = (e) => {
       const el = pointTarget(r, e.target)
-      if (el && !cm.here.some((t) => t.status !== 'resolved' && t.anchor.key === el.getAttribute('data-ck'))) setCand({ anchor: anchorOfElement(el), el, from: 'click' })
+      if (!el || cm.here.some((t) => t.status !== 'resolved' && t.anchor.key === el.getAttribute('data-ck'))) return
+      // a click on a cell or chart point with no thread yet: the comment popover (wide), else the bar
+      if (fns.current.inline) { if (!fns.current.dirty.current) fns.current.comment(anchorOfElement(el)) } else setCand({ anchor: anchorOfElement(el), el, from: 'click' })
     }
     r.addEventListener('pointerover', over)
     r.addEventListener('pointerout', out)
@@ -148,7 +171,9 @@ export default function SelectionToolbar({ rootRef }) {
     return () => clearTimeout(t)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const comment = (anchor) => { if (!canComment) return; window.getSelection()?.removeAllRanges(); close(); cm.startDraft(anchor) }
+  // start a comment and put the keyboard in its box. keep: the selection stays (the shortcut on a selection whose
+  // popover is already open)
+  const comment = (anchor, keep = false) => { if (!canComment) return; if (!keep || !cm.wide) window.getSelection()?.removeAllRanges(); close(); cm.startDraft(anchor) }
   const format = (anchor, mark, href) => {
     const ok = cm.ai?.format?.(anchor, mark, href)
     if (!ok) cm.toast(mark === 'link' ? 'Couldn’t add the link here' : 'Couldn’t format this selection')
@@ -168,7 +193,7 @@ export default function SelectionToolbar({ rootRef }) {
     setResult({ id, label: EDIT_ACTIONS.find((x) => x.id === id)?.label, before: text, ...s }); setMode('suggest')
   }
   const fns = useRef({})
-  fns.current = { comment, format, act, hasAi, edit, canComment }
+  fns.current = { comment, format, act, hasAi, edit, canComment, inline, draft: cm.draft, dirty: cm.dirty, startDraft: cm.startDraft, cancelDraft: cm.cancelDraft }
   const copy = () => {
     const text = cand.range ? cand.range.toString() : cand.anchor.quote
     try { navigator.clipboard?.writeText(text) } catch { /* no clipboard */ }
@@ -220,14 +245,14 @@ export default function SelectionToolbar({ rootRef }) {
   return createPortal(
     <>
       {/* a cell or chart point being acted on: the soft accent with a ring (text has the selection itself) */}
-      {!cand.range && <span aria-hidden className={`pointer-events-none fixed z-[74] ${cand.anchor.kind === 'chart-point' ? 'rounded-full' : 'rounded-[10px]'} bg-[var(--ai-soft)] ring-2 ring-[var(--ai)]`}
+      {!cand.range && <span aria-hidden className={`pointer-events-none fixed z-[74] ${cand.anchor.kind === 'chart-point' ? 'rounded-full' : 'rounded-[10px]'} bg-[var(--cm-sel)] ring-2 ring-[var(--cm-sel-ring)]`}
         style={{ left: rect.left - 3, top: rect.top - 3, width: rect.width + 6, height: rect.height + 6 }} />}
-      {(mode === 'bar' || mode === 'menu' || mode === 'link') && (
+      {showBar && (mode === 'bar' || mode === 'menu' || mode === 'link') && (
         <div ref={bar} data-cm-keep data-cm-toolbar onMouseDown={(e) => { if (e.target.tagName !== 'INPUT') e.preventDefault() }}
           onMouseEnter={() => clearTimeout(hideT.current)}
           className="cm-pop fixed z-[75] rounded-lg border border-line bg-raised p-1 shadow-md" style={{ left: x, top: y }}>
           {mode === 'link' ? <LinkField onApply={(href) => format(cand.anchor, 'link', href)} onCancel={() => setMode('bar')} /> : (
-            <div data-bar role="toolbar" aria-label={[edit ? 'Format' : 'Copy', canComment && 'comment', hasAi && 'ask AI'].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' or $1')} onKeyDown={onBarKey} className="flex items-center gap-0.5">
+            <div data-bar role="toolbar" aria-label={[edit ? 'Format' : 'Copy', canComment && !inline && 'comment', hasAi && 'ask AI'].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' or $1')} onKeyDown={onBarKey} className="flex items-center gap-0.5">
               {edit ? (
                 <>
                   <button type="button" onClick={() => format(cand.anchor, 'bold')} aria-label="Bold" title="Bold (⌘B)" className={icon} tabIndex={0}><Bold size={15} strokeWidth={2.25} aria-hidden /></button>
@@ -235,7 +260,7 @@ export default function SelectionToolbar({ rootRef }) {
                   <button type="button" data-link onClick={() => act('link')} aria-label="Link" title="Link" className={icon} tabIndex={-1}><Link2 size={15} aria-hidden /></button>
                 </>
               ) : <button type="button" onClick={copy} className={plain} tabIndex={0}><Copy size={14} aria-hidden />Copy</button>}
-              {canComment && <><Sep /><button type="button" onClick={() => comment(cand.anchor)} className={plain} tabIndex={-1} title="Comment (⌘⌥M)"><MessageSquarePlus size={15} aria-hidden />Comment</button></>}
+              {canComment && !inline && <><Sep /><button type="button" onClick={() => comment(cand.anchor)} className={plain} tabIndex={-1} title="Comment (⌘⌥M)"><MessageSquarePlus size={15} aria-hidden />Comment</button></>}
               {hasAi && <><Sep /><button type="button" data-ask onClick={() => setMode(mode === 'menu' ? 'bar' : 'menu')} aria-haspopup="menu" aria-expanded={mode === 'menu'} className={accent} tabIndex={-1}><Sparkles size={14} aria-hidden />Ask AI</button></>}
             </div>
           )}

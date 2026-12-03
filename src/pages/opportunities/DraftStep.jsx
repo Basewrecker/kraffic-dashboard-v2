@@ -90,7 +90,7 @@ export default function DraftStep({ res, competitors, session, setSession, full 
       : writing
   }
   return (
-    <CommentsProvider docId={`content:${res.prompt}`} title={res.prompt} ai={ai} side="aside">
+    <CommentsProvider docId={`content:${res.prompt}`} title={res.prompt} ai={ai}>
     <div className="relative motion-safe:animate-[fade-in_.24s_ease-out]">
       {edit ? <DraftEditor res={res} value={edit} onChange={setEdit} />
         : <DraftView comments res={res} competitors={competitors} ticked={ticked} onTick={tick} arriving={arriving} onRecheck={onRecheck} resolve={resolve} guidelines={guidelines} />}

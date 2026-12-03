@@ -5,6 +5,52 @@ saved past a reload and no email goes out. Nothing here goes to the app until th
 (`/Volumes/Files/kraffic-design/comments/`). The Technical GEO Audit page (being renamed "GEO Tech Audit") is being
 redesigned on another branch; it will take the same layer once that lands (see "Adding comments to a page").
 
+## The comment popover (owner, 2026-12-03) — replaces the margin column
+Owner: "restyle the comment box to match this pattern (the inline comment popover in Claude's own app)". Where the
+sections below still say "margin card" or "margin column", read "the popover": there is no 272px margin any more.
+
+- **Select text** → the selection is a soft blue and a 360px popover opens right under it (above when there is no room
+  under), left edge on the last line's start. It does not take the keyboard, so the selection can still be copied; Tab
+  or a click moves into it. A click on a cell or chart point with no thread opens the same popover on it.
+- **A new comment**: the selected text quoted (muted, thin left bar, 2 lines then "…"), ✕ top right, then one box,
+  placeholder **"Add a comment"**, growing to 8 lines, with @ (mention) and the send arrow at its right.
+  **Enter** sends, **Shift + Enter** is a new line, **Esc** closes. On a touch keyboard Enter is a new line.
+- **After sending** the same card is the thread: quote, **Resolve (✓) and Close (✕) icons top right**, each comment
+  (24px avatar, name, time on one line, the words, ⋯ for Edit / Delete on your own), then a box with placeholder
+  **"Reply"**. Resolved: the popover closes; the thread is in the panel under Resolved, with Reopen.
+- **Opening a thread**: click its highlight, ring or marker. One popover at a time.
+- **Closing**: Esc, ✕, or a click outside. A new comment with words typed stays open on a click outside (only Esc or ✕
+  drop it); an untouched one goes when the selection goes.
+- **Follows the anchor** on every scroll and resize; hidden while the anchor is outside the window. A thread opened
+  from a link (`?thread=`, the bell) is scrolled into view first.
+- **Failed save**: the words stay, the box has a red edge and "Couldn’t save. Your words are kept: send again."; the
+  arrow sends again. A failed resolve / reply / edit: the existing line with Retry.
+- **From 768px** (`WIDE` is now `(min-width: 768px)`). Narrower: the Comments sheet holds the box and the thread, as
+  before, with the new box.
+- **The toolbar** shows only when it has something besides Comment: Bold · Italic · Link on the draft, Ask AI where the
+  page passes `ai`. With neither (Benchmarking in v1) there is no bar from 768px, only the popover. Below 768px the
+  bar keeps Copy | Comment. ⌘/Ctrl + Alt + M puts the keyboard in the popover's box.
+- **The Comments button always opens the panel**, on every page and width (the draft no longer swaps its right column;
+  `side` prop and `?side=comments` are gone). So resolved threads can be seen and reopened on a wide draft, and the
+  draft's checks column always stays.
+- **`store.notifies === false`** (mock: `&notify=0`): the panel's footer line is left out and the toast is the verb
+  alone ("Comment added").
+
+Colour (to confirm): the blue is `--send`, the one blue already in the system, as a tint: `--cm-sel` (18% light / 36%
+dark) for the live selection, a pointed-at cell and the comment being written; `--cm-sel-strong` for the open thread's
+text; `--cm-sel-ring` for the ring on an open cell or point. Saved highlights at rest stay the ink tint (`--cm-hl`).
+This is a new exception to "no colour except green for connected and red for drops" and to comments decision 1 ("ink
+tints, no yellow"). These no longer use `--ai` / `--ai-soft`, so they don't depend on Ask AI being there.
+
+Files: `CommentPopover.jsx` (new), `logic.js` `placePopover` (replaces `layoutCards`; tested), `Composer.jsx`,
+`parts.jsx` (`ThreadCard` / `DraftCard` mode `pop` | `panel`), `CommentsSurface.jsx` (no margin), `SelectionToolbar.jsx`,
+`CommentsProvider.jsx` (`startDraft(anchor, { focus, live })`, `notifies`, `dirty`), `index.css` (`--cm-sel*`,
+`.cm-popover`; `.cm-card*` removed). Screenshots: `/Volumes/Files/kraffic-design/comments/popover/`
+(`_sync-tools/comments-pop-shots.mjs`, which also prints eight CHECK lines for the keyboard and the scroll).
+
+Not decided by the owner: whether the panel stays as the only place for resolved and older-version threads (built so);
+popover under the selection rather than to its right; 768px as the floor; the @ button in the box.
+
 ## What it does
 
 - **Start a comment.** Select any text in the report, or point at (or click) a commentable table cell or chart point:

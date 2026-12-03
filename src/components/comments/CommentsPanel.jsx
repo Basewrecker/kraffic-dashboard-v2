@@ -1,3 +1,4 @@
+// The header's count and the side panel (every thread: open, resolved, on other versions; the popover shows one).
 // The header's count and the side panel. The panel is the site's right drawer (DrawerShell: a bottom sheet on phones):
 // Open / Resolved / Mine, every thread on this version, a new comment's box when there's no margin, the version note,
 // then the threads on other versions, by version: they can be replied to and resolved here (no new ones, and no
@@ -18,10 +19,10 @@ export function CommentsButton({ className }) {
   const cm = useComments()
   const n = cm.counts.open
   return (
-    // a page with its own right column (the draft): on wide screens the button swaps that column for the comments
-    <button type="button" onClick={() => (cm.side && cm.wide ? cm.setSide(cm.side === 'comments' ? 'aside' : 'comments') : cm.openPanel())}
-      aria-pressed={cm.side && cm.wide ? cm.side === 'comments' : undefined} aria-label={n ? `Comments, ${n} open` : 'Comments'} data-comments-button
-      className={`${className ?? 'inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border border-line bg-raised px-3 text-[13px] leading-[18px] font-medium text-stone-900 outline-none transition-colors duration-150 hover:bg-tint focus-visible:ring-2 focus-visible:ring-focus'} aria-pressed:bg-tint aria-pressed:text-stone-900`}>
+    // every page: the button opens the panel (a page with its own right column keeps that column)
+    <button type="button" onClick={() => cm.openPanel()}
+      aria-label={n ? `Comments, ${n} open` : 'Comments'} data-comments-button
+      className={`${className ?? 'inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border border-line bg-raised px-3 text-[13px] leading-[18px] font-medium text-stone-900 outline-none transition-colors duration-150 hover:bg-tint focus-visible:ring-2 focus-visible:ring-focus'}`}>
       <MessageSquare size={15} aria-hidden className="text-stone-600" />Comments{n > 0 && <span className="tabular-nums text-stone-500">{n}</span>}
     </button>
   )
@@ -64,6 +65,7 @@ export default function CommentsPanel() {
   const empty = EMPTY[cm.filter === 'open' && !cm.canStart ? 'openRead' : cm.filter]
   const close = () => { drawer.close(); if (q.get('thread')) setTimeout(() => setParams({ thread: null }), 0) }
   const show = (id) => { close(); setTimeout(() => cm.showOnPage(id), 260) }
+  const note = notifyNote({ email: cm.email, canWrite: cm.canWrite, notifies: cm.notifies })
   const meta = one
     ? <button type="button" onClick={() => setParams({ thread: null })} className="-ml-1 inline-flex items-center gap-1 rounded px-1 font-medium text-stone-600 outline-none hover:text-stone-900 focus-visible:ring-2 focus-visible:ring-focus"><ArrowLeft size={13} aria-hidden />All comments</button>
     : (
@@ -75,13 +77,13 @@ export default function CommentsPanel() {
     )
   return (
     <DrawerShell drawer={{ ...drawer, close }} title="Comments" meta={meta}
-      footer={<span className="text-[12px] leading-4 text-stone-500">{notifyNote({ email: cm.email, canWrite: cm.canWrite })}</span>}>
+      footer={note ? <span className="text-[12px] leading-4 text-stone-500">{note}</span> : undefined}>
       <div className="flex flex-col pt-4">
         {v.viewingOld && <p className="mb-4 rounded-lg bg-tint px-3 py-2 text-[13px] leading-[18px] text-stone-700">{v.note}{cm.openVersion && <> <button type="button" onClick={() => cm.openVersion(v.latest.id)} className="inline-flex items-center gap-1 font-medium text-stone-900 underline-offset-4 hover:underline">Open the {v.latest.label} version<ArrowRight size={13} aria-hidden /></button></>}</p>}
         {cm.draft && !cm.wide && !one && (
           <section aria-label="New comment" className="mb-2 border-b border-line pb-5"><DraftCard mode="panel" /></section>
         )}
-        {one ? <div className="py-1"><ThreadCard thread={one} active mode="panel" noShow={oneElsewhere} /></div>
+        {one ? <div className="py-1"><ThreadCard thread={one} mode="panel" noShow={oneElsewhere} /></div>
           : sorted.length === 0 && others.length === 0 && !(cm.draft && !cm.wide)
             ? (
               <div className="flex flex-col items-center px-4 py-14 text-center">

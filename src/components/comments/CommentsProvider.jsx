@@ -1,7 +1,7 @@
 // Comments (design/comments, mock only): Google Docs-style comments on a page. Drop-in, four pieces:
 //   <CommentsProvider docId="r-ds-week" title="Weekly summary">     the threads of one document (a report, Benchmarking)
 //     <CommentsButton />                                              the header's count; opens the side panel
-//     <CommentsSurface>{the page's content}</CommentsSurface>         highlights, the Comment button, the margin cards
+//     <CommentsSurface>{the page's content}</CommentsSurface>         highlights, and the popover beside a selection or a thread
 //     <CommentsPanel />                                               every thread: Open / Resolved / Mine (a sheet on phones)
 //   </CommentsProvider>
 // and anchorProps(kind, key, label) (./anchors) on what can be commented on. See docs/comments-design.md.
@@ -22,13 +22,14 @@ export const useComments = () => useContext(Ctx)
 export const nowIso = commentsNow
 // a comment's time, against the store's clock, in the store's zone (the app: the viewer's own)
 export const whenAt = (iso) => when(iso, commentsNow(), commentsZone)
-export const WIDE = '(min-width: 1280px)' // the margin shows from here; below it, the panel / sheet holds the threads
+export const WIDE = '(min-width: 768px)' // the popover beside the anchor shows from here; below it, the Comments sheet holds the box and the thread
 // what a change that isn't typed (so has no box to keep the text in) says when it can't be saved
 export const FAILED = { resolve: 'Couldn’t resolve this.', reopen: 'Couldn’t reopen this.', delete: 'Couldn’t delete this.' }
 
 // ai: the page's Ask AI and editing adapter: { variant: 'read' | 'edit', fact(anchor) (read), format(anchor, mark, href),
 //   suggest(kind, text), apply(anchor, text) → undo (edit) }. No ai: the toolbar is Copy | Comment, with no Ask AI.
-// side: a page with its own right column starts on it ('aside').
+// notifies (the store's, default true): false while nothing is sent yet (no bell, no email): the lines that say who
+//   hears about a comment are left out.
 // canWrite (default true): false makes the layer read only: threads can be read, nothing can be added or changed.
 // canStart (default true): false keeps reply, resolve and reopen but starts no new thread (no Comment button, shortcut or
 //   new-comment box). An older version on screen is always like this (owner's decision 6).
@@ -36,7 +37,7 @@ export const FAILED = { resolve: 'Couldn’t resolve this.', reopen: 'Couldn’t
 // version: the id of the version on screen, for a page that knows it without `?version=` in its address (the app). It
 //   takes the place of the URL read; the store's `version` field does the same when the page passes none. Neither given:
 //   `?version=`, else the newest.
-export default function CommentsProvider({ docId, title, ai: aiProp = null, side: side0 = null, canWrite: canWriteProp = true, canStart: canStartProp = true, email: emailProp, version: versionProp, children }) {
+export default function CommentsProvider({ docId, title, ai: aiProp = null, canWrite: canWriteProp = true, canStart: canStartProp = true, email: emailProp, version: versionProp, children }) {
   const q = useParams()
   const store = useCommentsStore(docId)
   const { threads, seed } = store
@@ -44,13 +45,14 @@ export default function CommentsProvider({ docId, title, ai: aiProp = null, side
   const view = versionView(threads, store.versions, onScreen(versionProp, store.version, q.get('version')))
   const canStart = canWrite && canStartProp && store.canStart !== false && !view.viewingOld
   const email = emailProp ?? !!store.email
+  const notifies = store.notifies !== false
+  const dirty = useRef(false) // a new comment has words typed (the popover: a click outside doesn't close it)
   const ai = store.ai === false ? null : aiProp
   const [activeId, setActive] = useState(() => q.get('thread') ?? seed.activeId)
   const [draft, setDraft] = useState(seed.draft && canStart ? { anchor: seed.draft, text: seed.draftText, error: !!seed.draftError } : null)
   const [editing, setEditing] = useState(seed.editing)
   const [confirm, setConfirm] = useState(seed.confirm)
   const [failed, setFailed] = useState(seed.failed ?? {}) // threadId → { what: 'resolve' | 'reopen' | 'delete', cid? }
-  const [side, setSide] = useState(() => (side0 && (q.get('side') === 'comments' || seed.draft || q.get('thread')) ? 'comments' : side0))
   const [filter, setFilter] = useState(() => (['open', 'resolved', 'mine'].includes(q.get('filter')) ? q.get('filter') : 'open'))
   // a new scenario from the URL (the states index): start again from it
   const prevSeed = useRef(seed)
@@ -71,7 +73,7 @@ export default function CommentsProvider({ docId, title, ai: aiProp = null, side
   // who hears about a comment: the people mentioned and, for a reply, whoever started the thread
   const notify = (body, verb, starterId = null) => {
     const mentioned = mentionIds(body).filter((id) => id !== me).map((id) => byId[id]).filter(Boolean)
-    const line = notifyLine(verb, { mentioned, starter: starterId && starterId !== me ? byId[starterId] ?? null : null, email })
+    const line = notifyLine(verb, { mentioned, starter: starterId && starterId !== me ? byId[starterId] ?? null : null, email, notifies })
     toast(line, line === verb ? {} : { duration: 4000 })
   }
   const clearFailed = (id) => setFailed((f) => { const { [id]: _, ...rest } = f; return rest })
@@ -84,12 +86,11 @@ export default function CommentsProvider({ docId, title, ai: aiProp = null, side
   // a thread's anchor, scrolled into view and made active
   const showOnPage = useCallback((id) => {
     setActive(id)
-    if (side) setSide('comments')
     const t = threads.find((x) => x.id === id)
     const r = t && resolveAnchor(surface.current, t.anchor)
     const el = r?.range ? r.range.startContainer.parentElement : r?.el
     el?.scrollIntoView?.({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
-  }, [threads, side])
+  }, [threads])
 
   const setStatus = (id, status, quiet = false) => {
     const what = status === 'resolved' ? 'resolve' : 'reopen'
@@ -109,21 +110,23 @@ export default function CommentsProvider({ docId, title, ai: aiProp = null, side
   }
 
   const api = {
-    docId, title, ai, canWrite, canStart, email, side, setSide, threads, here, listed, view, versions: store.versions, people, byId, me, wide, surface,
+    docId, title, ai, canWrite, canStart, email, notifies, dirty, threads, here, listed, view, versions: store.versions, people, byId, me, wide, surface,
     mentionable: mentionable(people, { email }).filter((p) => p.id !== me),
     openVersion: store.openVersion ?? null,
     activeId, setActive, draft, setDraft, editing, setEditing, confirm, setConfirm, filter, setFilter, toast, failed,
     counts: counts(here, me), panelCounts: counts(listed, me),
     openPanel, showOnPage,
-    // a selection's Comment button: a draft card (the margin), or the composer in the panel / sheet
-    startDraft: (anchor) => { if (!canStart) return; setDraft({ anchor, text: '' }); setActive(null); if (side) setSide('comments'); if (!wide) openPanel() },
-    cancelDraft: () => setDraft(null),
+    // a new comment on a selection, a cell or a chart point: the popover beside it; on a narrow screen the box in the
+    // Comments sheet. live: it belongs to the selection still on the page and goes when the selection does (until it is
+    // clicked into). focus false: the popover opens without taking the keyboard (the selection can still be copied)
+    startDraft: (anchor, { focus = true, live = false } = {}) => { if (!canStart) return; dirty.current = false; setDraft({ anchor, text: '', focus, live, at: Date.now() }); setActive(null); if (!wide) openPanel() },
+    cancelDraft: () => { dirty.current = false; setDraft(null) },
     // post, reply and edit return the save's promise: the box keeps its text and shows "Couldn't save" when it rejects
     post: (text, picked) => {
       if (!draft) return Promise.resolve()
       const body = serializeMentions(text, picked)
       return store.createThread({ anchor: draft.anchor, version: view.shown?.id ?? null, body }).then((t) => {
-        setDraft(null); if (t?.id) setActive(t.id)
+        dirty.current = false; setDraft(null); if (t?.id) setActive(t.id)
         notify(body, 'Comment added')
       })
     },

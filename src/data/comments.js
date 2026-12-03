@@ -201,7 +201,6 @@ export const COMMENT_STATES = [
     ['AI suggestion: Match brand guidelines', `${D}?select=${enc(LONG)}&ask=brand`],
     ['Link field', `${D}?select=${enc('a ceramide moisturiser')}&ask=link`],
     ['Comment card open', `${D}?comments=compose`],
-    ['Comments column', `${D}?side=comments`],
   ] },
   { title: 'Selection toolbar: report and Benchmarking (read-only)', items: [
     ['Report: toolbar on a chart point', `${W}?select=${enc('point:report.history.named.you.Oct 26')}`],

@@ -1,39 +1,35 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { counts, filterThreads, findQuote, initialsOf, insertMention, layoutCards, mapOffsets, matchMembers, mentionIds, mentionQuery, mentionable, namesLine, notifyLine, notifyNote, occurrenceAt, otherVersionNote, otherVersionTitle, parseMentions, plainBody, serializeMentions, versionView, when, onScreen } from './logic.js'
+import { counts, filterThreads, findQuote, initialsOf, insertMention, mapOffsets, matchMembers, mentionIds, mentionQuery, mentionable, namesLine, notifyLine, notifyNote, occurrenceAt, placePopover, otherVersionNote, otherVersionTitle, parseMentions, plainBody, serializeMentions, versionView, when, onScreen } from './logic.js'
 import { ME, commentPeople, commentScenario, mentionsOf, repliesTo, SCENARIOS } from '../../data/comments.js'
 
-const overlap = (tops, items) => {
-  const s = items.map((x) => ({ a: tops[x.id], b: tops[x.id] + x.height })).sort((p, q) => p.a - q.a)
-  return s.some((x, i) => i > 0 && x.a < s[i - 1].b)
-}
-
-test('margin cards sit at their anchors when there is room', () => {
-  const items = [{ id: 'a', top: 0, height: 80 }, { id: 'b', top: 300, height: 80 }]
-  assert.deepEqual(layoutCards(items), { a: 0, b: 300 })
+const VIEW = { w: 1440, h: 900 }
+const SIZE = { w: 360, h: 180 }
+test('the popover sits under the selection, from its last line’s left edge', () => {
+  const one = [{ left: 400, top: 300, right: 620, bottom: 322 }]
+  assert.deepEqual(placePopover(one, SIZE, VIEW), { x: 400, y: 330, side: 'below', hidden: false })
+  // a selection over two lines: under the last line, from where that line starts
+  const two = [{ left: 700, top: 300, right: 1000, bottom: 322 }, { left: 320, top: 322, right: 480, bottom: 344 }]
+  assert.deepEqual(placePopover(two, SIZE, VIEW), { x: 320, y: 352, side: 'below', hidden: false })
 })
-test('margin cards are pushed down so none overlap, in anchor order', () => {
-  const items = [{ id: 'b', top: 40, height: 100 }, { id: 'a', top: 20, height: 100 }, { id: 'c', top: 60, height: 50 }]
-  const t = layoutCards(items, { gap: 8 })
-  assert.deepEqual(t, { a: 20, b: 128, c: 236 })
-  assert.equal(overlap(t, items), false)
+test('the popover stays inside the window: pulled in from the right edge, above when there is no room under', () => {
+  assert.equal(placePopover([{ left: 1300, top: 300, right: 1420, bottom: 322 }], SIZE, VIEW).x, 1440 - 360 - 8)
+  assert.equal(placePopover([{ left: -40, top: 300, right: 60, bottom: 322 }], SIZE, VIEW).x, 8)
+  const low = placePopover([{ left: 400, top: 800, right: 620, bottom: 822 }], SIZE, VIEW)
+  assert.deepEqual([low.side, low.y], ['above', 800 - 8 - 180])
+  // no room either way (a tall card on a short window): under, pushed up to fit
+  const tight = placePopover([{ left: 400, top: 100, right: 620, bottom: 122 }], { w: 360, h: 400 }, { w: 1440, h: 420 })
+  assert.deepEqual([tight.side, tight.y], ['below', 12])
 })
-test('the active card sits at its anchor; the ones above move up, the ones below move down', () => {
-  const items = [{ id: 'a', top: 200, height: 100 }, { id: 'b', top: 220, height: 100 }, { id: 'c', top: 240, height: 100 }]
-  const t = layoutCards(items, { gap: 8, activeId: 'b' })
-  assert.equal(t.b, 220)
-  assert.equal(t.a, 112)
-  assert.equal(t.c, 328)
-  assert.equal(overlap(t, items), false)
+test('the popover follows the anchor on scroll and hides once it has left the window', () => {
+  const at = (top) => placePopover([{ left: 400, top, right: 620, bottom: top + 22 }], SIZE, VIEW)
+  assert.equal(at(300).y - at(200).y, 100)
+  assert.equal(at(-60).hidden, true)
+  assert.equal(at(940).hidden, true)
+  assert.equal(at(10).hidden, false)
+  assert.equal(placePopover([], SIZE, VIEW), null)
+  assert.equal(placePopover([{ left: 0, top: 0, right: 0, bottom: 0 }], SIZE, VIEW), null)
 })
-test('cards pushed above the top start again from 0', () => {
-  const items = [{ id: 'a', top: 10, height: 100 }, { id: 'b', top: 20, height: 100 }]
-  const t = layoutCards(items, { gap: 8, activeId: 'b' })
-  assert.equal(t.a, 0)
-  assert.equal(t.b, 108)
-  assert.equal(overlap(t, items), false)
-})
-test('no cards: an empty layout', () => assert.deepEqual(layoutCards([]), {}))
 
 test('mentions are parsed out of a stored body', () => {
   const body = '@[Harsh Mehta](u2) can you check this with @[Jordan Lee](u3)?'
@@ -214,6 +210,10 @@ test('the panel’s footer follows what the page supports', () => {
   assert.equal(notifyNote(), 'An @mention notifies that person. A reply notifies whoever started the thread.')
   assert.equal(notifyNote({ email: true }), 'An @mention notifies that person here and by email. A reply notifies whoever started the thread.')
   assert.equal(notifyNote({ canWrite: false }), 'View only: you can read these comments, not add or change them.')
+  // nothing is sent yet (the app's first release: no bell, no email): no line, and the toast is the verb alone
+  assert.equal(notifyNote({ notifies: false }), null)
+  assert.equal(notifyNote({ notifies: false, canWrite: false }), 'View only: you can read these comments, not add or change them.')
+  assert.equal(notifyLine('Comment added', { mentioned: [{ id: 'u2', name: 'Harsh Mehta', status: 'active' }], notifies: false }), 'Comment added')
 })
 test('the bell: a reply to a thread you started, by someone else, that doesn’t also mention you', () => {
   const r = repliesTo(ME)

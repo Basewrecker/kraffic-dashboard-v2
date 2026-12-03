@@ -1,31 +1,28 @@
 // Comments: the pure rules (no DOM, no React), so they can be tested and ported as they are.
-//   layoutCards     where the margin cards sit: at their anchor's top, pushed apart so none overlap (Google Docs' rule)
+//   placePopover    where the comment popover sits: under its anchor (above when there is no room), inside the window
 //   mentions        "@[Harsh Mehta](u2)" in a stored body ↔ the text you type; the @query under the caret; who matches
 //   filters         Open / Resolved / Mine, and the counts
 //   versions        a thread belongs to the report version it was written on; a re-run leaves it there, with a note
 //   textOffsets     a quote's place in an element's text, mapped back to its text nodes (the highlight's range)
 //   when            "Today, 4:10 PM" · "Yesterday, 9:00 AM" · "Oct 27"
 
-// ---- the margin -------------------------------------------------------------------------------------------------------
-// items: [{ id, top (the anchor's top, px from the margin's top), height }], in any order. The active card sits exactly
-// at its anchor and the others make room around it: the ones above move up, the ones below move down. With no active
-// card, each card sits at its anchor or just under the one before. Nothing goes above 0. Returns { [id]: top }.
-export function layoutCards(items, { gap = 8, activeId = null } = {}) {
-  const list = [...items].sort((a, b) => a.top - b.top || String(a.id).localeCompare(String(b.id)))
-  const tops = list.map((x) => x.top)
-  const down = (from) => { for (let j = from; j < list.length; j++) if (j > 0) tops[j] = Math.max(list[j].top, tops[j - 1] + list[j - 1].height + gap) }
-  const ai = list.findIndex((x) => x.id === activeId)
-  if (ai < 0) {
-    tops[0] = Math.max(0, list[0]?.top ?? 0)
-    down(1)
-  } else {
-    tops[ai] = Math.max(0, list[ai].top)
-    down(ai + 1)
-    for (let j = ai - 1; j >= 0; j--) tops[j] = Math.min(list[j].top, tops[j + 1] - gap - list[j].height)
-    // pushed above the top: start again from 0 going down (the active card then sits as close to its anchor as it can)
-    if (list.length && tops[0] < 0) { tops[0] = 0; down(1) }
-  }
-  return Object.fromEntries(list.map((x, i) => [x.id, Math.round(tops[i])]))
+// ---- the popover ------------------------------------------------------------------------------------------------------
+// Where the comment popover sits (owner, 2026-12-03: "a small popover appears right next to it … follows the selection
+// on scroll"). rects: the anchor's boxes on screen, top to bottom [{ left, top, right, bottom }] (a selection's lines, a
+// cell, a chart point). Under the last line, from that line's left edge; above the first line when there is no room
+// under it and there is above; always inside the window. hidden: the anchor has scrolled out of the window.
+export function placePopover(rects, size, view, { gap = 8, pad = 8 } = {}) {
+  const list = (rects ?? []).filter((r) => r && r.right - r.left > 0 && r.bottom - r.top > 0)
+  if (!list.length) return null
+  const top = Math.min(...list.map((r) => r.top))
+  const bottom = Math.max(...list.map((r) => r.bottom))
+  const last = list.filter((r) => r.bottom === bottom).sort((p, q) => p.left - q.left)[0]
+  const x = Math.round(Math.max(pad, Math.min(last.left, view.w - size.w - pad)))
+  const fitsBelow = bottom + gap + size.h <= view.h - pad
+  const fitsAbove = top - gap - size.h >= pad
+  const side = fitsBelow || !fitsAbove ? 'below' : 'above'
+  const y = side === 'below' ? Math.max(pad, Math.min(bottom + gap, view.h - size.h - pad)) : top - gap - size.h
+  return { x, y: Math.round(y), side, hidden: bottom < 0 || top > view.h }
 }
 
 // ---- mentions ---------------------------------------------------------------------------------------------------------
@@ -194,7 +191,9 @@ export const mentionable = (people, { email = false } = {}) => people.filter((p)
 // The line a posted comment or reply shows ("Reply added. Harsh Mehta gets a notification.").
 //   mentioned  the people @mentioned (never you)        starter  who started the thread, for a reply to someone else's
 //   email      mentions also send an email (off in v1: the bell only). A reply's notification is the bell only, always.
-export function notifyLine(verb, { mentioned = [], starter = null, email = false } = {}) {
+// notifies false (the store: nothing is sent yet, no bell and no email): the verb alone.
+export function notifyLine(verb, { mentioned = [], starter = null, email = false, notifies = true } = {}) {
+  if (!notifies) return verb
   const active = mentioned.filter((p) => p.status !== 'pending')
   const pending = email ? mentioned.filter((p) => p.status === 'pending') : []
   const replyTo = starter && starter.status !== 'pending' && !mentioned.some((p) => p.id === starter.id) ? [starter] : []
@@ -213,6 +212,7 @@ export function otherVersionNote(g, shown, { canWrite = true } = {}) {
   return canWrite ? `${where} You can reply and resolve here.` : where
 }
 // The panel's footer: what the page's notifications really do
-export const notifyNote = ({ email = false, canWrite = true } = {}) => (canWrite
+// notifies false: no line at all (null) while the page can be written to
+export const notifyNote = ({ email = false, canWrite = true, notifies = true } = {}) => (!canWrite ? 'View only: you can read these comments, not add or change them.' : !notifies ? null : canWrite
   ? `An @mention notifies that person${email ? ' here and by email' : ''}. A reply notifies whoever started the thread.`
   : 'View only: you can read these comments, not add or change them.')

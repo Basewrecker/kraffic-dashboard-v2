@@ -11,6 +11,8 @@
 //   canWrite    false: read only (a superadmin's "view as", a read-only preview). The provider's canWrite prop wins when false.
 //   ai          false: no Ask AI on this page, whatever the page passes (v1: Copy and Comment only)
 //   email       true once a mention also sends an email (later step; v1: the bell only, active members only)
+//   notifies    false while nothing is sent at all yet (no bell, no email): the panel's footer line and the "… gets a
+//               notification" part of the toast are left out. Default true
 //   openVersion (versionId) => void, or null when the page has no way to open another version
 //   seed        what the page opens with { activeId, draft, draftText, draftError, editing, confirm, failed }: the mock's states
 //   createThread({ anchor, version, body }) → Promise<thread>     addReply(threadId, body) → Promise
@@ -24,7 +26,7 @@
 // fixed clock reads the same on every machine.
 //
 // The mock: nothing is saved past a reload. URL: ?comments=<scenario> (data/comments.js) · &write=0 (read only) · &start=0 (reply and resolve only) ·
-// &ai=0 (no Ask AI) · &email=1 (mentions also email) · &openv=0 (no way to open another version) · &fail=1 (every save fails)
+// &ai=0 (no Ask AI) · &email=1 (mentions also email) · &notify=0 (nothing is sent yet) · &openv=0 (no way to open another version) · &fail=1 (every save fails)
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useParams, setParams } from '../components/audit/parts'
 import { COMMENTS_NOW, ME, SCENARIOS, commentPeople, commentScenario } from './comments'
@@ -62,6 +64,7 @@ export function useCommentsStore(docId) {
     canStart: q.get('start') !== '0',
     ai: q.get('ai') !== '0',
     email: q.get('email') === '1',
+    notifies: q.get('notify') !== '0',
     openVersion: q.get('openv') === '0' ? null : (id) => setParams({ version: id === first ? null : id, thread: null }),
     seed,
     createThread: ({ anchor, version, body }) => {
