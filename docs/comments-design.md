@@ -13,8 +13,9 @@ redesigned on another branch; it will take the same layer once that lands (see "
   margin, lined up with the selection, and the selection keeps a stronger highlight.
 - **The box.** "Comment or add others with @". Typing `@` lists the workspace's team (Team page members): ↑ ↓ move,
   Enter or Tab picks, Esc closes the list; ⌘/Ctrl + Enter posts; Esc cancels. A picked person becomes a mention
-  (stored as `@[Name](userId)`), shown as a soft ink tint. Posting with a mention says who gets a notification and an
-  email (a pending invite: the email only).
+  (stored as `@[Name](userId)`), shown as a soft ink tint. Posting says who hears about it, and only what the page
+  really does (see "v1 for the app" below): v1 "Harsh Mehta gets a notification."; once mentions also email, "…gets a
+  notification and an email" (a pending invite: the email only).
 - **Threads.** Replies; your own comments have a ⋯ menu with Edit and Delete (Delete asks first, the app's
   `ConfirmPopover`; deleting the first comment deletes the thread and its replies). Someone else's comment has no menu:
   you can reply and resolve. Resolve (✓) takes the thread out of the margin and the highlight off the page (with Undo);
@@ -33,14 +34,15 @@ redesigned on another branch; it will take the same layer once that lands (see "
   panel.
 - **The panel.** The site's right drawer (`DrawerShell`; a bottom sheet on phones). Title, the document and version,
   Open / Resolved / Mine (`Segmented`, with counts). Threads in page order, each with its quote ("Show on the page"
-  scrolls to it and activates it). Empty states for each filter. Footer: "An @mention notifies that person here and by
-  email."
+  scrolls to it and activates it). Empty states for each filter. Footer: "An @mention notifies that person. A reply notifies
+  whoever started the thread." (with "here and by email" once mentions also email).
 - **Versions.** A thread belongs to the report version (run) it was written on. When the report is re-run, the latest
   version starts with no threads and a note: "This report was re-run on Nov 2. 4 open comments stay on the Oct 26
   version. Open that version →". On the old version: "This report was re-run on Nov 2. These comments are on the Oct 26
   version. Open the Nov 2 version →". Benchmarking uses the sync as its version.
 - **The bell.** A mention of you by someone else is a notification (the author's initials as its tile, "Harsh Mehta
-  mentioned you on Weekly summary: “…”", Reply). New settings switch: "Someone mentions you in a comment".
+  mentioned you on Weekly summary: “…”", Reply). A reply to a thread you started is one too ("Harsh Mehta replied to
+  your comment on Weekly summary: “…”", Reply). One settings switch for both: "Comments: mentions and replies".
 - **Motion.** Cards ease to their place (200ms, `--fc-ease-out`); the Comment button and the mention list fade up
   (140ms). All off under reduced motion.
 
@@ -136,13 +138,44 @@ version = { id, label }                                                         
 4. The @ list is the Team page's members only (today Harsh Mehta and Jordan Lee, plus you); pending invites can be
    mentioned and get the email only. — default, confirm
 5. "Mine" = threads you started, replied to or were mentioned in. — default, confirm
-6. Comments on an older version can still be replied to and resolved; new comments can be added there too. — default, confirm
+6. Comments on an older version can still be replied to and resolved, from the panel; no new ones there. — decided (owner, 2026-12-03)
 7. Benchmarking's "version" is the sync. — default, confirm
 8. Resolved threads are only in the panel (Resolved), never on the page. — default, confirm
 9. The mention email isn't designed; the toast and the panel footer say one is sent. — default, confirm
 10. Touch: there is no gesture to start a comment on a cell or chart point (text selection works); tapping one that has
     a thread opens it. — default, confirm
-11. No notification for a reply to your thread (only mentions). — default, confirm
+11. A reply notifies the person who started the thread (the bell only). — decided (owner, 2026-12-03)
+
+## v1 for the app (owner, 2026-12-03)
+
+The first port is small: comments on Benchmarking and the content draft (reports later), the toolbar with Copy and
+Comment only, behind an allowlist. The app copies these files 1:1, so every switch it needs is in the mock:
+
+- **One data hook.** `src/data/commentsStore.js` (`useCommentsStore(docId)`) returns the threads, versions, people, the
+  signed-in user, `canWrite`, `ai`, `email`, `openVersion` and the saves (`createThread`, `addReply`, `editComment`,
+  `deleteComment`, `setStatus`, each a promise). The app replaces that one file; `components/comments` has no data in it.
+- **No Ask AI unless the page offers it.** A page that passes no `ai` adapter (or a store with `ai: false`) gets
+  Copy | Comment: no second separator, no Ask AI button, no `?ask=` state. `?ai=0` shows it in the mock.
+- **Read only.** `<CommentsProvider canWrite={false}>` (or the store's `canWrite: false`; `?write=0`): threads are read;
+  no reply box, no Resolve / Reopen, no Edit / Delete, no Comment button, no ⌘/Ctrl + Alt + M. The toolbar is Copy
+  (plus Ask AI when the page has it). The panel's empty text is "Comments on this page show here." and its footer
+  "View only: you can read these comments, not add or change them."
+- **Older versions, in the panel.** Under the page's own threads the panel lists the threads on other versions, by
+  version ("On the Oct 26 version · Written before the page was updated on Nov 2. You can reply and resolve here."):
+  reply and resolve work, the quote isn't a link, and there's no new comment there. The Open / Resolved / Mine counts
+  cover everything the panel lists; the header button counts this version's open threads. When the page has no way to
+  open another version (`openVersion: null`, `?openv=0`), "Open that version" is gone and the page's note says
+  "See them in Comments", which opens the panel.
+- **A save that fails.** A typed comment, reply or edit keeps its text: "Couldn’t save." beside the buttons and the
+  button reads Retry (Saving… while it runs). Resolve, Reopen and Delete: "Couldn’t resolve this. Retry" on the card.
+  States: `?comments=failpost`, `?comments=failresolve`; `&fail=1` makes every save fail.
+- **Notifications that are true.** v1: only active members are in the @ list, a mention is a bell notification, and a
+  reply notifies whoever started the thread (bell only). `email` (a provider prop or the store's; `?email=1`) turns on
+  the email wording and lets pending invites be mentioned (email only). The rules are `mentionable`, `notifyLine` and
+  `notifyNote` in `logic.js`, with tests.
+
+Defaults in this round, to confirm: the panel's counts include older-version threads while the header button doesn't;
+the older-version section's wording; "See them in Comments" on the page note; the failed-save wording.
 
 ## Known limits of the mock
 

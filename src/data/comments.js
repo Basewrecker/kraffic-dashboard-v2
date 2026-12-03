@@ -6,7 +6,8 @@
 //              status: 'open' | 'resolved', resolvedBy?, resolvedAt?,
 //              comments: [{ id, authorId, body, createdAt, editedAt? }] }       body: plain text, "@[Name](userId)" for a mention
 // People are the workspace's team (pages/team/team.js seedMembers, the Team page's own list): the signed-in user, the
-// active members, and pending invites (they can be mentioned; the mention reaches them by email only).
+// active members, and pending invites. v1 (owner, 2026-12-03): only active members can be mentioned and a mention is a
+// bell notification; once mentions also email, a pending invite can be mentioned and gets the email only.
 import { seedMembers } from '../pages/team/team.js'
 
 export const COMMENTS_NOW = '2026-11-03T18:00:00Z' // the mock's "now", the same as the notification feed's
@@ -104,15 +105,16 @@ const DRAFTS = {
   [CONTENT_DOC]: text('draft', 'Thinnest texture first, then moisturiser, then sunscreen in the morning.'),
 }
 
-export const SCENARIOS = ['empty', 'one', 'many', 'resolved', 'mention', 'other', 'compose', 'rerun', 'edit', 'delete']
+export const SCENARIOS = ['empty', 'one', 'many', 'resolved', 'mention', 'other', 'compose', 'rerun', 'edit', 'delete', 'failpost', 'failresolve']
 // ?comments=<scenario> → what the page opens with:
-//   { threads, versions, draft (an anchor, with draftText for the mention state), activeId, editing, confirm }
+//   { threads, versions, draft (an anchor, with draftText for the mention state), activeId, editing, confirm,
+//     draftError (the new comment couldn't be saved: its text is kept), failed ({ threadId: { what } }: a change that couldn't be saved) }
 export function commentScenario(docId, name = 'many') {
   const seeds = (SEEDS[docId] ?? []).map((t) => ({ ...t, docId, version: (VERSIONS[docId] ?? [])[0]?.id ?? null }))
   const versions = VERSIONS[docId] ?? []
   const first = seeds[0]?.id ?? null
   const other = seeds.find((t) => t.status === 'open' && t.comments[0].authorId !== ME)?.id ?? null
-  const base = { threads: seeds, versions, draft: null, draftText: '', activeId: null, editing: null, confirm: null }
+  const base = { threads: seeds, versions, draft: null, draftText: '', draftError: false, activeId: null, editing: null, confirm: null, failed: {} }
   switch (name) {
     case 'empty': return { ...base, threads: [] }
     case 'one': return { ...base, threads: seeds.slice(0, 1), activeId: first }
@@ -123,12 +125,14 @@ export function commentScenario(docId, name = 'many') {
     case 'rerun': return { ...base, versions: RERUN[docId] ? [RERUN[docId], ...versions] : versions }
     case 'edit': return { ...base, activeId: first, editing: seeds[0]?.comments[0]?.id ?? null }
     case 'delete': return { ...base, activeId: first, confirm: seeds[0]?.comments[0]?.id ?? null }
+    case 'failpost': return { ...base, draft: DRAFTS[docId] ?? null, draftText: 'Worth a brief for the team?', draftError: true }
+    case 'failresolve': return { ...base, activeId: first, failed: first ? { [first]: { what: 'resolve' } } : {} }
     default: return base
   }
 }
 
 // the mentions of the signed-in user, for the notification feed (bell): one item per comment that mentions them,
-// written by someone else. In the app: the comments API's mention events; the email goes out at the same time.
+// written by someone else. In the app: the comments API's mention events (the email is a later step).
 const TITLES = { 'r-ds-week': 'Weekly summary', 'r-foa-ceo': 'CEO summary', benchmarking: 'Benchmarking', [CONTENT_DOC]: 'the draft for “how to fix damaged skin barrier”' }
 const HREFS = { 'r-ds-week': '/reports/r-ds-week', 'r-foa-ceo': '/reports/r-foa-ceo', benchmarking: '/benchmarking', [CONTENT_DOC]: '/opportunities/content/5' }
 export function mentionsOf(userId = ME) {
@@ -138,6 +142,23 @@ export function mentionsOf(userId = ME) {
     for (const t of threads) {
       for (const cm of t.comments) {
         if (cm.authorId === userId || !cm.body.includes(`](${userId})`)) continue
+        out.push({ id: cm.id, threadId: t.id, docId, title: TITLES[docId], author: people[cm.authorId]?.name ?? 'Someone', body: cm.body, at: cm.createdAt, href: `${HREFS[docId]}?comments=many&thread=${t.id}` })
+      }
+    }
+  }
+  return out
+}
+
+// replies to a thread the signed-in user started, by someone else, for the bell (owner, 2026-12-03: a reply notifies the
+// person who started the thread; the bell only, never an email). A reply that also mentions them is the mention's item.
+export function repliesTo(userId = ME) {
+  const people = Object.fromEntries(commentPeople().map((p) => [p.id, p]))
+  const out = []
+  for (const [docId, threads] of Object.entries(SEEDS)) {
+    for (const t of threads) {
+      if (t.comments[0].authorId !== userId) continue
+      for (const cm of t.comments.slice(1)) {
+        if (cm.authorId === userId || cm.body.includes(`](${userId})`)) continue
         out.push({ id: cm.id, threadId: t.id, docId, title: TITLES[docId], author: people[cm.authorId]?.name ?? 'Someone', body: cm.body, at: cm.createdAt, href: `${HREFS[docId]}?comments=many&thread=${t.id}` })
       }
     }
@@ -190,6 +211,30 @@ export const COMMENT_STATES = [
     ['Benchmarking: toolbar on a cell', `${B}?select=${enc('cell:bench.engine.cerave.gemini')}`],
     ['Benchmarking: Ask AI menu', `${B}?select=${enc('cell:bench.engine.cerave.gemini')}&ask=menu`],
     ['Benchmarking: Why did this change? (Over time)', `${B}?select=${enc('point:bench.rank.ordinary.2026-09-21')}&ask=why`],
+  ] },
+  { title: 'v1: Copy and Comment, no Ask AI (Benchmarking and the draft)', items: [
+    ['Benchmarking: the toolbar without Ask AI', `${B}?ai=0&select=${enc('cell:bench.engine.cerave.gemini')}`],
+    ['Draft: the toolbar without Ask AI', `${D}?ai=0&select=${enc('a ceramide moisturiser twice a day')}`],
+    ['The mention picker: active members only', `${B}?comments=mention`],
+    ['A reply in the bell', `${W}?comments=many&inbox=all`],
+  ] },
+  { title: 'Read only (view as, the read-only preview)', items: [
+    ['Benchmarking: threads, nothing to add or change', `${B}?comments=many&write=0&thread=b1`],
+    ['The toolbar: Copy only', `${B}?write=0&ai=0&select=${enc('cell:bench.engine.cerave.gemini')}`],
+    ['Panel', `${B}?comments=many&write=0&panel=1`],
+    ['Panel: empty', `${B}?comments=empty&write=0&panel=1`],
+  ] },
+  { title: 'Comments on an older version, in the panel', items: [
+    ['Re-run: older-version threads listed in the panel', `${W}?comments=rerun&panel=1`],
+    ['Re-run, no way to open the older version: the page note', `${W}?comments=rerun&openv=0`],
+    ['Re-run, no way to open the older version: the panel', `${W}?comments=rerun&openv=0&panel=1`],
+    ['Benchmarking after a new sync: the panel', `${B}?comments=rerun&openv=0&panel=1`],
+  ] },
+  { title: 'A save that failed', items: [
+    ['A new comment: the text is kept, Retry', `${B}?comments=failpost`],
+    ['A new comment in the panel (narrow screens)', `${B}?comments=failpost&panel=1`],
+    ['Resolve couldn’t be saved', `${B}?comments=failresolve`],
+    ['Try it: every save fails', `${B}?comments=many&fail=1&thread=b1`],
   ] },
   { title: 'Benchmarking', items: [
     ['Many threads', `${B}?comments=many`],

@@ -5,36 +5,42 @@
 //     <CommentsPanel />                                               every thread: Open / Resolved / Mine (a sheet on phones)
 //   </CommentsProvider>
 // and anchorProps(kind, key, label) (./anchors) on what can be commented on. See docs/comments-design.md.
-// URL (so every state can be opened and screenshotted): ?comments=empty|one|many|resolved|mention|other|compose|rerun|edit|delete
-// (default many) · &thread=<id> (the active thread) · &panel=1 (&filter=open|resolved|mine) · &version=<id> (an older version)
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
-import { useParams, setParams, openDrawer } from '../audit/parts'
+// The data and the saves come from one hook, data/commentsStore.js (useCommentsStore): the app replaces that file only.
+// URL (so every state can be opened and screenshotted): ?comments=empty|one|many|resolved|mention|other|compose|rerun|edit|
+// delete|failpost|failresolve (default many) · &thread=<id> (the active thread) · &panel=1 (&filter=open|resolved|mine) ·
+// &version=<id> (an older version) · &write=0 · &ai=0 · &email=1 · &openv=0 · &fail=1 (data/commentsStore.js)
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
+import { useParams, openDrawer } from '../audit/parts'
 import { useToast } from '../dashboard/overlays'
 import { useMedia } from '../../hooks/useMedia'
-import { COMMENTS_NOW, ME, SCENARIOS, commentPeople, commentScenario } from '../../data/comments'
-import { counts, mentionIds, namesLine, serializeMentions, versionView } from './logic'
+import { commentsNow, useCommentsStore } from '../../data/commentsStore'
+import { counts, mentionIds, mentionable, notifyLine, serializeMentions, versionView } from './logic'
 import { resolveAnchor } from './anchors'
 
 const Ctx = createContext(null)
 export const useComments = () => useContext(Ctx)
-const LOADED = Date.now()
-// the mock's clock: its "now" plus the time since the page loaded, so a new comment reads "Just now"
-export const nowIso = () => new Date(Date.parse(COMMENTS_NOW) + (Date.now() - LOADED)).toISOString()
-let seq = 0
-const newId = (p) => `${p}${Date.now().toString(36)}${seq++}`
+export const nowIso = commentsNow
 export const WIDE = '(min-width: 1280px)' // the margin shows from here; below it, the panel / sheet holds the threads
+// what a change that isn't typed (so has no box to keep the text in) says when it can't be saved
+export const FAILED = { resolve: 'Couldn’t resolve this.', reopen: 'Couldn’t reopen this.', delete: 'Couldn’t delete this.' }
 
 // ai: the page's Ask AI and editing adapter: { variant: 'read' | 'edit', fact(anchor) (read), format(anchor, mark, href),
-//   suggest(kind, text), apply(anchor, text) → undo (edit) }. side: a page with its own right column starts on it ('aside')
-export default function CommentsProvider({ docId, title, ai = null, side: side0 = null, children }) {
+//   suggest(kind, text), apply(anchor, text) → undo (edit) }. No ai: the toolbar is Copy | Comment, with no Ask AI.
+// side: a page with its own right column starts on it ('aside').
+// canWrite (default true): false makes the layer read only: threads can be read, nothing can be added or changed.
+// email (default: the store's): true once a mention also sends an email; the copy follows it.
+export default function CommentsProvider({ docId, title, ai: aiProp = null, side: side0 = null, canWrite: canWriteProp = true, email: emailProp, children }) {
   const q = useParams()
-  const name = SCENARIOS.includes(q.get('comments')) ? q.get('comments') : 'many'
-  const seed = useMemo(() => commentScenario(docId, name), [docId, name])
-  const [threads, setThreads] = useState(seed.threads)
+  const store = useCommentsStore(docId)
+  const { threads, seed } = store
+  const canWrite = canWriteProp && store.canWrite !== false
+  const email = emailProp ?? !!store.email
+  const ai = store.ai === false ? null : aiProp
   const [activeId, setActive] = useState(() => q.get('thread') ?? seed.activeId)
-  const [draft, setDraft] = useState(seed.draft ? { anchor: seed.draft, text: seed.draftText } : null)
+  const [draft, setDraft] = useState(seed.draft && canWrite ? { anchor: seed.draft, text: seed.draftText, error: !!seed.draftError } : null)
   const [editing, setEditing] = useState(seed.editing)
   const [confirm, setConfirm] = useState(seed.confirm)
+  const [failed, setFailed] = useState(seed.failed ?? {}) // threadId → { what: 'resolve' | 'reopen' | 'delete', cid? }
   const [side, setSide] = useState(() => (side0 && (q.get('side') === 'comments' || seed.draft || q.get('thread')) ? 'comments' : side0))
   const [filter, setFilter] = useState(() => (['open', 'resolved', 'mine'].includes(q.get('filter')) ? q.get('filter') : 'open'))
   // a new scenario from the URL (the states index): start again from it
@@ -42,27 +48,26 @@ export default function CommentsProvider({ docId, title, ai = null, side: side0 
   useEffect(() => {
     if (prevSeed.current === seed) return
     prevSeed.current = seed
-    setThreads(seed.threads); setActive(seed.activeId); setDraft(seed.draft ? { anchor: seed.draft, text: seed.draftText } : null); setEditing(seed.editing); setConfirm(seed.confirm)
-  }, [seed])
+    setActive(seed.activeId); setDraft(seed.draft && canWrite ? { anchor: seed.draft, text: seed.draftText, error: !!seed.draftError } : null); setEditing(seed.editing); setConfirm(seed.confirm); setFailed(seed.failed ?? {})
+  }, [seed]) // eslint-disable-line react-hooks/exhaustive-deps
   const wide = useMedia(WIDE)
-  const people = useMemo(() => commentPeople(), [])
-  const byId = useMemo(() => Object.fromEntries(people.map((p) => [p.id, p])), [people])
-  const view = versionView(threads, seed.versions, q.get('version'))
+  const people = store.people
+  const byId = Object.fromEntries(people.map((p) => [p.id, p]))
+  const me = store.me
+  const view = versionView(threads, store.versions, q.get('version'))
   const here = view.here
+  const listed = [...here, ...view.others.flatMap((g) => g.threads)] // the panel: this version's threads, then the other versions'
   const surface = useRef(null) // the content root, for scrolling to an anchor
   const [toastNode, toast] = useToast({ position: 'center' })
 
-  const patchThread = (id, fn) => setThreads((ts) => ts.map((t) => (t.id === id ? fn(t) : t)))
-  // a mention notifies the person (bell + email); pending invites get the email only
-  const notify = (body, verb) => {
-    const ids = mentionIds(body).filter((id) => id !== ME)
-    if (!ids.length) { toast(verb); return }
-    const ps = ids.map((id) => byId[id]).filter(Boolean)
-    const pending = ps.filter((p) => p.status === 'pending')
-    const active = ps.filter((p) => p.status !== 'pending')
-    const parts = [active.length && `${namesLine(active.map((p) => p.name))} ${active.length === 1 ? 'gets' : 'get'} a notification and an email`, pending.length && `${namesLine(pending.map((p) => p.name))} ${pending.length === 1 ? 'gets' : 'get'} an email (invite pending)`].filter(Boolean)
-    toast(`${verb}. ${parts.join('; ')}.`, { duration: 4000 })
+  // who hears about a comment: the people mentioned and, for a reply, whoever started the thread
+  const notify = (body, verb, starterId = null) => {
+    const mentioned = mentionIds(body).filter((id) => id !== me).map((id) => byId[id]).filter(Boolean)
+    const line = notifyLine(verb, { mentioned, starter: starterId && starterId !== me ? byId[starterId] ?? null : null, email })
+    toast(line, line === verb ? {} : { duration: 4000 })
   }
+  const clearFailed = (id) => setFailed((f) => { const { [id]: _, ...rest } = f; return rest })
+  const fail = (id, what, cid) => setFailed((f) => ({ ...f, [id]: { what, cid } }))
 
   const openPanel = useCallback((threadId = null) => {
     if (threadId) setActive(threadId)
@@ -78,44 +83,54 @@ export default function CommentsProvider({ docId, title, ai = null, side: side0 
     el?.scrollIntoView?.({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
   }, [threads, side])
 
+  const setStatus = (id, status, quiet = false) => {
+    const what = status === 'resolved' ? 'resolve' : 'reopen'
+    clearFailed(id)
+    return store.setStatus(id, status).then(() => {
+      if (status === 'resolved') {
+        if (activeId === id) setActive(null)
+        if (!quiet) toast('Resolved', { action: { label: 'Undo', onClick: () => setStatus(id, 'open', true) } })
+      } else if (!quiet) toast('Reopened')
+    }, () => fail(id, what))
+  }
+  const remove = (cid) => {
+    const t = threads.find((x) => x.comments.some((c) => c.id === cid))
+    setConfirm(null)
+    if (t) clearFailed(t.id)
+    return store.deleteComment(cid).then(() => toast('Comment deleted'), () => t && fail(t.id, 'delete', cid))
+  }
+
   const api = {
-    docId, title, ai, side, setSide, threads, here, view, versions: seed.versions, people, byId, me: ME, wide, surface,
-    activeId, setActive, draft, setDraft, editing, setEditing, confirm, setConfirm, filter, setFilter, toast,
-    counts: counts(here, ME),
+    docId, title, ai, canWrite, email, side, setSide, threads, here, listed, view, versions: store.versions, people, byId, me, wide, surface,
+    mentionable: mentionable(people, { email }).filter((p) => p.id !== me),
+    openVersion: store.openVersion ?? null,
+    activeId, setActive, draft, setDraft, editing, setEditing, confirm, setConfirm, filter, setFilter, toast, failed,
+    counts: counts(here, me), panelCounts: counts(listed, me),
     openPanel, showOnPage,
     // a selection's Comment button: a draft card (the margin), or the composer in the panel / sheet
-    startDraft: (anchor) => { setDraft({ anchor, text: '' }); setActive(null); if (side) setSide('comments'); if (!wide) openPanel() },
+    startDraft: (anchor) => { if (!canWrite) return; setDraft({ anchor, text: '' }); setActive(null); if (side) setSide('comments'); if (!wide) openPanel() },
     cancelDraft: () => setDraft(null),
+    // post, reply and edit return the save's promise: the box keeps its text and shows "Couldn't save" when it rejects
     post: (text, picked) => {
-      if (!draft) return
+      if (!draft) return Promise.resolve()
       const body = serializeMentions(text, picked)
-      const t = { id: newId('t'), docId, version: view.shown?.id ?? null, anchor: draft.anchor, status: 'open', comments: [{ id: newId('c'), authorId: ME, body, createdAt: nowIso() }] }
-      setThreads((ts) => [...ts, t]); setDraft(null); setActive(t.id)
-      notify(body, 'Comment added')
+      return store.createThread({ anchor: draft.anchor, version: view.shown?.id ?? null, body }).then((t) => {
+        setDraft(null); if (t?.id) setActive(t.id)
+        notify(body, 'Comment added')
+      })
     },
     reply: (id, text, picked) => {
       const body = serializeMentions(text, picked)
-      patchThread(id, (t) => ({ ...t, comments: [...t.comments, { id: newId('c'), authorId: ME, body, createdAt: nowIso() }] }))
-      notify(body, 'Reply added')
+      const starter = threads.find((t) => t.id === id)?.comments[0]?.authorId ?? null
+      return store.addReply(id, body).then(() => notify(body, 'Reply added', starter))
     },
-    edit: (cid, text, picked) => {
-      const body = serializeMentions(text, picked)
-      setThreads((ts) => ts.map((t) => ({ ...t, comments: t.comments.map((c) => (c.id === cid ? { ...c, body, editedAt: nowIso() } : c)) })))
-      setEditing(null)
-    },
-    // deleting the first comment deletes the thread (its replies go with it)
-    remove: (cid) => {
-      setConfirm(null)
-      setThreads((ts) => ts.flatMap((t) => (t.comments[0].id === cid ? [] : [{ ...t, comments: t.comments.filter((c) => c.id !== cid) }])))
-      toast('Comment deleted')
-    },
-    resolve: (id) => {
-      patchThread(id, (t) => ({ ...t, status: 'resolved', resolvedBy: ME, resolvedAt: nowIso() }))
-      if (activeId === id) setActive(null)
-      toast('Resolved', { action: { label: 'Undo', onClick: () => patchThread(id, (t) => ({ ...t, status: 'open', resolvedBy: undefined, resolvedAt: undefined })) } })
-    },
-    reopen: (id) => { patchThread(id, (t) => ({ ...t, status: 'open', resolvedBy: undefined, resolvedAt: undefined })); toast('Reopened') },
-    openVersion: (id) => setParams({ version: id === seed.versions[0]?.id ? null : id, thread: null }),
+    edit: (cid, text, picked) => store.editComment(cid, serializeMentions(text, picked)).then(() => setEditing(null)),
+    remove,
+    resolve: (id) => setStatus(id, 'resolved'),
+    reopen: (id) => setStatus(id, 'open'),
+    // Retry on a thread's "Couldn't …" line
+    retry: (id) => { const f = failed[id]; if (!f) return; if (f.what === 'delete') remove(f.cid); else setStatus(id, f.what === 'resolve' ? 'resolved' : 'open') },
+    dismissFailed: clearFailed,
   }
   return <Ctx.Provider value={api}>{children}{toastNode}</Ctx.Provider>
 }

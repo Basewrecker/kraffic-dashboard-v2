@@ -6,6 +6,8 @@
 // Keyboard: Tab from a selection moves into the bar; ← → move between buttons; Enter acts; Esc closes (a menu first).
 // ⌘/Ctrl + B / I format the draft; ⌘/Ctrl + Alt + M comments.
 // The bar's size and surface are the menus' (ActionMenu): 32px buttons in a 4px-padded rounded-lg raised box.
+// A page that passes no `ai` adapter has no Ask AI at all: the bar is Copy | Comment (no second separator, no button, no
+// ?ask= state). Read only (cm.canWrite false): no Comment button and no ⌘/Ctrl + Alt + M either, so the bar is Copy.
 // ?select=<quote> | cell:<key> | text:<key>|<quote> opens it on load; &ask=menu|explain|why|rewrite|shorten|clearer|brand|link
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -26,6 +28,8 @@ const KINDS = { menu: 1, explain: 1, why: 1, rewrite: 1, shorten: 1, clearer: 1,
 export default function SelectionToolbar({ rootRef }) {
   const cm = useComments()
   const edit = cm.ai?.variant === 'edit'
+  const hasAi = !!cm.ai
+  const canComment = cm.canWrite
   const [cand, setCand] = useState(null) // { anchor, range?, el?, from: 'select' | 'hover' | 'click' | 'url' }
   const [mode, setMode] = useState('bar') // bar · menu · link · answer · suggest
   const [result, setResult] = useState(null)
@@ -55,7 +59,7 @@ export default function SelectionToolbar({ rootRef }) {
     const onKey = (e) => {
       const { cand: c, mode: m } = live.current
       const mod = e.metaKey || e.ctrlKey
-      if (mod && e.altKey && e.code === 'KeyM') { const a = anchorFromSelection(rootRef.current); if (a) { e.preventDefault(); fns.current.comment(a.anchor) } return }
+      if (mod && e.altKey && e.code === 'KeyM') { const a = fns.current.canComment ? anchorFromSelection(rootRef.current) : null; if (a) { e.preventDefault(); fns.current.comment(a.anchor) } return }
       if (edit && mod && !e.altKey && (e.key === 'b' || e.key === 'i')) {
         const a = anchorFromSelection(rootRef.current)
         if (a) { e.preventDefault(); fns.current.format(a.anchor, e.key === 'b' ? 'bold' : 'italic') }
@@ -139,12 +143,12 @@ export default function SelectionToolbar({ rootRef }) {
         setCand({ anchor, range: hit.range.cloneRange(), from: 'url' })
       }
       const ask = q.get('ask')
-      if (ask && KINDS[ask]) setTimeout(() => fns.current.act(ask, anchor), 150)
+      if (ask && KINDS[ask] && (fns.current.hasAi || (ask === 'link' && fns.current.edit))) setTimeout(() => fns.current.act(ask, anchor), 150)
     }, 1600)
     return () => clearTimeout(t)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const comment = (anchor) => { window.getSelection()?.removeAllRanges(); close(); cm.startDraft(anchor) }
+  const comment = (anchor) => { if (!canComment) return; window.getSelection()?.removeAllRanges(); close(); cm.startDraft(anchor) }
   const format = (anchor, mark, href) => {
     const ok = cm.ai?.format?.(anchor, mark, href)
     if (!ok) cm.toast(mark === 'link' ? 'Couldn’t add the link here' : 'Couldn’t format this selection')
@@ -154,6 +158,7 @@ export default function SelectionToolbar({ rootRef }) {
     if (!anchor) return
     if (id === 'menu') { setMode('menu'); return }
     if (id === 'link') { setMode('link'); return }
+    if (!hasAi) return
     if (id === 'explain' || id === 'why') {
       const fact = cm.ai?.fact?.(anchor) ?? null
       setResult({ id, ...(id === 'explain' ? explainAnswer(fact) : whyAnswer(fact)) }); setMode('answer'); return
@@ -163,7 +168,7 @@ export default function SelectionToolbar({ rootRef }) {
     setResult({ id, label: EDIT_ACTIONS.find((x) => x.id === id)?.label, before: text, ...s }); setMode('suggest')
   }
   const fns = useRef({})
-  fns.current = { comment, format, act }
+  fns.current = { comment, format, act, hasAi, edit, canComment }
   const copy = () => {
     const text = cand.range ? cand.range.toString() : cand.anchor.quote
     try { navigator.clipboard?.writeText(text) } catch { /* no clipboard */ }
@@ -222,7 +227,7 @@ export default function SelectionToolbar({ rootRef }) {
           onMouseEnter={() => clearTimeout(hideT.current)}
           className="cm-pop fixed z-[75] rounded-lg border border-line bg-raised p-1 shadow-md" style={{ left: x, top: y }}>
           {mode === 'link' ? <LinkField onApply={(href) => format(cand.anchor, 'link', href)} onCancel={() => setMode('bar')} /> : (
-            <div data-bar role="toolbar" aria-label={edit ? 'Format, comment or ask AI' : 'Copy, comment or ask AI'} onKeyDown={onBarKey} className="flex items-center gap-0.5">
+            <div data-bar role="toolbar" aria-label={[edit ? 'Format' : 'Copy', canComment && 'comment', hasAi && 'ask AI'].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' or $1')} onKeyDown={onBarKey} className="flex items-center gap-0.5">
               {edit ? (
                 <>
                   <button type="button" onClick={() => format(cand.anchor, 'bold')} aria-label="Bold" title="Bold (⌘B)" className={icon} tabIndex={0}><Bold size={15} strokeWidth={2.25} aria-hidden /></button>
@@ -230,13 +235,11 @@ export default function SelectionToolbar({ rootRef }) {
                   <button type="button" data-link onClick={() => act('link')} aria-label="Link" title="Link" className={icon} tabIndex={-1}><Link2 size={15} aria-hidden /></button>
                 </>
               ) : <button type="button" onClick={copy} className={plain} tabIndex={0}><Copy size={14} aria-hidden />Copy</button>}
-              <Sep />
-              <button type="button" onClick={() => comment(cand.anchor)} className={plain} tabIndex={-1} title="Comment (⌘⌥M)"><MessageSquarePlus size={15} aria-hidden />Comment</button>
-              <Sep />
-              <button type="button" data-ask onClick={() => setMode(mode === 'menu' ? 'bar' : 'menu')} aria-haspopup="menu" aria-expanded={mode === 'menu'} className={accent} tabIndex={-1}><Sparkles size={14} aria-hidden />Ask AI</button>
+              {canComment && <><Sep /><button type="button" onClick={() => comment(cand.anchor)} className={plain} tabIndex={-1} title="Comment (⌘⌥M)"><MessageSquarePlus size={15} aria-hidden />Comment</button></>}
+              {hasAi && <><Sep /><button type="button" data-ask onClick={() => setMode(mode === 'menu' ? 'bar' : 'menu')} aria-haspopup="menu" aria-expanded={mode === 'menu'} className={accent} tabIndex={-1}><Sparkles size={14} aria-hidden />Ask AI</button></>}
             </div>
           )}
-          {mode === 'menu' && <AskMenu items={actions} above={above ? rect.top - size.h - GAP - 180 > 8 : false} onPick={(id) => act(id)} onClose={() => { setMode('bar'); bar.current?.querySelector('[data-ask]')?.focus() }} />}
+          {mode === 'menu' && hasAi && <AskMenu items={actions} above={above ? rect.top - size.h - GAP - 180 > 8 : false} onPick={(id) => act(id)} onClose={() => { setMode('bar'); bar.current?.querySelector('[data-ask]')?.focus() }} />}
         </div>
       )}
       {(mode === 'answer' || mode === 'suggest') && result && (
@@ -252,7 +255,7 @@ export default function SelectionToolbar({ rootRef }) {
               <p className="mt-2 text-[14px] leading-5 text-stone-800 [text-wrap:pretty]">{result.body}</p>
               {result.basis && <p className="mt-2 text-[12px] leading-4 text-stone-500">{result.basis}</p>}
               <div className="mt-3 flex items-center gap-1.5">
-                <button type="button" onClick={() => comment(cand.anchor)} className={`${ghostSm} -ml-2 gap-1.5`}><MessageSquarePlus size={14} aria-hidden />Comment on this</button>
+                {canComment && <button type="button" onClick={() => comment(cand.anchor)} className={`${ghostSm} -ml-2 gap-1.5`}><MessageSquarePlus size={14} aria-hidden />Comment on this</button>}
                 <span className="flex-1" />
                 <button type="button" onClick={() => { try { navigator.clipboard?.writeText(result.body) } catch { /* no clipboard */ } cm.toast('Answer copied') }} className={`${ghostSm} gap-1.5`}><Copy size={13} aria-hidden />Copy</button>
               </div>

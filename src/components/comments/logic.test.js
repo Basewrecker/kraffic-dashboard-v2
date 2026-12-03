@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { counts, filterThreads, findQuote, initialsOf, insertMention, layoutCards, mapOffsets, matchMembers, mentionIds, mentionQuery, namesLine, occurrenceAt, parseMentions, plainBody, serializeMentions, versionView, when } from './logic.js'
-import { ME, commentPeople, commentScenario, mentionsOf, SCENARIOS } from '../../data/comments.js'
+import { counts, filterThreads, findQuote, initialsOf, insertMention, layoutCards, mapOffsets, matchMembers, mentionIds, mentionQuery, mentionable, namesLine, notifyLine, notifyNote, occurrenceAt, parseMentions, plainBody, serializeMentions, versionView, when } from './logic.js'
+import { ME, commentPeople, commentScenario, mentionsOf, repliesTo, SCENARIOS } from '../../data/comments.js'
 
 const overlap = (tops, items) => {
   const s = items.map((x) => ({ a: tops[x.id], b: tops[x.id] + x.height })).sort((p, q) => p.a - q.a)
@@ -161,4 +161,76 @@ test('the bell gets a notification for each mention of you by someone else', () 
   assert.deepEqual(m.map((x) => x.id).sort(), ['b1a', 'd1a', 'w2a'])
   assert.ok(m.every((x) => x.href.includes('thread=')))
   assert.deepEqual(mentionsOf('u3').map((x) => x.id), ['w4b'])
+})
+
+// ---- the app's v1 needs (owner, 2026-12-03) ---------------------------------------------------------------------------
+const harsh = { id: 'u2', name: 'Harsh Mehta', status: 'active' }
+const jordan = { id: 'u3', name: 'Jordan Lee', status: 'pending' }
+const priya = { id: 'u4', name: 'Priya Shah', status: 'active' }
+
+test('versions: the other versions’ threads are listed for the panel, any status, newest version first', () => {
+  const versions = [{ id: 'v3', label: 'Nov 2' }, { id: 'v2', label: 'Oct 26' }, { id: 'v1', label: 'Oct 19' }]
+  const threads = [{ id: 'a', version: 'v2', status: 'open' }, { id: 'c', version: 'v2', status: 'resolved' }, { id: 'd', version: 'v3', status: 'open' }, { id: 'e', version: 'v1', status: 'open' }]
+  const latest = versionView(threads, versions)
+  assert.deepEqual(latest.others.map((g) => [g.version, g.label, g.threads.map((t) => t.id)]), [['v2', 'Oct 26', ['a', 'c']], ['v1', 'Oct 19', ['e']]])
+  // on an older version, the latest one's threads are the "other" ones
+  assert.deepEqual(versionView(threads, versions, 'v2').others.map((g) => g.version), ['v3', 'v1'])
+  // a version with no threads isn't listed; a document with one version has none
+  assert.deepEqual(versionView([{ id: 'd', version: 'v3', status: 'open' }], versions).others, [])
+})
+test('the re-run scenario: nothing on the page, every thread listed under the older version', () => {
+  const s = commentScenario('benchmarking', 'rerun')
+  const v = versionView(s.threads, s.versions)
+  assert.equal(v.here.length, 0)
+  assert.equal(v.others.length, 1)
+  assert.equal(v.others[0].threads.length, s.threads.length)
+})
+
+test('the @ list: active members only, until mentions also email', () => {
+  assert.deepEqual(mentionable([harsh, jordan, priya]).map((p) => p.id), ['u2', 'u4'])
+  assert.deepEqual(mentionable([harsh, jordan, priya], { email: true }).map((p) => p.id), ['u2', 'u3', 'u4'])
+})
+test('the toast says what really happens: a notification, and an email only when the page sends one', () => {
+  assert.equal(notifyLine('Comment added'), 'Comment added')
+  assert.equal(notifyLine('Comment added', { mentioned: [harsh] }), 'Comment added. Harsh Mehta gets a notification.')
+  assert.equal(notifyLine('Comment added', { mentioned: [harsh, priya] }), 'Comment added. Harsh Mehta and Priya Shah get a notification.')
+  // v1: no email is promised and a pending invite gets nothing
+  assert.equal(notifyLine('Comment added', { mentioned: [jordan] }), 'Comment added')
+  assert.doesNotMatch(notifyLine('Comment added', { mentioned: [harsh, jordan] }), /email|pending/)
+  // once mentions also email
+  assert.equal(notifyLine('Comment added', { mentioned: [harsh, jordan], email: true }), 'Comment added. Harsh Mehta gets a notification and an email; Jordan Lee gets an email (invite pending).')
+})
+test('a reply notifies whoever started the thread: the bell only, once', () => {
+  assert.equal(notifyLine('Reply added', { starter: harsh }), 'Reply added. Harsh Mehta gets a notification.')
+  assert.equal(notifyLine('Reply added', { starter: harsh, mentioned: [priya] }), 'Reply added. Priya Shah and Harsh Mehta get a notification.')
+  // mentioned as well: named once
+  assert.equal(notifyLine('Reply added', { starter: harsh, mentioned: [harsh] }), 'Reply added. Harsh Mehta gets a notification.')
+  // with email on, the reply's notification stays the bell only
+  assert.equal(notifyLine('Reply added', { starter: harsh, mentioned: [priya], email: true }), 'Reply added. Priya Shah gets a notification and an email; Harsh Mehta gets a notification.')
+  // your own thread (no starter passed): nobody to tell
+  assert.equal(notifyLine('Reply added', { starter: null }), 'Reply added')
+})
+test('the panel’s footer follows what the page supports', () => {
+  assert.equal(notifyNote(), 'An @mention notifies that person. A reply notifies whoever started the thread.')
+  assert.equal(notifyNote({ email: true }), 'An @mention notifies that person here and by email. A reply notifies whoever started the thread.')
+  assert.equal(notifyNote({ canWrite: false }), 'View only: you can read these comments, not add or change them.')
+})
+test('the bell: a reply to a thread you started, by someone else, that doesn’t also mention you', () => {
+  const r = repliesTo(ME)
+  assert.ok(r.length > 0)
+  const mentions = new Set(mentionsOf(ME).map((m) => m.id))
+  for (const x of r) {
+    assert.ok(!mentions.has(x.id), 'never both a mention and a reply')
+    assert.match(x.href, /thread=/)
+    assert.notEqual(x.author, 'Someone')
+  }
+  assert.ok(r.some((x) => x.id === 'w1b'))
+})
+test('the failed-save states: a new comment that keeps its text, and a resolve that didn’t save', () => {
+  const p = commentScenario('benchmarking', 'failpost')
+  assert.ok(p.draft && p.draftText && p.draftError)
+  const r = commentScenario('benchmarking', 'failresolve')
+  assert.deepEqual(Object.values(r.failed), [{ what: 'resolve' }])
+  assert.equal(r.threads.find((t) => t.id === Object.keys(r.failed)[0]).status, 'open')
+  assert.deepEqual(commentScenario('benchmarking', 'many').failed, {})
 })

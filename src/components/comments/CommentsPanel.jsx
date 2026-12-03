@@ -1,5 +1,8 @@
 // The header's count and the side panel. The panel is the site's right drawer (DrawerShell: a bottom sheet on phones):
-// Open / Resolved / Mine, every thread on this version, a new comment's box when there's no margin, the version note.
+// Open / Resolved / Mine, every thread on this version, a new comment's box when there's no margin, the version note,
+// then the threads on other versions, by version: they can be replied to and resolved here (no new ones, and no
+// "Show on the page": their place isn't on this version). The filter's counts are for everything the panel lists.
+// Read only (cm.canWrite false): the threads are listed, with nothing to add or change.
 // ?panel=1 opens it; &thread=<id> (phones and narrow screens: a tap on a highlight) opens one thread, with All comments.
 import { useEffect, useState } from 'react'
 import { ArrowLeft, ArrowRight, MessageSquare } from 'lucide-react'
@@ -8,7 +11,7 @@ import Segmented from '../dashboard/Segmented'
 import { setParams, useParams } from '../audit/parts'
 import { useComments } from './CommentsProvider'
 import { DraftCard, ThreadCard } from './parts'
-import { filterThreads, lastActivity } from './logic'
+import { filterThreads, lastActivity, notifyNote } from './logic'
 import { resolveAnchor } from './anchors'
 
 export function CommentsButton({ className }) {
@@ -30,6 +33,7 @@ const findPanel = (id) => (id ? PANEL : null)
 
 const EMPTY = {
   open: ['No open comments', 'Select any text, a table cell or a chart point, then Comment.'],
+  openRead: ['No open comments', 'Comments on this page show here.'],
   resolved: ['Nothing resolved yet', 'Resolved comments move here. You can reopen them.'],
   mine: ['Nothing for you yet', 'Threads you start, reply to or are mentioned in show here.'],
 }
@@ -46,14 +50,18 @@ export default function CommentsPanel() {
     return () => ts.forEach(clearTimeout)
   }, [drawer.open])
   if (!drawer.item) return null
-  const one = q.get('thread') && !cm.wide ? cm.here.find((t) => t.id === q.get('thread')) : null
-  const c = cm.counts
+  const one = q.get('thread') && !cm.wide ? cm.listed.find((t) => t.id === q.get('thread')) : null
+  const oneElsewhere = !!one && !cm.here.includes(one)
+  const c = cm.panelCounts
   const list = filterThreads(cm.here, cm.filter, cm.me)
   // on the page's order (the anchor's place, top to bottom); a thread whose anchor isn't on the page goes last
   const root = cm.surface.current
   const place = new Map(list.map((t) => { const r = resolveAnchor(root, t.anchor); return [t.id, r ? r.box.top + window.scrollY : null] }))
   const sorted = [...list].sort((a, b) => (place.get(a.id) ?? 1e9) - (place.get(b.id) ?? 1e9) || lastActivity(b).localeCompare(lastActivity(a)))
   const v = cm.view
+  // the other versions' threads under the same filter, newest activity first
+  const others = v.others.map((g) => ({ ...g, threads: filterThreads(g.threads, cm.filter, cm.me).sort((a, b) => lastActivity(b).localeCompare(lastActivity(a))) })).filter((g) => g.threads.length)
+  const empty = EMPTY[cm.filter === 'open' && !cm.canWrite ? 'openRead' : cm.filter]
   const close = () => { drawer.close(); if (q.get('thread')) setTimeout(() => setParams({ thread: null }), 0) }
   const show = (id) => { close(); setTimeout(() => cm.showOnPage(id), 260) }
   const meta = one
@@ -67,35 +75,49 @@ export default function CommentsPanel() {
     )
   return (
     <DrawerShell drawer={{ ...drawer, close }} title="Comments" meta={meta}
-      footer={<span className="text-[12px] leading-4 text-stone-500">An @mention notifies that person here and by email.</span>}>
+      footer={<span className="text-[12px] leading-4 text-stone-500">{notifyNote({ email: cm.email, canWrite: cm.canWrite })}</span>}>
       <div className="flex flex-col pt-4">
-        {v.viewingOld && <p className="mb-4 rounded-lg bg-tint px-3 py-2 text-[13px] leading-[18px] text-stone-700">{v.note} <button type="button" onClick={() => cm.openVersion(v.latest.id)} className="inline-flex items-center gap-1 font-medium text-stone-900 underline-offset-4 hover:underline">Open the {v.latest.label} version<ArrowRight size={13} aria-hidden /></button></p>}
-        {!v.viewingOld && v.elsewhere.length > 0 && !one && (
-          <p className="mb-4 rounded-lg bg-tint px-3 py-2 text-[13px] leading-[18px] text-stone-700">
-            This report was re-run on {v.latest.label}. {v.elsewhere.map((e) => `${e.count} open ${e.count === 1 ? 'comment is' : 'comments are'} on the ${e.label} version`).join('; ')}.{' '}
-            <button type="button" onClick={() => cm.openVersion(v.elsewhere[0].version)} className="inline-flex items-center gap-1 font-medium text-stone-900 underline-offset-4 hover:underline">Open that version<ArrowRight size={13} aria-hidden /></button>
-          </p>
-        )}
+        {v.viewingOld && <p className="mb-4 rounded-lg bg-tint px-3 py-2 text-[13px] leading-[18px] text-stone-700">{v.note}{cm.openVersion && <> <button type="button" onClick={() => cm.openVersion(v.latest.id)} className="inline-flex items-center gap-1 font-medium text-stone-900 underline-offset-4 hover:underline">Open the {v.latest.label} version<ArrowRight size={13} aria-hidden /></button></>}</p>}
         {cm.draft && !cm.wide && !one && (
           <section aria-label="New comment" className="mb-2 border-b border-line pb-5"><DraftCard mode="panel" /></section>
         )}
-        {one ? <div className="py-1"><ThreadCard thread={one} active mode="panel" /></div>
-          : sorted.length === 0 && !(cm.draft && !cm.wide)
+        {one ? <div className="py-1"><ThreadCard thread={one} active mode="panel" noShow={oneElsewhere} /></div>
+          : sorted.length === 0 && others.length === 0 && !(cm.draft && !cm.wide)
             ? (
               <div className="flex flex-col items-center px-4 py-14 text-center">
                 <span className="grid h-10 w-10 place-items-center rounded-lg bg-tint text-stone-600"><MessageSquare size={18} aria-hidden /></span>
-                <p className="mt-4 text-[15px] leading-5 font-semibold text-stone-900">{EMPTY[cm.filter][0]}</p>
-                <p className="mt-1 max-w-[34ch] text-[13px] leading-[18px] text-stone-600">{EMPTY[cm.filter][1]}</p>
+                <p className="mt-4 text-[15px] leading-5 font-semibold text-stone-900">{empty[0]}</p>
+                <p className="mt-1 max-w-[34ch] text-[13px] leading-[18px] text-stone-600">{empty[1]}</p>
               </div>
             )
             : (
-              <ul className="flex flex-col divide-y divide-[var(--div)]">
-                {sorted.map((t) => (
-                  <li key={t.id} className="py-4 first:pt-1">
-                    <ThreadCard thread={t} mode="panel" missing={place.get(t.id) == null} onShow={() => show(t.id)} />
-                  </li>
+              <>
+                {sorted.length > 0 && (
+                  <ul className="flex flex-col divide-y divide-[var(--div)]">
+                    {sorted.map((t) => (
+                      <li key={t.id} className="py-4 first:pt-1">
+                        <ThreadCard thread={t} mode="panel" missing={place.get(t.id) == null} onShow={() => show(t.id)} />
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {others.map((g) => (
+                  <section key={g.version} aria-label={`Comments on the ${g.label} version`} data-cm-other-version className={sorted.length > 0 ? 'mt-2 border-t border-line pt-5' : ''}>
+                    <h3 className="text-[13px] leading-[18px] font-semibold text-stone-900">On the {g.label} version</h3>
+                    <p className="mt-0.5 text-[12px] leading-4 text-stone-500">
+                      {v.viewingOld && g.version === v.latest.id ? 'Written on the latest version.' : `Written before the page was updated${v.shown ? ` on ${v.shown.label}` : ''}.`} You can reply and resolve here.
+                      {cm.openVersion && <> <button type="button" onClick={() => cm.openVersion(g.version)} className="inline-flex items-center gap-1 rounded font-medium text-stone-900 underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-focus">Open that version<ArrowRight size={12} aria-hidden /></button></>}
+                    </p>
+                    <ul className="mt-1 flex flex-col divide-y divide-[var(--div)]">
+                      {g.threads.map((t) => (
+                        <li key={t.id} className="py-4">
+                          <ThreadCard thread={t} mode="panel" noShow />
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
                 ))}
-              </ul>
+              </>
             )}
       </div>
     </DrawerShell>

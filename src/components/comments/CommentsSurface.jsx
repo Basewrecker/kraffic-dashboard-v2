@@ -164,7 +164,8 @@ function Marks({ geo, open, activeId, onOpen }) {
   )
 }
 
-// "This report was re-run …": on the latest version, a line when comments sit on an older one; on an older version, the note
+// "This report was re-run …": on the latest version, a line when comments sit on an older one; on an older version, the note.
+// The link opens that version when the page can (cm.openVersion); when it can't, it opens the panel, which lists them.
 function VersionNote() {
   const cm = useComments()
   const v = cm.view
@@ -174,7 +175,7 @@ function VersionNote() {
       <p role="status" data-cm-ignore className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg bg-tint px-3 py-2 text-[13px] leading-[18px] text-stone-700">
         <MessageSquare size={14} className="shrink-0 text-stone-500" aria-hidden />
         <span>{v.note}</span>
-        <button type="button" onClick={() => cm.openVersion(v.latest.id)} className={link}>Open the {v.latest.label} version<ArrowRight size={13} aria-hidden /></button>
+        {cm.openVersion && <button type="button" onClick={() => cm.openVersion(v.latest.id)} className={link}>Open the {v.latest.label} version<ArrowRight size={13} aria-hidden /></button>}
       </p>
     )
   }
@@ -184,7 +185,10 @@ function VersionNote() {
     <p role="status" data-cm-ignore className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg bg-tint px-3 py-2 text-[13px] leading-[18px] text-stone-700">
       <MessageSquare size={14} className="shrink-0 text-stone-500" aria-hidden />
       <span>This report was re-run on {v.latest.label}. <span className="tabular-nums">{e.count}</span> open {e.count === 1 ? 'comment stays' : 'comments stay'} on the {e.label} version.</span>
-      <button type="button" onClick={() => cm.openVersion(e.version)} className={link}>Open that version<ArrowRight size={13} aria-hidden /></button>
+      {/* a page with no way to open an older version: the panel lists those threads, to reply to and resolve */}
+      {cm.openVersion
+        ? <button type="button" onClick={() => cm.openVersion(e.version)} className={link}>Open that version<ArrowRight size={13} aria-hidden /></button>
+        : <button type="button" onClick={() => cm.openPanel()} className={link}>See them in Comments<ArrowRight size={13} aria-hidden /></button>}
     </p>
   )
 }

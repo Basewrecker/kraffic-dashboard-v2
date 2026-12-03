@@ -18,7 +18,7 @@ import { syncHistory, trendRuns } from '../data/mock.js'
 import { ENGINES, FAILED_SCANS, OWN } from '../data/brandViews.js'
 import { PRODUCT_UPDATES } from './updates.js'
 import { SAMPLE_ITEMS } from './samples.js'
-import { mentionsOf } from '../data/comments.js'
+import { mentionsOf, repliesTo } from '../data/comments.js'
 import { plainBody } from '../components/comments/logic.js'
 
 // the mock's "now": the latest thing any page knows about (Sentiment's analysis of Nov 3)
@@ -110,17 +110,22 @@ const updateItems = () => PRODUCT_UPDATES.map((u) => ({
   id: `update:${u.id}`, kind: 'update', type: 'update', at: `${u.date}T12:00:00Z`, page: 'Product update', text: [B(u.title), ` · ${u.body.replace(/\.$/, '')}`], href: u.href, action: 'Open', isNew: true, weight: 5,
 }))
 
-// comments (design/comments): someone mentioned you in a comment on a report or Benchmarking. The same event emails you.
+// comments (design/comments): someone mentioned you in a comment, or replied to a thread you started (owner, 2026-12-03).
+// Both are the bell only in v1 (the mention's email is a later step) and share one settings switch, type 'mention'.
 const clip = (s, n = 90) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s)
 const mentionItems = () => mentionsOf().map((m) => ({
   id: `mention:${m.id}`, kind: 'system', type: 'mention', person: { name: m.author }, at: m.at, page: m.title,
   text: [B(m.author), ' mentioned you on ', B(m.title), `: “${clip(plainBody(m.body))}”`], href: m.href, action: 'Reply', weight: 14,
 }))
+const replyItems = () => repliesTo().map((m) => ({
+  id: `reply:${m.id}`, kind: 'system', type: 'mention', person: { name: m.author }, at: m.at, page: m.title,
+  text: [B(m.author), ' replied to your comment on ', B(m.title), `: “${clip(plainBody(m.body))}”`], href: m.href, action: 'Reply', weight: 13,
+}))
 
 let cache = null
 export function feed() {
   if (new URLSearchParams(window.location.search).get('nc') === 'empty') return []
-  cache ??= [...dataItems(), ...systemItems(), ...mentionItems(), ...SAMPLE_ITEMS, ...updateItems()].sort((a, b) => b.at.localeCompare(a.at))
+  cache ??= [...dataItems(), ...systemItems(), ...mentionItems(), ...replyItems(), ...SAMPLE_ITEMS, ...updateItems()].sort((a, b) => b.at.localeCompare(a.at))
   return cache
 }
 

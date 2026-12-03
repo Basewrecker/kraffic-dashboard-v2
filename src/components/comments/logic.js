@@ -115,7 +115,10 @@ export function versionView(threads, versions, viewing = null) {
   }
   const elsewhere = versions.filter((v) => other.has(v.id)).map((v) => ({ version: v.id, label: v.label, count: other.get(v.id) }))
   const viewingOld = !!(latest && shown && shown.id !== latest.id)
-  return { latest, shown, here, elsewhere, viewingOld, note: viewingOld ? `This report was re-run on ${latest.label}. These comments are on the ${shown.label} version.` : null }
+  // the threads on the other versions (any status), newest version first: the panel lists them under the page's own,
+  // where they can be replied to and resolved (no new ones there)
+  const others = versions.filter((v) => v.id !== shownId).map((v) => ({ version: v.id, label: v.label, threads: threads.filter((t) => t.version === v.id) })).filter((g) => g.threads.length)
+  return { latest, shown, here, elsewhere, others, viewingOld, note: viewingOld ? `This report was re-run on ${latest.label}. These comments are on the ${shown.label} version.` : null }
 }
 
 // ---- text anchors -----------------------------------------------------------------------------------------------------
@@ -170,3 +173,25 @@ export function when(iso, now) {
 export const initialsOf = (name = '') => { const w = String(name).trim().split(/\s+/).filter(Boolean); return w.length ? (w[0][0] + (w.length > 1 ? w.at(-1)[0] : '')).toUpperCase() : '?' }
 // "Harsh Mehta, Jordan Lee and Priya Shah"
 export const namesLine = (names) => (names.length < 2 ? names[0] ?? '' : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`)
+
+// ---- who hears about it -----------------------------------------------------------------------------------------------
+// The people the @ list offers: active team members. A pending invite can be mentioned only once mentions also email
+// (it reaches them by email only).
+export const mentionable = (people, { email = false } = {}) => people.filter((p) => email || p.status !== 'pending')
+// The line a posted comment or reply shows ("Reply added. Harsh Mehta gets a notification.").
+//   mentioned  the people @mentioned (never you)        starter  who started the thread, for a reply to someone else's
+//   email      mentions also send an email (off in v1: the bell only). A reply's notification is the bell only, always.
+export function notifyLine(verb, { mentioned = [], starter = null, email = false } = {}) {
+  const active = mentioned.filter((p) => p.status !== 'pending')
+  const pending = email ? mentioned.filter((p) => p.status === 'pending') : []
+  const replyTo = starter && starter.status !== 'pending' && !mentioned.some((p) => p.id === starter.id) ? [starter] : []
+  const says = (ps, what) => (ps.length ? `${namesLine(ps.map((p) => p.name))} ${ps.length === 1 ? 'gets' : 'get'} ${what}` : null)
+  const parts = (email
+    ? [says(active, 'a notification and an email'), says(replyTo, 'a notification'), says(pending, 'an email (invite pending)')]
+    : [says([...active, ...replyTo], 'a notification')]).filter(Boolean)
+  return parts.length ? `${verb}. ${parts.join('; ')}.` : verb
+}
+// The panel's footer: what the page's notifications really do
+export const notifyNote = ({ email = false, canWrite = true } = {}) => (canWrite
+  ? `An @mention notifies that person${email ? ' here and by email' : ''}. A reply notifies whoever started the thread.`
+  : 'View only: you can read these comments, not add or change them.')
