@@ -66,7 +66,7 @@ export function MobileHead({ plan, current, change, price, renews, preview, onCh
 // phones: the summary collapsed to a bar at the bottom: the amount due today and the button
 export function MobileBar({ due, button }) {
   return (
-    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 lg:hidden">
+    <div data-bottom-bar className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 lg:hidden">
       <div className="flex items-center gap-4">
         <div className="min-w-0 shrink-0">
           <p className={`text-[14px] leading-5 ${MUTED}`}>Due today</p>

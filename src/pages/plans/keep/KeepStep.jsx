@@ -20,7 +20,7 @@ import KeepFlow from './KeepFlow'
 //   swap       after it took effect: which items are active, within the plan's limit (paused ones can be swapped in)
 //   restore    after an upgrade: "Turn paused items back on", up to the new limits
 // ?back=<path> where leaving and the last button return to (change, swap, restore) · ?tab=<kind> the step it opens on.
-// Mock-only switches: ?topics=0 no prompt has a topic (the Topic column is hidden) · ?save=fail the last button's save fails.
+// Mock-only switches: ?topics=0 no prompt has a topic (the Topic column is hidden) · ?save=fail the last button's save fails · ?save=reason it fails with the server's reason.
 // Phones: the same flow full-screen, the lists stacked, Back and the button in a bar at the bottom.
 const MODES = ['downgrade', 'upgrade', 'change', 'swap', 'restore']
 const wait = (ms) => new Promise((r) => { setTimeout(r, ms) })
@@ -74,6 +74,7 @@ export default function KeepStep() {
   const finish = async ({ keep, add }) => {
     await wait(500)
     if (params.get('save') === 'fail') throw new Error('The choice could not be saved')
+    if (params.get('save') === 'reason') throw Object.assign(new Error('refused'), { reason: 'Your plan changed in another tab, so this choice is out of date.' })
     if (mode === 'downgrade' || mode === 'change' || mode === 'upgrade') saveChoice(plan.id, keep, add)
     if (mode === 'swap') tabs.forEach((t) => setPaused(t.kind, t.items.filter((x) => !keep[t.kind].includes(x.id)).map((x) => x.id)))
     if (mode === 'restore') tabs.forEach((t) => setPaused(t.kind, model.st.paused[t.kind].filter((id) => !keep[t.kind].includes(id))))

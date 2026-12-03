@@ -150,6 +150,14 @@ export function addPrompts(draft, tab, text) {
   return { draft: withAdd(draft, 'prompts', [...draft.add.prompts, ...take.map((t) => ({ text: t }))]), added: take.length, error: null, note }
 }
 // the suggested competitors still worth showing: not tracked already, not added here
+// The last button's save was refused. onFinish may reject with an error carrying `reason` (one plain sentence from
+// the server); the line under the button then says that sentence, else the plain one. Either way nothing was changed.
+export const failedWhy = (e) => (typeof e?.reason === 'string' && e.reason.trim() ? e.reason.trim() : true)
+export const failedLine = (failed) => `${failed === true || !failed ? 'Couldn’t save your choices.' : failed} Nothing was changed.`
+// A competitor row's count line: the string the data chose (`note`, e.g. "Named in 41 answers"), else "In N answers
+// with you" from `together`, else nothing
+export const countLine = (c) => (typeof c?.note === 'string' && c.note ? c.note
+  : c?.together == null ? null : `In ${Number(c.together).toLocaleString('en-US')} ${c.together === 1 ? 'answer' : 'answers'} with you`)
 export const suggestionsLeft = (suggestions, tab, draft) => (suggestions ?? []).filter((sg) => {
   const d = cleanDomain(sg.domain)
   return !tab.items.some((c) => cleanDomain(c.domain) === d) && !draft.add.competitors.some((c) => c.domain === d)

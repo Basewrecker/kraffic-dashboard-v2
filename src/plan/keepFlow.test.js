@@ -6,8 +6,7 @@ import { PLANS } from './catalog.js'
 import { KINDS, limitsOf, ranked } from './keep.js'
 import {
   STEPS, addCompetitor, addHint, addInvite, addPrompts, addSummary, allOk, blockedWhy, canAdd, cleanDomain, finalLabel, hasTopics, inviteTag, inviteWhen, isLast,
-  nextStep, prevStep, primaryLabel, removeAdd, result, startDraft, stepLine, stepOf, stepped, suggestionsLeft, toggleKeep,
-} from './keepFlow.js'
+  nextStep, prevStep, primaryLabel, removeAdd, result, startDraft, stepLine, stepOf, stepped, suggestionsLeft, toggleKeep, countLine, failedLine, failedWhy } from './keepFlow.js'
 
 const plan = (id) => PLANS.find((p) => p.id === id)
 const many = (count, make) => Array.from({ length: count }, (_, i) => make(i + 1))
@@ -222,4 +221,20 @@ test('the Topic column shows only when some prompt has a topic', () => {
   assert.equal(hasTopics(ITEMS.prompts.map((p) => ({ ...p, topic: null }))), false)
   assert.equal(hasTopics([{ id: 'a', topic: '' }, { id: 'b' }]), false)
   assert.equal(hasTopics([]), false)
+})
+
+test('a refused save: the server’s reason under the last button, else the plain line', () => {
+  assert.equal(failedWhy({ reason: 'Your plan changed in another tab, so this choice is out of date.' }), 'Your plan changed in another tab, so this choice is out of date.')
+  assert.equal(failedWhy(new Error('500')), true)
+  assert.equal(failedWhy({ reason: '' }), true)
+  assert.equal(failedWhy({ reason: { code: 409 } }), true)
+  assert.equal(failedLine(true), 'Couldn’t save your choices. Nothing was changed.')
+  assert.equal(failedLine('Your plan changed in another tab, so this choice is out of date.'), 'Your plan changed in another tab, so this choice is out of date. Nothing was changed.')
+})
+test('a competitor row’s count line: the data’s own wording first', () => {
+  assert.equal(countLine({ note: 'Named in 41 answers', together: 12 }), 'Named in 41 answers')
+  assert.equal(countLine({ together: 1 }), 'In 1 answer with you')
+  assert.equal(countLine({ together: 1204 }), 'In 1,204 answers with you')
+  assert.equal(countLine({}), null)
+  assert.equal(countLine({ note: '' }), null)
 })

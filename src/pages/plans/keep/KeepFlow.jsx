@@ -4,8 +4,7 @@ import { Btn, InlineError, Tabs, TextLink } from '../../../billing/ui.jsx'
 import { droppedInvites, inviteNote, lockedIds, withLocked } from '../../../plan/keep.js'
 import {
   addCompetitor, addHint, addInvite, addPrompts, addWhen, blockedWhy, canAdd, cleanDomain, finalLabel, inviteTag, inviteWhen, isLast, nextStep, prevStep, primaryLabel,
-  removeAdd, result, setKeep, startDraft, startedOver, startKeep, stepLine, stepOf, stepped, suggestionsLeft, toggleKeep,
-} from '../../../plan/keepFlow.js'
+  removeAdd, result, setKeep, startDraft, startedOver, startKeep, stepLine, stepOf, stepped, suggestionsLeft, toggleKeep, failedLine, failedWhy } from '../../../plan/keepFlow.js'
 import { Shell } from '../checkout/parts'
 import { CompetitorPanel, EnginePanel, LoginPanel, OWNER_LOCK, PromptPanel } from './panels'
 
@@ -76,7 +75,7 @@ export default function KeepFlow({ tabs, mode: modeProp, direction, planName, da
   const finish = () => {
     if (why || busy) return
     setBusy(true); setFailed(false)
-    Promise.resolve().then(() => onFinish(result(draft))).catch(() => { setBusy(false); setFailed(true) })
+    Promise.resolve().then(() => onFinish(result(draft))).catch((e) => { setBusy(false); setFailed(failedWhy(e)) })
   }
   const onPrimary = () => (last ? finish() : go(nextStep(kinds, tab), true))
   const onBack = () => { const p = walk ? prevStep(kinds, tab) : null; if (p) go(p, true); else onLeave() }
@@ -141,10 +140,10 @@ export default function KeepFlow({ tabs, mode: modeProp, direction, planName, da
       </div>
 
       {/* the bar: where the flow is (or why the button waits), Back and the step's button */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface">
+      <div data-bottom-bar className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface">
         <div className="mx-auto flex max-w-[1104px] items-center gap-3 px-4 py-3 md:gap-4 md:px-8 md:py-4">
           <div className="min-w-0 flex-1 max-md:hidden">
-            {failed ? <InlineError onRetry={finish}>Couldn’t save your choices. Nothing was changed.</InlineError>
+            {failed ? <InlineError onRetry={finish}>{failedLine(failed)}</InlineError>
               : <p className="text-[13px] leading-[18px] text-stone-600 tabular-nums" data-keep-why>{why ?? (walk ? `Step ${kinds.indexOf(tab) + 1} of ${kinds.length}` : '')}</p>}
           </div>
           <Btn look="quiet" size="lg" onClick={onBack} disabled={busy} data-keep-back>Back</Btn>
@@ -152,7 +151,7 @@ export default function KeepFlow({ tabs, mode: modeProp, direction, planName, da
             <Btn look="ink" size="lg" off={why} tipAt="end" busy={busy} busyLabel="Saving…" onClick={onPrimary} data-keep-continue className="max-md:w-full" full>{primaryLabel(kinds, tab, mode)}</Btn>
           </div>
         </div>
-        {failed && <div className="border-t border-line px-4 py-2 md:hidden"><InlineError onRetry={finish}>Couldn’t save your choices. Nothing was changed.</InlineError></div>}
+        {failed && <div className="border-t border-line px-4 py-2 md:hidden"><InlineError onRetry={finish}>{failedLine(failed)}</InlineError></div>}
       </div>
     </Shell>
   )

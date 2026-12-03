@@ -35,7 +35,8 @@ export function keepItems({ enginesOn = null } = {}) {
 
 // What a step can add (the step-by-step flow, owner 2026-12-03). The app's hook returns the same:
 //   suggestions.competitors  from the brand's own data (research candidates and brands named next to it in answers):
-//                            { id, label, domain, together }, the most shared answers first
+//                            { id, label, domain, together, note }, the most shared answers first. note: the row's
+//                            count line as the data words it (owner, 2026-12-03: "Named in N answers")
 //   roles                    the roles an invite can have: [{ id, label }] (one role: shown as text, no menu)
 //   own                      the brand's own domain (it can't be added as its own competitor)
 const TOGETHER = 0.6
@@ -44,7 +45,7 @@ export function keepExtras() {
   const brand = setupBrands[0]
   const more = [{ id: 's3', name: 'Cetaphil', domain: 'cetaphil.com' }, { id: 's4', name: 'Aveeno', domain: 'aveeno.com' }]
   const competitors = [...(brand.suggested ?? []), ...more]
-    .map((s) => ({ id: s.id, label: s.name, domain: s.domain, together: SUGGESTED_TOGETHER[s.domain] ?? 0 }))
+    .map((s) => ({ id: s.id, label: s.name, domain: s.domain, together: SUGGESTED_TOGETHER[s.domain] ?? 0, note: `Named in ${SUGGESTED_TOGETHER[s.domain] ?? 0} ${SUGGESTED_TOGETHER[s.domain] === 1 ? 'answer' : 'answers'}` }))
     .sort((a, b) => b.together - a.together)
   return { suggestions: { competitors }, roles: [{ id: 'member', label: 'Member' }], own: account.domain }
 }

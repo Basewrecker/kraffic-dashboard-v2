@@ -10,7 +10,7 @@ import { fieldCls } from '../../../components/firstSetup/ui'
 import LimitTip from '../../../plan/LimitTip'
 import { Btn, TextLink } from '../../../billing/ui.jsx'
 import { topByVisibility } from '../../../plan/keep.js'
-import { hasTopics } from '../../../plan/keepFlow.js'
+import { countLine, hasTopics } from '../../../plan/keepFlow.js'
 import { initials, lastActive } from '../../team/team'
 
 // Choose what to keep: each step's list and, where the new plan has room, its "add" form (owner, 2026-12-03).
@@ -72,7 +72,8 @@ export function EnginePanel({ list, ids, onToggle, pick }) {
   )
 }
 
-const together = (c) => (c.together == null ? null : `In ${n(c.together)} ${c.together === 1 ? 'answer' : 'answers'} with you`)
+// the row's count line: the data's own wording (`note`), else "In N answers with you" (keepFlow.js countLine)
+const together = countLine
 // a typed domain has no name yet: the domain is said once. Phones: the shared answers go under the name
 function CompetitorBody({ c }) {
   const named = c.label && c.label !== c.domain

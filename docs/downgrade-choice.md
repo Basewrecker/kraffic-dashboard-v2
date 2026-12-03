@@ -9,6 +9,21 @@ Code: rules `src/plan/keep.js` (tested in `keep.test.js`) · account items `src/
 
 ## Step by step, for downgrades and upgrades (owner, 2026-12-03)
 
+**Follow-ups (owner, 2026-12-03, from the app's port):**
+- **The server's refusal reason under the last button.** `onFinish` may reject with an error carrying `reason` (one
+  plain sentence). The bar (and the phone line) then reads "<reason> Nothing was changed." with Retry; without a reason
+  it stays "Couldn’t save your choices. Nothing was changed." (`keepFlow.js` `failedWhy`, `failedLine`, tested; mock:
+  `&save=reason`).
+- **Suggested competitors read "Named in N answers".** A competitor or suggestion row's count line is the string the
+  data chooses (`note`); without one it falls back to "In N answers with you" from `together`, and to nothing when
+  neither is there (`keepFlow.js` `countLine`, tested). The "Suggested from your answers" block is left out when the
+  list is empty.
+- **A first purchase** uses the upgrade wording ("Set up <Plan>", "Continue to payment"): no wording of its own.
+- **The cookie notice never covers a bottom bar.** Fixed bars carry `data-bottom-bar` (this flow's bar, the checkout's
+  pay bar, the prompt table's bulk bar); `CookieBanner` measures them and sits above (phones: directly on top of the
+  bar; from md: 24px above it, bottom right). The mock now also shows `?state=cookies` on `/plans/keep` and
+  `/plans/checkout`.
+
 This replaces the single screen for a plan change. Where this section and the older ones below disagree, this one wins.
 
 Code: rules `src/plan/keepFlow.js` (tested in `keepFlow.test.js`) · the flow `src/pages/plans/keep/KeepFlow.jsx` (props

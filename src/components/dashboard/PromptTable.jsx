@@ -559,7 +559,7 @@ function MobileList({
       {footnote && <p className="px-4 pb-4 text-[12px] leading-4 text-stone-500">{footnote}</p>}
       {/* select mode: the bulk actions in a sticky bar at the bottom */}
       {selecting && bulkBar && !toolbar && (
-        <div className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-1 overflow-x-auto border-t border-line bg-surface px-4 pt-2 pb-[max(8px,env(safe-area-inset-bottom))] shadow-[0_-4px_12px_rgb(0_0_0/0.06)]">
+        <div data-bottom-bar className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-1 overflow-x-auto border-t border-line bg-surface px-4 pt-2 pb-[max(8px,env(safe-area-inset-bottom))] shadow-[0_-4px_12px_rgb(0_0_0/0.06)]">
           {bulkBar(selectedCount)}
         </div>
       )}
