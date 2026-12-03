@@ -345,3 +345,22 @@ storage).
   the bars at 1024).
 - The app's notice says "Pay by card to start now."; the brief's example said "start today". The app's is used.
 - The sidebar's plan card keeps its own amber at 282 / 300 (the page shows red): outside this pass, as in round 7.
+
+## Plans alignment pass (owner, 2026-12-03, as the app: commits fb4615b4, da78789a, fd44afd4, 50c0d377)
+
+- **One centre line.** "Trusted by" (label and logos as one group) and the Customized / Self-serve switch are centred on
+  the cards' container. The title and the Plans / Billing tabs stay left. A row with fewer cards than columns is centred.
+- **Cards over the compare table's columns.** The table is the label column (260px from 1024px) and one equal column per
+  plan, 12px apart. From 1101px, where each plan's column is 280px or more (the row is 260 + n × 280 wide for its n
+  plans: 540 / 820 / 1100 / 1380), the card row takes the same columns and each card sits over its plan's column; a
+  one-plan tab's card is at most 420px, centred. Narrower, the cards keep the full content width. More than 4 plans wrap
+  and are not aligned to the table. `src/plan/planCols.js` (`tableCols`, `alignedFrom`), `.plan-row` in `src/index.css`.
+- **The same rows on every card**, in this order: prompts (where the price is the big number, on every card of the tab,
+  Enterprise too), competitors, logins, refresh, AI engines, then the review call where the plan has one. A row a plan
+  has no value for stays, muted, as "—" with the row's name. The rows are on shared grid rows (subgrid), so they are at
+  the same height on every card. `src/plan/cardRows.js`.
+- **The note slot**: one chip style for every note (a state's line too, which wraps inside its chip), 52px tall on every
+  card of the tab, nothing cut.
+- **The booked plan's card** button reads "Keep my plan" (was "Withdraw"); the confirm was already "Keep my plan?".
+- Also fixed the same day: Plans crashed in the processing, payment-started, cancelling and past-due states; the cards
+  came out 2 per row at 1440.

@@ -15,7 +15,7 @@ export const SCREENS = [
     ['Live · pending payment (no tabs)', `${P}&sub=pending`],
     ['Live · active (tabs)', `${P}&sub=active`],
     ['Live · scheduled change', `${P}&sub=scheduled`],
-    ['Live · scheduled · Withdraw confirm', `${P}&sub=scheduled`, { click: '[data-plan=visibility] button' }],
+    ['Live · scheduled · Keep my plan confirm', `${P}&sub=scheduled`, { click: '[data-plan=visibility] button' }],
     ['Live · cancelling', `${P}&sub=cancelling`],
     ['Live · cancelling · Keep my plan confirm', `${P}&sub=cancelling`, { click: '[data-plan=growth] button' }],
     ['Live · past due, with the banner', `${P}&sub=pastdue&tab=plans`],

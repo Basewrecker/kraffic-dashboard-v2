@@ -13,7 +13,8 @@ import { PlatformIcon } from '../../components/dashboard/icons'
 import HeaderBell from '../../notifications/NotificationsBell'
 import { account } from '../../data/mock'
 import { PLAN, activePlan, isSuperadmin, promptUsage } from '../../plan/plan.js'
-import { PLAN_ROW_GRID, planCols, withPreviewPlans } from '../../plan/planCols.js'
+import { PLAN_ROW_GRID, planCols, tableCols, withPreviewPlans } from '../../plan/planCols.js'
+import { cardRows } from '../../plan/cardRows.js'
 import { setMoment, useMoment } from '../../billing/moment.js'
 import { reducedMotion } from '../../lib/motionTokens'
 import { FOOT_NOTE, GROUPS, PLANS, SECTIONS, TRUSTED, planAction, planNote } from '../../plan/catalog.js'
@@ -70,7 +71,7 @@ export function GroupSwitch({ value, onChange, id }) {
 // Billing NOT live: today's page. "Current plan" / "Upgrade" / "Switch" / "Talk to us"; a click sends a request email
 // and the button's slot carries "Sending…", "Request sent ✓", "Try again".
 // Billing live: Subscribe · Finish payment · Manage subscription (ink) · Upgrade now · Upgrade at renewal · Switch at
-// renewal · Withdraw (on the booked plan) · Processing: the app's labels. A team member and an admin viewing as a client see them
+// renewal · Keep my plan (on the booked plan; was Withdraw until 2026-12-03) · Processing: the app's labels. A team member and an admin viewing as a client see them
 // disabled with the reason in the dark tip. A state's line goes in the card's note slot, never under the button. A plan with no price (Enterprise, a custom plan) keeps
 // "Talk to us".
 // → { label, look, off (a tooltip: disabled), dead (disabled, no tooltip), helper (the note slot's line), act, tag }
@@ -108,8 +109,8 @@ function cardAction(plan, b, current) {
       if (mine) return manage
       const BANK_TIP_CHANGE = 'Your bank payment is processing. Your plan changes once it clears; nothing else can be changed until then.'
       if (b.processing) return { label: b.processing.plan.id === plan.id ? 'Processing' : short, look: 'soft', off: BANK_TIP_CHANGE }
-      // the booked plan's card (owner, 2026-11-28): "Switching to Growth on Dec 27" in the note slot, and Withdraw
-      if (b.scheduled?.plan.id === plan.id) return guard({ label: 'Withdraw', look: 'soft', act: 'withdraw', helper: <>Switching to <B>{plan.name}</B> on <B>{date(b.scheduled.starts)}</B></> })
+      // the booked plan's card (owner, 2026-11-28): "Switching to Growth on Dec 27" in the note slot, and "Keep my plan" (owner, 2026-12-03: was "Withdraw")
+      if (b.scheduled?.plan.id === plan.id) return guard({ label: 'Keep my plan', look: 'soft', act: 'withdraw', helper: <>Switching to <B>{plan.name}</B> on <B>{date(b.scheduled.starts)}</B></> })
       return guard({ label: change, look: 'soft', act: 'review' })
     }
     case 'cancelling': return mine ? manage : { label: change, look: 'soft', off: 'Keep your plan to switch.' }
@@ -124,12 +125,17 @@ function cardAction(plan, b, current) {
 // the current plan; "+100 prompts", "+5 competitors", "+2 logins" on a bigger one; "Fewer prompts than your plan" on a
 // smaller one). A state's own line (a request sent or failed, a payment started, a change booked, a plan ending) takes
 // the chips' place in the same slot, so the card's rows never move and nothing sits under the button.
+// Owner, 2026-12-03 (alignment pass, as the app): every note in the slot is drawn with ONE chip style (NOTE_CHIP), a
+// state's line too (it wraps inside its chip); the slot is two lines of chips tall (52px) on every card of the tab, with
+// or without a note, so the buttons sit at the same height; nothing is cut (no line clamp).
 const noteOf = (plan, marked, a) => (marked && plan.id === marked.id ? (a.tag ?? 'Your plan') : planNote(plan, marked))
+const NOTE_CHIP = 'rounded-md bg-tint px-2 py-[3px] text-stone-700'
 function NoteChips({ note }) {
-  return note.split(' · ').map((seg, i) => <span key={seg}>{i > 0 && ' '}<span data-diff-seg className="mb-1 inline-block whitespace-nowrap rounded-md bg-tint px-2 py-[3px] text-stone-700">{seg}</span></span>)
+  return note.split(' · ').filter(Boolean).map((seg) => <span key={seg} data-diff-seg className={`${NOTE_CHIP} whitespace-nowrap`}>{seg}</span>)
 }
 
-function PlanCard({ plan, b, current, req, onAct, slot = true, picked = false, gone = false, landed = false }) {
+// at: the card's place in its tab (its column over the compare table) · rowCount / itemRows: the rows the tab's cards share
+function PlanCard({ plan, b, current, req, onAct, slot = true, picked = false, gone = false, landed = false, at = 0, rowCount, itemRows, promptsRow = false }) {
   const a = cardAction(plan, b, current)
   const priced = b.pricesShown && b.canPay && priceOf(plan.id) != null
   // which plan the "+100 prompts" chips compare with: yours; none marked for an ended or plan-less account
@@ -138,13 +144,9 @@ function PlanCard({ plan, b, current, req, onAct, slot = true, picked = false, g
   const reqHelp = req === 'sent' ? 'We’ll reach out within one business day.' : req === 'failed' ? `Couldn’t send your request. Email us at ${WORKSPACE.support}.` : null
   const note = noteOf(plan, marked, a)
   const line = reqHelp ?? a.helper ?? null // a state's own line, in the note slot in place of the chips
-  const rows = [
-    // where billing is live the price takes the big-number slot, so the prompt count leads this list (never said twice)
-    ...(priced ? [[`${plan.prompts}${plan.promptsPlus ? '+' : ''}`, ' prompts']] : []),
-    plan.competitors == null ? ['Custom', ' competitors'] : [String(plan.competitors), plan.competitors === 1 ? ' competitor' : ' competitors'],
-    plan.logins == null ? ['Custom', ' logins'] : [String(plan.logins), ` login${plan.logins === 1 ? '' : 's'}`],
-    [plan.refresh.split(' ')[0], ` ${plan.refresh.split(' ').slice(1).join(' ')}`],
-  ]
+  // the same rows in the same order on every card (plan/cardRows.js). Where billing is live the price takes the big-number
+  // slot, so the prompt count leads the list, on every card of the tab: the unpriced one (Enterprise) too, as the app
+  const rows = cardRows(plan, { prompts: promptsRow })
   const button = a.legacy && req === 'sending' ? <Btn look="soft" size="lg" full busy busyLabel="Sending…">{a.label}</Btn>
     : a.legacy && req === 'sent' ? <Btn look="soft" size="lg" full disabled className="!opacity-100">Request sent<Check size={14} aria-hidden /></Btn>
       : a.legacy && req === 'failed' ? <Btn look="soft" size="lg" full onClick={() => onAct('request', plan)}>Try again</Btn>
@@ -153,8 +155,11 @@ function PlanCard({ plan, b, current, req, onAct, slot = true, picked = false, g
     // border (owner, 2026-11-24, as the app): the light border at rest on EVERY card, the current plan included; ink only
     // on hover or keyboard focus. The current plan is marked by "Your plan" in the note slot, not by an outline
     <article aria-label={`${plan.name} plan`} data-plan={plan.id} data-picked={picked ? '' : undefined} data-gone={gone ? '' : undefined} data-landed={landed ? '' : undefined} data-lead={yours || a.look === 'ink' ? '' : undefined}
-      className="flex min-w-0 flex-col rounded-xl border border-line bg-surface p-5 transition-[border-color] duration-200 hover:border-ink has-[:focus-visible]:border-ink">
-      <div className="flex items-center gap-2">
+      // its parts and its list's rows sit on the card row's shared rows (subgrid), so the name, number, note, button and
+      // each "This includes" row are at the same height on every card of the row
+      className="grid min-w-0 rounded-xl border border-line bg-surface p-5 transition-[border-color] duration-200 hover:border-ink has-[:focus-visible]:border-ink"
+      style={{ gridRow: `span ${rowCount}`, gridTemplateRows: 'subgrid', '--plan-col': 2 + at }}>
+      <div className="flex min-w-0 items-center gap-2">
         <h3 data-card-name className="truncate text-title font-medium text-stone-900">{plan.name}</h3>
         {/* beside the name: only the plan's own tag ("Most chosen"); "Your plan" sits in the note slot (owner, 2026-11-25 / 28) */}
         {plan.tag && <span className="inline-flex h-5 shrink-0 items-center rounded-full bg-tint px-2 text-[12px] leading-4 font-medium text-stone-600">{plan.tag}</span>}
@@ -167,9 +172,9 @@ function PlanCard({ plan, b, current, req, onAct, slot = true, picked = false, g
       <div aria-hidden className="mt-5 h-px bg-line" />
       {/* the note slot: two lines tall on every card of the tab, so the buttons line up; no slot when no card has a note */}
       {slot && (
-        <div data-plan-note-slot className="mt-4 min-h-[48px] min-w-0">
-          <p role="status" data-plan-diff className={`line-clamp-2 text-[13px] leading-[18px] text-stone-600 tabular-nums text-pretty ${landed && yours ? 'cx-pop' : ''}`}>
-            {line ?? (note ? <NoteChips note={note} /> : null)}
+        <div data-plan-note-slot className="mt-4 min-h-[52px] min-w-0">
+          <p role="status" data-plan-diff className={`flex min-w-0 flex-wrap content-start items-start gap-1 text-[13px] leading-[18px] text-stone-600 tabular-nums ${landed && yours ? 'cx-pop' : ''}`}>
+            {line ? <span data-diff-seg="line" className={`${NOTE_CHIP} min-w-0 text-pretty`}>{line}</span> : note ? <NoteChips note={note} /> : null}
           </p>
         </div>
       )}
@@ -179,16 +184,22 @@ function PlanCard({ plan, b, current, req, onAct, slot = true, picked = false, g
         {!slot && line && <p role="status" className="mt-1.5 text-[12px] leading-[18px] text-stone-500 text-pretty">{line}</p>}
       </div>
       <p className="mt-6 text-[13px] leading-[18px] text-stone-500">This includes:</p>
-      <ul className="mt-3 flex flex-col gap-3">
-        {rows.map(([bold, rest]) => (
-          <li key={bold + rest} className="flex items-center gap-2.5 text-[14px] leading-5 text-stone-600"><Check size={14} className="shrink-0 text-stone-500" aria-hidden /><span><span className="font-medium text-stone-900 tabular-nums">{bold}</span>{rest}</span></li>
-        ))}
-        <li className="flex items-center gap-2.5 text-[14px] leading-5 text-stone-600">
-          <Check size={14} className="shrink-0 text-stone-500" aria-hidden />
-          <span><span className="font-medium text-stone-900">{plan.enginesLabel.split(' ')[0]}</span> {plan.enginesLabel.split(' ').slice(1).join(' ')}</span>
-          <span className="flex items-center gap-1">{plan.engines.map((e) => <Mark key={e.label} item={e} />)}</span>
-        </li>
-        <li className="flex items-center gap-2.5 text-[14px] leading-5 font-medium text-stone-900"><Check size={14} className="shrink-0 text-stone-500" aria-hidden />{plan.call}</li>
+      <ul data-plan-items className="mt-3 grid min-w-0 gap-y-3" style={{ gridRow: `span ${itemRows}`, gridTemplateRows: 'subgrid' }}>
+        {rows.map((r) => (r.missing ? (
+          // a row the plan has no value for stays in its place, muted: "—" where the tick is, then the row's name
+          <li key={r.id} data-plan-item={r.id} data-plan-item-missing aria-label={`${r.name}: not included`} className="flex min-w-0 items-start gap-2.5 text-[14px] leading-5 text-stone-500">
+            <span aria-hidden className="flex w-3.5 shrink-0 justify-center">—</span>
+            <span aria-hidden className="min-w-0 truncate">{r.name}</span>
+          </li>
+        ) : (
+          <li key={r.id} data-plan-item={r.id} className={`flex min-w-0 items-start gap-2.5 text-[14px] leading-5 ${r.id === 'review' ? 'font-medium text-stone-900' : 'text-stone-600'}`}>
+            <Check size={14} className="mt-[3px] shrink-0 text-stone-500" aria-hidden />
+            {r.id === 'engines'
+              ? <span className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1"><span><span className="font-medium text-stone-900 tabular-nums">{r.key}</span>{r.rest}</span><span className="flex items-center gap-1">{r.engines.map((e) => <Mark key={e.label} item={e} />)}</span></span>
+              : r.id === 'review' ? <span className="min-w-0">{r.key}</span>
+                : <span className="min-w-0"><span className="font-medium text-stone-900 tabular-nums">{r.key}</span>{r.rest}</span>}
+          </li>
+        )))}
       </ul>
     </article>
   )
@@ -273,6 +284,12 @@ export default function PlansPage() {
   const counts = Object.fromEntries(GROUPS.map((g) => [g.id, PLANS.filter((p) => p.group === g.id).length]))
   // from 1101px: the shared card width, from the largest tab (the preview's extra plans count), at most 4 across
   const across = planCols([...GROUPS.map((g) => counts[g.id]), shown.length])
+  // the rows the tab's cards share (subgrid): the card's parts, then the longest "This includes" list
+  const pricedTab = b.pricesShown && b.canPay
+  const itemRows = Math.max(1, ...shown.map((p) => cardRows(p, { prompts: pricedTab }).length))
+  const rowCount = (slot ? 6 : 5) + itemRows
+  // over the compare table's columns only when the tab's plans are one row (more than 4 wrap, so they can't)
+  const perRow = shown.length && shown.length <= across ? shown.length : 0
   // request / opening state per plan; ?request= previews it on the first plan with an action
   const preview = params.get('request')
   const [req, setReq] = useState({})
@@ -304,7 +321,10 @@ export default function PlansPage() {
   }
   // the card row (owner, 2026-12-02, as the app): one column on phones, 2 per row from 768 to 1100px, then the shared
   // width of the largest tab, at most 4 across (`across`); nothing scrolls sideways
-  const cols = { gridTemplateColumns: `minmax(160px, 1.05fr) repeat(${Math.max(1, shown.length)}, minmax(0, 1fr))` }
+  // the compare table's columns: the label column (260px from 1024px; narrower where the table scrolls sideways), then one
+  // equal column per plan, 12px apart. From 1101px, where each plan's column is 280px or more, the cards sit on these
+  // same columns (.plan-row[data-per-row] in index.css), each card over its plan's column
+  const cols = { gridTemplateColumns: tableCols(Math.max(1, shown.length)) }
   // the renewal terms show under the card row only when a pay action shows (Subscribe, Finish payment)
   const payShown = b.pricesShown && b.canPay && ['none', 'demo', 'pending', 'ended', 'demo-ended'].includes(b.status)
   const msg = MESSAGES[params.get('msg')]
@@ -352,7 +372,9 @@ export default function PlansPage() {
         </section>
       )}
       {!ended && b.status !== 'demo-ended' && (
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+        // owner, 2026-12-03 (as the app): "Trusted by" (label and logos as one group) is centred on the switch's axis; the
+        // title and the Plans / Billing tabs stay left
+        <div data-trusted-by className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
           <span className="text-[13px] leading-[18px] text-stone-500">Trusted by</span>
           {TRUSTED.filter((t) => t.domain !== account.domain).map((t) => (
             <span key={t.domain} className="inline-flex items-center gap-2 text-[15px] leading-[22px] text-stone-700">
@@ -373,13 +395,18 @@ export default function PlansPage() {
         </section>
       ) : (
         <>
-          {/* owner, 2026-12-03 (as the app): the switch is centred on the cards' container; "Trusted by" stays left */}
+          {/* owner, 2026-12-03 (as the app): the switch is centred on the cards' container, on one axis with "Trusted by" */}
           <div className="mt-2 flex justify-center"><GroupSwitch id="plans-top" value={group} onChange={setGroup} counts={counts} /></div>
           {/* owner, 2026-12-02 (the app's breakpoints, plans.tsx .plan-cards-wrap): phones one column; 768–1100px 2 per row;
               from 1101px the shared width of the largest tab, at most 4 per row, more plans wrap onto the next row */}
-          <div data-picking={mo.pick ? mo.pick.planId : undefined} className={`plan-row ${PLAN_ROW_GRID} items-stretch gap-3 py-1.5`} style={{ '--plan-cols': across }}>
-            {shown.map((p) => <PlanCard key={p.id} plan={p} b={b} current={current} req={stateOf(p)} onAct={onAct} slot={slot}
-              picked={mo.pick?.planId === p.id} gone={false} landed={mo.landed === p.id} />)}
+          {/* owner, 2026-12-03 (alignment pass, as the app): a row with fewer cards than columns is centred; where each
+              plan's column is 280px or more the cards sit over the compare table's columns instead */}
+          <div className="plan-box">
+            <div data-picking={mo.pick ? mo.pick.planId : undefined} data-per-row={perRow || undefined} className={`plan-row ${PLAN_ROW_GRID} gap-x-3 gap-y-0 py-1.5`}
+              style={{ '--plan-cols': across, '--plan-n': Math.min(Math.max(1, shown.length), across), '--plan-table-cols': perRow ? tableCols(perRow) : undefined, gridTemplateRows: `repeat(${rowCount}, auto)` }}>
+              {shown.map((p, i) => <PlanCard key={p.id} plan={p} b={b} current={current} req={stateOf(p)} onAct={onAct} slot={slot} at={i} rowCount={rowCount} itemRows={itemRows} promptsRow={pricedTab}
+                picked={mo.pick?.planId === p.id} gone={false} landed={mo.landed === p.id} />)}
+            </div>
           </div>
 
           {/* the compare table, with no heading of its own (as live, 2026-11-28) */}
@@ -387,7 +414,7 @@ export default function PlansPage() {
             {/* never scrolls sideways from 1024px; below that the table scrolls and the first column stays */}
             <div className="max-lg:overflow-x-auto">
               <div className="max-lg:min-w-[760px]">
-                <div className="sticky top-0 z-10 grid items-end gap-x-4 border-b border-line bg-page pb-3 pt-4 max-lg:top-14" style={cols}>
+                <div className="plan-table-cols sticky top-0 z-10 grid items-end gap-x-3 border-b border-line bg-page pb-3 pt-4 max-lg:top-14" style={cols}>
                   {/* owner, 2026-12-01: no group label here (the tabs above name it); an empty first cell */}
                   <div aria-hidden className="max-lg:sticky max-lg:left-0 max-lg:bg-page" />
                   {/* owner, 2026-12-01: the price small and muted under the name, then the prompts ("$3,500/mo · 200 prompts") */}
@@ -406,7 +433,7 @@ export default function PlansPage() {
                     <div key={s.title} role="table" aria-label={s.title}>
                       <h3 className="border-b border-line pb-3 pt-7 text-[16px] leading-6 font-semibold text-stone-900">{s.title}</h3>
                       {rows.map((r) => (
-                        <div key={r.label} role="row" className="grid items-start gap-x-4 border-b border-line py-3.5 text-[13px] leading-[18px]" style={cols}>
+                        <div key={r.label} role="row" className="plan-table-cols grid items-start gap-x-3 border-b border-line py-3.5 text-[13px] leading-[18px]" style={cols}>
                           <div role="rowheader" className="max-lg:sticky max-lg:left-0 max-lg:bg-page">
                             <div className="font-semibold text-stone-900 text-pretty">{r.label}</div>
                             {r.sub && <div className="mt-0.5 text-[12px] leading-4 text-stone-500 text-pretty">{r.sub}</div>}
@@ -418,7 +445,7 @@ export default function PlansPage() {
                   )
                 })}
                 {/* the buttons again in the last row, the note at its left */}
-                <div className="grid items-center gap-x-4 py-3" style={cols}>
+                <div className="plan-table-cols grid items-center gap-x-3 py-3" style={cols}>
                   <FootNote />
                   {shown.map((p) => {
                     const a = cardAction(p, b, current)
