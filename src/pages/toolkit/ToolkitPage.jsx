@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Bell, FileSearch, FlaskConical, Library, Plug, Presentation, Route, ShieldAlert, Wallet } from 'lucide-react'
+import { Gauge, Globe, Plug, Sparkles, TrendingUp } from 'lucide-react'
 import Card from '../../components/dashboard/Card'
 import { useToast } from '../../components/dashboard/overlays'
 import { useParams } from '../../components/audit/parts'
@@ -8,16 +8,21 @@ import HeaderBell from '../../notifications/NotificationsBell'
 import FilterPills from '../../components/ui/FilterPills'
 import { account } from '../../data/mock'
 import { navigate } from '../../router'
-import { SECTIONS, toolkitView } from './toolkit'
+import { SECTIONS, resultText, showN, toolkitView } from './toolkit'
 
-// /more-tools — "Toolkit": what needs attention first, then every tool as one table row with its latest result.
-// ?mock=new (new project) | healthy (nothing needs attention) | soon (tools not available yet: inert "Coming soon" rows);
-// default = the full demo project.
+// /more-tools — "Toolkit": what needs attention first, then every live tool as one table row with its latest result.
+// ?mock=new (new project) | healthy (nothing needs attention) | broken (a connection that stopped working, a result
+// that didn't load); default = the full demo project.
+// The table follows the bold / regular formula of Sentiment, Trends and Fact Check (owner, 2026-12-04): a number is
+// bold and its label regular and muted; the tool's name is medium; everything else (what it does, when, status words,
+// the column headers) is regular and muted. Each icon is the tool's own sidebar icon.
 const t2 = 'text-stone-600'
 const t3 = 'text-stone-500'
-const ICONS = { plug: Plug, wallet: Wallet, 'file-search': FileSearch, library: Library, 'shield-alert': ShieldAlert, bell: Bell, route: Route, flask: FlaskConical, presentation: Presentation }
+const ICONS = { plug: Plug, globe: Globe, gauge: Gauge, 'trending-up': TrendingUp, sparkles: Sparkles }
 const inkBtn = 'inline-flex h-8 items-center justify-center whitespace-nowrap rounded-lg bg-ink px-3 text-[13px] font-medium text-on-ink outline-none transition-colors duration-150 hover:bg-ink-hover focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2'
 const lineBtn = 'inline-flex h-8 items-center justify-center whitespace-nowrap rounded-lg border border-line bg-surface px-3 text-[13px] font-medium text-stone-700 outline-none transition-colors duration-150 hover:bg-tint hover:text-stone-900 focus-visible:ring-2 focus-visible:ring-focus'
+// a row's action: the small secondary button, the same width on every row
+const rowBtn = `${lineBtn} w-[92px] px-0`
 const CAT_KEY = `kraffic:toolkit:category:${account.domain}`
 const readCat = () => { try { return localStorage.getItem(CAT_KEY) ?? 'all' } catch { return 'all' } }
 
@@ -28,8 +33,8 @@ export default function ToolkitPage() {
   const q = useParams()
   const view = toolkitView(q.get('mock') ?? 'full')
   const [toastNode, toast] = useToast({ position: 'center' })
-  // open a tool: Site Kit has a page; the others aren't designed in the mock yet
-  const open = (t) => (t.href ? navigate(t.href) : toast(t.movedTo ? `${t.name} is part of ${t.movedTo}, designed in Phase 7` : `${t.name} isn’t designed in the mock yet`))
+  // open a tool's page (Connect and Reconnect go to where the connection is made: toolkit.js)
+  const open = (t) => (t.href ? navigate(t.href) : toast(`${t.name} isn’t designed in the mock yet`))
   return (
     <>
       <div className="flex items-start justify-between gap-4">
@@ -57,12 +62,40 @@ function Attention({ rows, open }) {
           <li key={r.tool.id} className="grid min-h-12 grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-3 py-2 max-md:grid-cols-[32px_minmax(0,1fr)] max-md:items-start">
             <Tile icon={r.tool.icon} />
             <p className="text-[14px] leading-5 text-stone-900 max-md:pt-1.5">{r.sentence}</p>
-            <button type="button" onClick={() => open(r.tool)} className={`${r.button === 'Connect' ? inkBtn : lineBtn} max-md:col-start-2 max-md:justify-self-start`}>{r.button}</button>
+            <button type="button" onClick={() => open(r.tool)} className={`${r.button === 'Connect' || r.button === 'Reconnect' ? inkBtn : lineBtn} max-md:col-start-2 max-md:justify-self-start`}>{r.button}</button>
           </li>
         ))}
       </ul>
     </Card>
   )
+}
+
+// A row's latest result. Numbers: each bold with its muted label, side by side with a gap (a second line when the
+// column is too narrow for both); never a middle-dot string. A status word: muted, after a small dot (grey; red only
+// for a broken connection).
+function Result({ result }) {
+  if (result.status) {
+    return (
+      <span className={`inline-flex items-center gap-2 ${t3}`} data-tk-status={result.dot}>
+        <span aria-hidden className={`h-1.5 w-1.5 shrink-0 rounded-full ${result.dot === 'broken' ? 'bg-negative' : 'bg-stone-400'}`} />
+        {result.status}
+      </span>
+    )
+  }
+  return (
+    <span className="flex flex-wrap gap-x-4 gap-y-0.5" data-tk-parts>
+      {result.parts.map((p) => (
+        <span key={p.label} className="whitespace-nowrap">
+          <span className="font-semibold text-stone-900">{showN(p.n)}</span> <span className={t3}>{p.label}</span>
+        </span>
+      ))}
+    </span>
+  )
+}
+
+// the row opens on a click anywhere; the button is the one keyboard stop and says what it opens
+function Action({ t, open }) {
+  return <button type="button" onClick={(e) => { e.stopPropagation(); open(t) }} aria-label={`${t.action} ${t.name}: ${resultText(t.result)}`} className={rowBtn}>{t.action}</button>
 }
 
 // ---- All tools: category chips (saved per project) + one row per tool
@@ -71,7 +104,6 @@ function AllTools({ tools, open }) {
   const [cat, setCat] = useState(readCat)
   const pick = (c) => { setCat(c); try { localStorage.setItem(CAT_KEY, c) } catch { /* private mode */ } }
   const rows = tools.filter((t) => cat === 'all' || t.section === cat)
-  const resultCls = (t) => (t.result.tone === 'problem' ? 'text-negative' : t.result.tone === 'muted' ? t3 : 'text-stone-900')
   return (
     <Card className="overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-5 pb-3 max-md:px-4">
@@ -84,46 +116,41 @@ function AllTools({ tools, open }) {
       {mobile ? (
         <ul className="divide-y divide-[var(--div)] border-t border-[var(--div)]">
           {rows.map((t) => (
-            <li key={t.id}>
-              <div {...(t.action ? { role: 'button', tabIndex: 0, onClick: () => open(t), onKeyDown: (e) => { if (e.key === 'Enter' && e.target === e.currentTarget) open(t) } } : { 'aria-disabled': true })}
-                className={`flex flex-col gap-1 px-4 py-3 outline-none ${t.action ? 'active:bg-tint focus-visible:bg-tint' : ''}`}>
-                <span className="flex items-center gap-3">
-                  <Tile icon={t.icon} />
-                  <span className="min-w-0 flex-1 truncate text-[14px] leading-5 font-medium text-stone-900">{t.name}</span>
-                  {t.action && <span className="shrink-0 text-[13px] font-medium text-stone-900">{t.action}</span>}
+            <li key={t.id} onClick={() => open(t)} data-tk-row={t.id} className="flex flex-col gap-2 px-4 py-3 active:bg-tint">
+              <span className="flex items-center gap-3">
+                <Tile icon={t.icon} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[14px] leading-5 font-medium text-stone-900">{t.name}</span>
+                  {t.when && <span className={`block text-[13px] leading-[18px] tabular-nums ${t3}`}>{t.when}</span>}
                 </span>
-                <span className="flex items-center gap-1.5 pl-11 text-[13px] leading-[18px] tabular-nums">
-                  <span className={`truncate ${resultCls(t)}`}>{t.result.text}</span>
-                  {t.when && <><span className="text-stone-400" aria-hidden>·</span><span className={`shrink-0 ${t3}`}>{t.when}</span></>}
-                </span>
-              </div>
+                <Action t={t} open={open} />
+              </span>
+              <span className="pl-11 text-[14px] leading-5 tabular-nums"><Result result={t.result} /></span>
             </li>
           ))}
         </ul>
       ) : (
         <table className="w-full table-fixed">
           <thead>
-            <tr className="h-9 border-y border-[var(--div)] bg-tint text-left text-[13px] leading-5 font-medium text-stone-500">
-              <th className="w-[64px] pl-5 pr-3"><span className="sr-only">Icon</span></th>
-              <th className="w-[220px] px-3 font-medium">Tool</th>
-              <th className="px-3 font-medium">What it does</th>
-              <th className="w-[220px] px-3 font-medium">Latest result</th>
-              <th className="w-[110px] px-3 font-medium">When</th>
-              <th className="w-[96px] pl-3 pr-5 text-right font-medium"><span className="sr-only">Action</span></th>
+            <tr className={`h-9 border-y border-[var(--div)] bg-tint text-left text-[13px] leading-5 font-normal ${t3}`}>
+              <th className="w-[64px] pl-5 pr-3 font-normal"><span className="sr-only">Icon</span></th>
+              <th scope="col" className="w-[190px] px-3 font-normal">Tool</th>
+              <th scope="col" className="px-3 font-normal">What it does</th>
+              <th scope="col" className="w-[250px] px-3 font-normal">Latest result</th>
+              <th scope="col" className="w-[120px] px-3 font-normal">When</th>
+              <th scope="col" className="w-[124px] pl-3 pr-5 font-normal"><span className="sr-only">Action</span></th>
             </tr>
           </thead>
           <tbody>
             {rows.map((t) => (
-              <tr key={t.id} {...(t.action ? { tabIndex: 0, onClick: () => open(t), onKeyDown: (e) => { if (e.key === 'Enter') open(t) }, 'aria-label': `${t.name}: ${t.result.text}. ${t.action}` } : { 'aria-disabled': true })}
-                className={`group h-14 border-b border-[var(--div)] outline-none last:border-0 ${t.action ? 'cursor-pointer transition-colors duration-150 hover:bg-tint focus-visible:bg-tint focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus' : ''}`}>
+              <tr key={t.id} onClick={() => open(t)} data-tk-row={t.id}
+                className="h-14 cursor-pointer border-b border-[var(--div)] transition-colors duration-150 last:border-0 hover:bg-tint">
                 <td className="pl-5 pr-3"><Tile icon={t.icon} /></td>
                 <td className="truncate px-3 text-[14px] leading-5 font-medium text-stone-900">{t.name}</td>
-                <td className={`px-3 text-[13px] leading-[18px] ${t2} max-[1279px]:truncate`} title={t.desc}>{t.desc}</td>
-                <td className={`truncate px-3 text-[14px] leading-5 tabular-nums ${resultCls(t)}`} title={t.result.text}>{t.result.text}</td>
-                <td className={`px-3 text-[13px] leading-[18px] ${t3} tabular-nums`}>{t.when ?? '—'}</td>
-                <td className="pl-3 pr-5 text-right">
-                  {t.action && <span className="inline-flex h-8 items-center rounded-md px-2 text-[13px] font-medium text-stone-900 transition-colors duration-150 group-hover:bg-[var(--color-line)]">{t.action}</span>}
-                </td>
+                <td className={`truncate px-3 text-[13px] leading-[18px] font-normal ${t3}`} title={t.desc}>{t.desc}</td>
+                <td className="px-3 text-[14px] leading-5 tabular-nums"><Result result={t.result} /></td>
+                <td className={`truncate px-3 text-[13px] leading-[18px] tabular-nums ${t3}`}>{t.when ?? ''}</td>
+                <td className="pl-3 pr-5 text-right"><Action t={t} open={open} /></td>
               </tr>
             ))}
           </tbody>

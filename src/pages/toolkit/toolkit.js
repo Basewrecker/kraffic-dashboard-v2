@@ -1,79 +1,87 @@
-// Toolkit index view model: per tool, its headline result, date and next action, plus the "Needs attention" rows.
-// Built from the production-shaped summaries in data/mock.js (toolkitSummaries[state]).
+// Toolkit index view model: per tool, its latest result, date and next action, plus the "Needs attention" rows.
+// Built from the summaries in data/mock.js (toolkitSummaries[state]); the app feeds the same shapes from its adapter.
+//
+// A result is one of two things, never a sentence (owner, 2026-12-04: the bold / regular formula of Sentiment, Trends
+// and Fact Check):
+//   { parts: [{ n, label }] }        the number bold, its label regular and muted: "3 wrong claims", "12 verified"
+//   { status, dot: 'idle' | 'broken' }   a status word, muted, after a small dot: grey, red only for a broken connection
 import { toolkitSummaries, toolkitTools } from '../../data/mock.js'
 
 export const SECTIONS = ['Connect', 'Analyze', 'Improve', 'Report']
 const fmt = (d) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
 const nf = new Intl.NumberFormat('en-US')
-const n = (v, one, many = `${one}s`) => `${nf.format(v)} ${v === 1 ? one : many}`
+// a part's number as it is shown: 1828 → "1,828"; a string ("64%") as it is
+export const showN = (v) => (typeof v === 'number' ? nf.format(v) : String(v))
+const part = (v, one, many = `${one}s`) => ({ n: v, label: v === 1 ? one : many })
+const status = (text, dot = 'idle') => ({ status: text, dot })
+// the result as one plain string (screen readers, the tooltip): "3 wrong claims, 12 verified"
+export const resultText = (r) => (r.status ?? r.parts.map((p) => `${showN(p.n)} ${p.label}`).join(', '))
 
-// what each tool says when it hasn't run yet (the attention sentence)
+// what each tool says when it hasn't run yet (the attention sentence) and the button beside it
 const NEVER = {
-  content: 'Content Intelligence hasn’t looked for topics your site doesn’t cover yet.',
-  evidence: 'Evidence Vault hasn’t collected sources for your claims yet.',
-  'entity-intelligence': 'Entity & Hallucinations hasn’t checked what AI gets wrong about you yet.',
-  'competitor-alerts': 'Competitor Alerts isn’t watching any competitor sites yet.',
-  'action-mappings': 'Action Mappings hasn’t linked recommendations to your prompts yet.',
-  experiments: 'GEO Experiment Lab hasn’t tested a change yet.',
-  'executive-reports': 'Executive Reports hasn’t sent a report yet.',
+  'fact-check': { sentence: 'Fact Check hasn’t checked what AI engines say about you against your site yet.', button: 'Run check' },
+  sentiment: { sentence: 'Sentiment hasn’t read the pages AI engines cite about you yet.', button: 'Run check' },
+  'instant-reports': { sentence: 'You haven’t created a report yet. Instant reports makes one in seconds.', button: 'Create report' },
+}
+const CONNECT_SENTENCE = {
+  integrations: 'Connect Search Console to see Google clicks next to your AI visibility.',
+}
+const BROKEN_SENTENCE = {
+  integrations: 'Search Console stopped syncing. Reconnect it to keep your Google clicks up to date.',
 }
 
-// → { kind: 'soon' | 'connect' | 'never' | 'ok', result: { text, tone }, when, findings? }
-// s.soon: the tool isn't available yet (an inert "Coming soon" row: no result, no action, doesn't open)
-function summarize(t, s) {
-  const muted = (text) => ({ text, tone: 'muted' })
-  if (s.soon) return { kind: 'soon', result: muted('Coming soon'), when: null }
+// → { kind: 'soon' | 'connect' | 'broken' | 'never' | 'ok', result, when (a date), whenLabel (words), quiet? }
+// quiet: no "Needs attention" row of its own (Trending prompts waits on Search Console, which Site Kit's row covers)
+export function summarize(t, s) {
+  if (s.soon) return { kind: 'soon', result: status('Coming soon'), when: null }
   switch (t.id) {
     case 'integrations': {
       // canConnect false: nothing to connect from here, so the row just opens the page (no Connect, no attention row)
-      if (!s.connectedProviders.length) return { kind: s.canConnect === false ? 'ok' : 'connect', result: muted('Not connected'), when: null }
-      return { kind: 'ok', result: { text: s.totalClicks == null ? 'Connected' : `${n(s.totalClicks, 'Google click')}` }, when: s.lastSyncAt }
+      if (!s.connectedProviders.length) return { kind: s.canConnect === false ? 'ok' : 'connect', result: status('Not connected'), when: null }
+      if (s.connectedProviders.some((p) => p.status === 'ERROR')) return { kind: 'broken', result: status('Connection broken', 'broken'), when: s.lastSyncAt }
+      return { kind: 'ok', result: s.totalClicks == null ? status('Connected') : { parts: [part(s.totalClicks, 'Google click')] }, when: s.lastSyncAt }
     }
-    case 'crm-attribution':
-      if (!s.connected) return { kind: 'connect', result: muted('Not connected'), when: null }
-      return { kind: 'ok', result: { text: `${n(s.totalConversions, 'sale')} from AI answers` }, when: s.lastRunAt }
-    case 'executive-reports': {
-      const last = s.exports[0]?.createdAt
-      return last ? { kind: 'ok', result: { text: `Report sent ${fmt(last)}` }, when: last } : { kind: 'never', result: muted('Not run yet'), when: null }
-    }
+    case 'fact-check':
+      if (s.failed) return { kind: 'ok', result: status('Couldn’t load'), when: null }
+      if (!s.lastRunAt) return { kind: 'never', result: status('Not run yet'), when: null }
+      return { kind: 'ok', result: { parts: s.parts ?? [part(s.wrong, 'wrong claim'), { n: s.verified, label: 'verified' }] }, when: s.lastRunAt }
+    case 'sentiment':
+      if (s.failed) return { kind: 'ok', result: status('Couldn’t load'), when: null }
+      if (!s.lastRunAt) return { kind: 'never', result: status('Not run yet'), when: null }
+      return { kind: 'ok', result: { parts: s.parts ?? [{ n: s.score, label: 'score' }, part(s.opportunities, 'opportunity', 'opportunities')] }, when: s.lastRunAt }
+    case 'trending-prompts':
+      if (!s.connected) return { kind: 'connect', quiet: true, result: status('Not connected'), when: null }
+      return { kind: 'ok', result: { parts: s.parts ?? [part(s.rising, 'rising prompt')] }, when: null, whenLabel: s.period ?? null }
+    case 'instant-reports':
+      if (!s.reports) return { kind: 'never', result: status('No reports yet'), when: null }
+      return { kind: 'ok', result: { parts: s.parts ?? [part(s.reports, 'report')] }, when: s.lastReportAt }
     default:
-      if (!s.lastRunAt) return { kind: 'never', result: muted('Not run yet'), when: null }
-  }
-  switch (t.id) {
-    case 'content': return { kind: 'ok', result: { text: n(s.totalGapsIdentified, 'topic') + ' not covered' }, when: s.lastRunAt }
-    case 'evidence': return { kind: 'ok', result: { text: n(s.totalEvidenceCount, 'source') + ' linked' }, when: s.lastRunAt }
-    case 'entity-intelligence':
-      return s.contradictedCount
-        ? { kind: 'ok', result: { text: `${n(s.contradictedCount, 'wrong claim')} about you`, tone: 'problem' }, when: s.lastRunAt }
-        : { kind: 'ok', result: { text: 'No wrong claims found' }, when: s.lastRunAt }
-    case 'competitor-alerts':
-      return {
-        kind: 'ok', when: s.lastRunAt,
-        result: { text: s.unacknowledgedChanges ? n(s.unacknowledgedChanges, 'new competitor change') : n(s.totalChangesDetected, 'competitor change') },
-        findings: s.unacknowledgedChanges ? `Competitor Alerts found ${n(s.unacknowledgedChanges, 'change')} since ${fmt(s.lastAcknowledgedAt)}.` : null,
-      }
-    case 'action-mappings': return { kind: 'ok', result: { text: `${n(s.coverageMetrics.totalActionsCount, 'action')} for ${n(s.coverageMetrics.promptsAddressedCount, 'prompt')}` }, when: s.lastRunAt }
-    case 'experiments': return { kind: 'ok', result: { text: s.runningCount ? `${n(s.runningCount, 'test')} running` : n(s.concludedCount, 'test') + ' done' }, when: s.lastRunAt }
-    default: return { kind: 'ok', result: { text: `Last run ${fmt(s.lastRunAt)}` }, when: s.lastRunAt }
+      if (!s.lastRunAt) return { kind: 'never', result: status('Not run yet'), when: null }
+      return { kind: 'ok', result: s.parts ? { parts: s.parts } : status('Ready'), when: s.lastRunAt }
   }
 }
 
-const CONNECT_SENTENCE = {
-  integrations: 'Connect Search Console to see Google clicks next to your AI visibility.',
-  'crm-attribution': 'Connect your CRM to see which sales started with an AI answer.',
+const ACTION = { connect: 'Connect', broken: 'Reconnect', never: 'Run', ok: 'Open' }
+
+// rows: the tools that are live. A tool that is still "Coming soon" has no row (owner, 2026-12-04).
+export function toolkitRows(tools, sums) {
+  return tools.flatMap((t) => {
+    const s = summarize(t, sums[t.id] ?? { soon: true })
+    if (s.kind === 'soon') return []
+    const action = t.id === 'instant-reports' && s.kind === 'never' ? 'Create' : ACTION[s.kind]
+    // Connect and Reconnect go where the connection is made
+    const href = (s.kind === 'connect' || s.kind === 'broken') && t.connectHref ? t.connectHref : t.href
+    return [{ ...t, ...s, href, when: s.when ? fmt(s.when) : s.whenLabel ?? null, action }]
+  })
 }
 
 export function toolkitView(state) {
-  const sums = toolkitSummaries[state] ?? toolkitSummaries.full
-  const tools = toolkitTools.map((t) => {
-    const s = summarize(t, sums[t.id])
-    return { ...t, ...s, when: s.when ? fmt(s.when) : null, action: s.kind === 'soon' ? null : s.kind === 'connect' ? 'Connect' : s.kind === 'never' ? 'Run' : 'Open' }
-  })
-  // not connected → new findings → never run; at most 3
+  const tools = toolkitRows(toolkitTools, toolkitSummaries[state] ?? toolkitSummaries.full)
+  // a broken connection → not connected → never run; at most 3
   const attention = [
-    ...tools.filter((t) => t.kind === 'connect').map((t) => ({ tool: t, sentence: CONNECT_SENTENCE[t.id], button: 'Connect' })),
-    ...tools.filter((t) => t.findings).map((t) => ({ tool: t, sentence: t.findings, button: 'Review' })),
-    ...tools.filter((t) => t.kind === 'never').map((t) => ({ tool: t, sentence: NEVER[t.id], button: 'Run check' })),
-  ].slice(0, 3)
+    ...tools.filter((t) => t.kind === 'broken').map((t) => ({ tool: t, sentence: BROKEN_SENTENCE[t.id], button: 'Reconnect' })),
+    ...tools.filter((t) => t.kind === 'connect' && !t.quiet).map((t) => ({ tool: t, sentence: CONNECT_SENTENCE[t.id], button: 'Connect' })),
+    ...tools.filter((t) => t.kind === 'never').map((t) => ({ tool: t, sentence: NEVER[t.id]?.sentence, button: NEVER[t.id]?.button })),
+  ].filter((r) => r.sentence).slice(0, 3)
   return { tools, attention }
 }

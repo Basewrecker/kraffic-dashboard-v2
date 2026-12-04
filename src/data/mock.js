@@ -1732,52 +1732,48 @@ export const trendRuns = [
 export const toolkitTools = [
   { id: 'integrations', section: 'Connect', name: 'Site Kit', prodName: 'Search & Analytics Connectors', icon: 'plug', href: '/more-tools/site-kit',
     desc: 'Search Console and Analytics data next to your AI visibility' },
-  { id: 'crm-attribution', href: '/more-tools/crm-attribution', section: 'Connect', name: 'CRM & Revenue Attribution', icon: 'wallet', desc: 'Sales in your CRM linked to the AI answers that started them' },
-  { id: 'content', href: '/more-tools/content', section: 'Analyze', name: 'Content Intelligence', icon: 'file-search', desc: 'Topics your website doesn’t cover yet, and pages that compete with each other' },
-  { id: 'evidence', href: '/more-tools/evidence', section: 'Analyze', name: 'Evidence Vault', icon: 'library', desc: 'Sources that back up the claims your site makes' },
-  { id: 'entity-intelligence', href: '/fact-check', section: 'Analyze', // production's own page calls it the older, sample version of Fact Check
-    name: 'Entity & Hallucinations', icon: 'shield-alert', desc: 'Claims AI engines make about your brand that are wrong or out of date' },
-  { id: 'competitor-alerts', href: '/more-tools/competitor-alerts', section: 'Analyze', name: 'Competitor Alerts', icon: 'bell', desc: 'Changes on competitor websites: new pages, prices and claims' },
-  { id: 'action-mappings', movedTo: 'Recommendations', section: 'Improve', // the same GeoRecommendation rows, re-indexed by prompt
-    name: 'Action Mappings', icon: 'route', desc: 'Recommendations linked to the prompts and pages they help' },
-  { id: 'experiments', href: '/more-tools/experiments', section: 'Improve', name: 'GEO Experiment Lab', icon: 'flask', desc: 'Before-and-after tests of content changes on AI visibility' },
-  { id: 'executive-reports', href: '/more-tools/executive-reports', section: 'Report', name: 'Executive Reports', icon: 'presentation', desc: 'Branded summary reports for managers and clients' },
+  // owner, 2026-12-04: the rows are the tools that are live. Fact Check (was Evidence Vault; Entity & Hallucinations was
+  // the same thing), Sentiment, Trending prompts (was Action Mappings) and Instant reports (was Executive Reports), each
+  // with its sidebar item's icon and page. The rows that were still "Coming soon" are gone.
+  { id: 'fact-check', section: 'Analyze', name: 'Fact Check', icon: 'globe', href: '/website-facts', desc: 'Wrong or out-of-date claims AI engines make about your brand, checked against your site' },
+  { id: 'sentiment', section: 'Analyze', name: 'Sentiment', icon: 'gauge', href: '/sentiment', desc: 'How the pages AI engines cite talk about your brand' },
+  { id: 'trending-prompts', section: 'Improve', name: 'Trending prompts', icon: 'trending-up', href: '/trends?all=rising', connectHref: '/more-tools/site-kit', desc: 'Find trending prompts in Trends to win more visibility' },
+  { id: 'instant-reports', section: 'Report', name: 'Instant reports', icon: 'sparkles', href: '/reports', desc: 'Create instant reports in seconds' },
 ]
 
-// Each tool's summary response, named as in production (…/overview or …/metrics). `lastRunAt` and
-// `lastAcknowledgedAt` are GAP fields: no summary response carries a run date (only integrations.lastSyncAt and
-// executive-reports exports[].createdAt do). null = never run / nothing connected.
+// Each tool's summary, as the app's adapter gives it. null dates = never run / nothing made yet.
+//   integrations      connectedProviders [{ provider, status: 'CONNECTED' | 'ERROR' }], totalClicks, lastSyncAt
+//   fact-check        { lastRunAt, wrong, verified } (the app may send `parts` itself) · failed: the read failed
+//   sentiment         { lastRunAt, score (the Sentiment score, 0–100), opportunities (the Opportunities button's count) }
+//   trending-prompts  { connected (Search Console), rising, period: the named period the count is for }
+//   instant-reports   { reports, lastReportAt }
 const TK_FULL = {
-  integrations: { connectedProviders: [], lastSyncAt: null }, // SearchPerformanceOverviewStats (not connected: nothing synced)
-  'crm-attribution': { connected: true, totalConversions: 22, totalAttributedRevenue: 31800, lastRunAt: '2026-10-11' }, // CrmAttributionMetrics
-  content: { totalGapsIdentified: 6, coveragePercentage: 64, actionableOpportunitiesCount: 7, lastRunAt: '2026-10-05' }, // ContentOverviewStats
-  evidence: { totalEvidenceCount: 13, userVerifiedCount: 11, lastRunAt: '2026-10-03' }, // EvidenceStatsDto
-  'entity-intelligence': { totalIncidents: 5, contradictedCount: 3, criticalCount: 1, resolvedCount: 2, lastRunAt: '2026-10-09' }, // HallucinationMetrics
-  'competitor-alerts': { totalChangesDetected: 11, unacknowledgedChanges: 4, highImpactChanges: 1, lastRunAt: '2026-10-14', lastAcknowledgedAt: '2026-10-12' }, // CompetitorAlertsMetrics
-  'action-mappings': { coverageMetrics: { totalActionsCount: 9, promptsAddressedCount: 31, coveragePercentage: 20 }, lastRunAt: '2026-10-05' }, // ActionMappingsOverviewDto
-  experiments: { totalExperiments: 0, runningCount: 0, concludedCount: 0, lastRunAt: null }, // ExperimentLabMetrics
-  'executive-reports': { exports: [{ createdAt: '2026-10-02' }] }, // GET …/executive-reports/exports
+  integrations: { connectedProviders: [], lastSyncAt: null },
+  'fact-check': { lastRunAt: '2026-10-09', wrong: 3, verified: 12 },
+  sentiment: { lastRunAt: '2026-10-12', score: 75, opportunities: 13 }, // the Sentiment page's own score and Opportunities count
+  'trending-prompts': { connected: false },
+  'instant-reports': { reports: 4, lastReportAt: '2026-10-02' },
 }
 const TK_NEW = {
   integrations: { connectedProviders: [], lastSyncAt: null },
-  'crm-attribution': { connected: false },
-  content: { lastRunAt: null }, evidence: { lastRunAt: null }, 'entity-intelligence': { lastRunAt: null },
-  'competitor-alerts': { lastRunAt: null }, 'action-mappings': { lastRunAt: null }, experiments: { totalExperiments: 0, lastRunAt: null },
-  'executive-reports': { exports: [] },
+  'fact-check': { lastRunAt: null }, sentiment: { lastRunAt: null },
+  'trending-prompts': { connected: false }, 'instant-reports': { reports: 0, lastReportAt: null },
 }
+const TK_CONNECTED = { connectedProviders: [{ provider: 'GOOGLE_SEARCH_CONSOLE', status: 'CONNECTED' }, { provider: 'GOOGLE_ANALYTICS_4', status: 'CONNECTED' }], totalClicks: 1828, lastSyncAt: '2026-10-14' }
 const TK_HEALTHY = {
   ...TK_FULL,
-  integrations: { connectedProviders: [{ provider: 'GOOGLE_SEARCH_CONSOLE', status: 'CONNECTED' }, { provider: 'GOOGLE_ANALYTICS_4', status: 'CONNECTED' }], totalClicks: 1828, lastSyncAt: '2026-10-14' },
-  'entity-intelligence': { totalIncidents: 5, contradictedCount: 0, criticalCount: 0, resolvedCount: 5, lastRunAt: '2026-10-09' },
-  'competitor-alerts': { totalChangesDetected: 11, unacknowledgedChanges: 0, highImpactChanges: 0, lastRunAt: '2026-10-14', lastAcknowledgedAt: '2026-10-14' },
-  experiments: { totalExperiments: 3, runningCount: 2, concludedCount: 1, averageVisibilityLift: 6.4, lastRunAt: '2026-10-08' },
+  integrations: TK_CONNECTED,
+  'fact-check': { lastRunAt: '2026-10-09', wrong: 0, verified: 3 },
+  'trending-prompts': { connected: true, rising: 8, period: 'Last 28 days' },
 }
-// soon: tools not available yet show as inert "Coming soon" rows (?mock=soon: only Site Kit is live)
-const TK_SOON = {
-  ...Object.fromEntries(Object.keys(TK_NEW).map((id) => [id, { soon: true }])),
-  integrations: { connectedProviders: [], lastSyncAt: null },
+// broken: Search Console's connection stopped working (the one red dot); Fact Check's summary didn't load
+const TK_BROKEN = {
+  ...TK_HEALTHY,
+  integrations: { ...TK_CONNECTED, connectedProviders: [{ provider: 'GOOGLE_SEARCH_CONSOLE', status: 'ERROR' }, { provider: 'GOOGLE_ANALYTICS_4', status: 'CONNECTED' }] },
+  'fact-check': { failed: true },
+  'instant-reports': { reports: 1, lastReportAt: '2026-10-02' },
 }
-export const toolkitSummaries = { full: TK_FULL, new: TK_NEW, healthy: TK_HEALTHY, soon: TK_SOON }
+export const toolkitSummaries = { full: TK_FULL, new: TK_NEW, healthy: TK_HEALTHY, broken: TK_BROKEN }
 
 const SK_TODAY = '2026-10-13' // last full day of data
 const skDays = (n) => Array.from({ length: n }, (_, i) => { const d = new Date(`${SK_TODAY}T00:00:00Z`); d.setUTCDate(d.getUTCDate() - (n - 1 - i)); return d.toISOString().slice(0, 10) })
