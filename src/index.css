@@ -936,6 +936,30 @@ tr:has(.k-reach:hover) .k-tile, tr:has(.k-reach:focus-visible) .k-tile { transfo
   .k-mo-glow { display: none; }
 }
 
+/* The Opportunities button (owner, 2026-12-04): completely black, #000 (not the graphite ink, #171412), white words, the
+   count inside as bold white text after a thin muted divider; no count pill. The same in both themes and on every page
+   that has it (OpportunitiesButton classes in SentimentPage.jsx MissedHeaderButton). A NAMED EXCEPTION to "no hex outside
+   the graphite tokens": the owner asked for #000 by value; it lives here, in tokens, so no component carries a hex.
+   Hover: the glow above, and the background lifts to --opp-bg-hover (also the only hover with reduced motion).
+   Focus: the 2px focus ring with its 2px gap. Dark: the page is #000 too, so the button draws a 1px edge to stay a button. */
+:root {
+  --opp-bg: #000000;
+  --opp-bg-hover: #1F1F1F;
+  --opp-fg: #FFFFFF;
+  --opp-divider: rgb(255 255 255 / .32);
+  --opp-edge: transparent;
+  --opp-ring: color-mix(in srgb, #000000 45%, transparent);
+  --opp-ring-gap: #FFFFFF;
+}
+html[data-theme="dark"] { --opp-edge: rgb(255 255 255 / .28); --opp-ring: rgb(255 255 255 / .7); --opp-ring-gap: #000000; }
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) { --opp-edge: rgb(255 255 255 / .28); --opp-ring: rgb(255 255 255 / .7); --opp-ring-gap: #000000; }
+}
+.k-opp-btn { background: var(--opp-bg); color: var(--opp-fg); box-shadow: inset 0 0 0 1px var(--opp-edge); transition: background-color 150ms ease-out; }
+.k-opp-btn:hover { background: var(--opp-bg-hover); }
+.k-opp-btn:focus-visible { box-shadow: inset 0 0 0 1px var(--opp-edge), 0 0 0 2px var(--opp-ring-gap), 0 0 0 4px var(--opp-ring); }
+.k-opp-divider { background: var(--opp-divider); }
+
 /* The app's one UI scale (app owner, 2026-11-09; synced 2026-11-15). Laptop-sized windows (1024–1600px wide) draw
    everything at 0.8; wider windows at 1.0; below 1024px the mobile / tablet layout is unchanged. Every length in this
    stylesheet follows it (scripts/ui-scale-css.mjs, run by vite.config.js); sizes set in JavaScript read it through

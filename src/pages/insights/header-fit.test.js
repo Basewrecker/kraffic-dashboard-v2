@@ -1,5 +1,5 @@
-// Run with: npm test. Sentiment header (as the app, owner, 2026-11-30): ONE action row, Opportunities first, the filled
-// ink button with the count in an inverted pill; short of room it shortens in two steps.
+// Run with: npm test. Sentiment header (as the app, owner, 2026-11-30): ONE action row, Opportunities first (owner,
+// 2026-12-04: the pure black button, the count inside after a divider); short of room it shortens in two steps.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -25,12 +25,27 @@ test('one action row: Opportunities, the engine filter, Re-analyze, then Summary
   assert.doesNotMatch(header, /data-header-center/, 'no centred Opportunities any more')
 })
 
-test('Opportunities is the filled ink button with the count in an inverted pill, never the outlined one', () => {
+// owner, 2026-12-04: completely black (#000 by value, in tokens), white words, no count pill
+test('Opportunities is the pure black button with the count inside after a divider, and no count pill', () => {
   const fn = page.slice(page.indexOf('function MissedHeaderButton('), page.indexOf('\n}\n', page.indexOf('function MissedHeaderButton(')))
-  assert.match(fn, /className=\{`k-mo-btn relative isolate overflow-hidden \$\{inkBtn\./)
-  assert.doesNotMatch(fn, /lineBtn/)
-  const pill = fn.match(/<span data-missed-count className="([^"]*)"/)?.[1].split(' ') || []
-  for (const c of ['bg-on-ink', 'text-ink', 'rounded-full', 'h-5', 'min-w-5']) assert.ok(pill.includes(c), `the count pill is missing ${c}`)
+  assert.match(fn, /className=\{`k-mo-btn k-opp-btn relative isolate overflow-hidden \$\{OPP_BTN\}/)
+  assert.doesNotMatch(fn, /lineBtn|inkBtn|bg-ink|bg-on-ink|rounded-full bg-/, 'not the ink button, not the outlined one, no pill')
+  const count = fn.match(/<span data-missed-count className="([^"]*)"/)?.[1].split(' ') || []
+  assert.ok(!count.some((c) => /^(bg-|rounded-full|min-w-|h-5)/.test(c)), `the count is plain text in the button: ${count}`)
+  assert.ok(fn.indexOf('data-opp-divider') > fn.indexOf('Opportunities\n') && fn.indexOf('data-opp-divider') < fn.indexOf('data-missed-count'), 'label, divider, count')
   assert.match(fn, /<TickCount value=\{count\} \/>/)
+  assert.match(page, /className="k-mo-count [^"]*font-semibold tabular-nums/, 'the count is bold')
   assert.equal((page.match(/<MissedHeaderButton /g) || []).length, 1)
+})
+
+test('the black is #000 by value in tokens only, white text, and hover and focus stay visible on it', () => {
+  const css = readFileSync(new URL('../../index.css', import.meta.url), 'utf8')
+  assert.match(css, /--opp-bg: #000000;/)
+  assert.match(css, /--opp-fg: #FFFFFF;/)
+  assert.match(css, /\.k-opp-btn \{ background: var\(--opp-bg\); color: var\(--opp-fg\);/)
+  assert.match(css, /\.k-opp-btn:hover \{ background: var\(--opp-bg-hover\); \}/)
+  assert.match(css, /\.k-opp-btn:focus-visible \{[^}]*var\(--opp-ring\)/)
+  assert.doesNotMatch(page.slice(page.indexOf('const OPP_BTN'), page.indexOf('function MissedHeaderButton(')).split('\n').filter((l) => !l.startsWith('//')).join('\n'), /#[0-9a-fA-F]{3,6}\b/, 'no hex in the component')
+  // dark: the page is black too, so the button keeps an edge
+  assert.match(css, /html\[data-theme="dark"\] \{ --opp-edge: rgb\(255 255 255 \/ \.28\)/)
 })

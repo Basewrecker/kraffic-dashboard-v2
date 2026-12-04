@@ -828,9 +828,12 @@ function useHeaderFit(ref) {
 // count rolls up and out and back in from below once per enter (~350ms, a soft spring, at most ~1px past); the button
 // drifts up to 2px toward the cursor and settles back on leave; press: 0.97 while held. One rAF loop writes transforms
 // only (critically damped: no wobble), and stops once at rest. Reduced motion: none of it, a background colour change.
-// As the app (owner, 2026-11-30): "Opportunities [n]" is the FILLED button again: ink background, on-ink text, the count
-// in an inverted pill (on-ink background, the number in ink). The release of 2026-11-25 (b) had made it an outlined
-// button with an ink pill; the owner's approved style is the filled one, with the hover and press above.
+// Owner, 2026-12-04: "Opportunities | n" is completely black: #000 (--opp-bg, a named exception to the graphite ink:
+// index.css), white words, and no count pill: the count sits in the button as bold white text after a thin muted
+// divider. The same in both themes and on every page that has an Opportunities button (OPP_BTN + k-opp-btn are the
+// whole look; the glow, drift and press above are Sentiment's). Hover lifts the black a step; focus draws the ring.
+// (2026-11-30 it was the ink button with the count in a white pill; 2026-11-25 an outlined button with an ink pill.)
+const OPP_BTN = 'inline-flex h-9 items-center justify-center gap-2.5 whitespace-nowrap rounded-lg px-3.5 text-small font-medium outline-none disabled:opacity-60'
 function MissedHeaderButton({ count, onOpen }) {
   const btn = useRef(null)
   const glow = useRef(null)
@@ -881,13 +884,14 @@ function MissedHeaderButton({ count, onOpen }) {
       onPointerDown={(e) => { if (reduced()) return; st.current.ts = 0.97; if (e.pointerType !== 'mouse') st.current.on = true; kick() }}
       onPointerUp={(e) => { st.current.ts = 1; if (e.pointerType !== 'mouse') st.current.on = false; kick() }}
       onPointerCancel={() => { st.current.ts = 1; st.current.on = false; kick() }}
-      className={`k-mo-btn relative isolate overflow-hidden ${inkBtn.replace('transition-colors duration-150', 'motion-reduce:transition-colors motion-reduce:duration-200').replace('hover:bg-ink-hover', 'motion-reduce:hover:bg-[color-mix(in_srgb,var(--ink)_90%,var(--on-ink))]')} max-sm:h-10 max-sm:w-full`}>
+      className={`k-mo-btn k-opp-btn relative isolate overflow-hidden ${OPP_BTN} max-sm:h-10 max-sm:w-full`}>
       <span ref={glow} aria-hidden className="k-mo-glow pointer-events-none absolute left-0 top-0 -z-10 h-20 w-20 rounded-full"
-        style={{ background: 'radial-gradient(circle, color-mix(in srgb, var(--on-ink) 14%, transparent) 0%, transparent 70%)' }} />
+        style={{ background: 'radial-gradient(circle, color-mix(in srgb, var(--opp-fg) 22%, transparent) 0%, transparent 70%)' }} />
       {/* app (owner, 2026-11-14): the label reads "Opportunities" (the view it opens keeps its title) */}
       Opportunities
-      {/* the count in an inverted pill: white on the ink button, the number in ink */}
-      <span data-missed-count className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-on-ink px-1.5 text-[12px] leading-none text-ink">
+      {/* owner, 2026-12-04: no count pill. A thin muted divider, then the count as bold white text in the button */}
+      <span aria-hidden data-opp-divider className="k-opp-divider h-4 w-px shrink-0" />
+      <span data-missed-count className="inline-flex items-center leading-none">
         <TickCount value={count} />
       </span>
     </button>
