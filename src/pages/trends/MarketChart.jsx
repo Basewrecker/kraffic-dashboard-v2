@@ -3,7 +3,8 @@ import { useWidth } from '../../components/ui/motion'
 import ChartHoverCard, { HoverMarks } from '../../components/ui/ChartHoverCard'
 import { useUiScale } from '../../app/lib/ui-scale'
 import { fitAxis, smoothPath, spreadLabels, tickIndexes } from './view'
-import { granularityOf, periodsHover, periodsSeriesAt } from './compareHover'
+import { dayText, granularityOf, periodsHover, periodsSeriesAt, termsHover } from './compareHover'
+import { account } from '../../data/mock'
 
 // Interest over time (as the app's MarketChart, #203 / #207): one chart, a line per term in its --trend-n colour.
 //   · the y-axis is fitted to the data (view.js fitAxis), not 0–100
@@ -22,7 +23,7 @@ import { granularityOf, periodsHover, periodsSeriesAt } from './compareHover'
 // Sizes are design pixels times the UI scale (useUiScale), because the drawing is computed in script.
 //   series: [{ id, name, color, kind: 'term' | 'preview' | 'pinned' }] · data: interestOverTime()'s result
 //   earlier: { id, name, term, color, earlier: true, pts: [{ i, at, value }] } | null (lib/trendsCompare.js earlierPoints)
-const dayTitle = (iso) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
+const dayTitle = (iso) => dayText(Date.parse(`${iso}T12:00:00Z`)) // "Sep 27, 2026", as the app's card
 const weekTitle = (iso) => `Week of ${new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })}`
 const axisDate = (iso, step, days) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-US', step === 7 && days > 200 ? { month: 'short', year: 'numeric', timeZone: 'UTC' } : { month: 'short', day: 'numeric', timeZone: 'UTC' })
 
@@ -83,12 +84,14 @@ export default function MarketChart({ data, series, selected, focus, onFocus, on
   // period once, on the current row; the same order in every comparison mode. One card either way.
   const vsEarlier = before.length > 0
   const cmpCard = vsEarlier && hp
-    ? periodsHover({ granularity: granularityOf(step), index: hover.i, series: periodsSeriesAt([...series.filter((x) => x.kind !== 'preview'), earlier], points, hover.i, selected) })
+    ? periodsHover({ granularity: granularityOf(step), index: hover.i, series: periodsSeriesAt([...series.filter((x) => x.kind !== 'preview'), earlier], points, hover.i, selected), brand: account.name })
     : null
   const cardRows = cmpCard
     ? cmpCard.rows.map((r) => ({ id: r.key, name: [...series, earlier].find((l) => l.id === r.key)?.name ?? r.label, label: r.label, wrap: true,
       color: r.colour, value: r.value, change: r.delta ?? undefined }))
-    : hp ? series.filter((x) => x.kind !== 'preview').map((x) => ({ id: x.id, name: x.name, color: x.color, value: hp.values[x.id] })) : []
+    // comparing terms (as the app, owner 2026-12-03): one date header, a row per term with its value and its change vs
+    // the point before, the brand by its display name
+    : hp ? termsHover({ lines: series.filter((x) => x.kind !== 'preview'), points, index: hover.i, brand: account.name }) : []
   const ticks = tickIndexes(n, wide ? 6 : 3)
 
   return (

@@ -8,7 +8,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { granularityOf, ownDateText, periodsHover, periodsSeriesAt } from './compareHover.js'
+import { granularityOf, ownDateText, periodsHover, periodsSeriesAt, termName, termsHover } from './compareHover.js'
 import { comparedRange, earlierPoints, rangeOf } from '../../lib/trendsCompare.js'
 import { interestOverTime } from '../../data/marketTrends.js'
 
@@ -46,8 +46,8 @@ test('weekly, previous period: "Week 3"; each series its own week; equal values 
   const card = cardFor(points, range, compared, 7, 2)
   assert.equal(card.title, 'Week 3')
   assert.deepEqual(card.rows.map((r) => [r.label, r.value, r.delta]), [
-    ['leather belt: week of Nov 15, 2026', 15, null],
-    ['leather belt: week of Oct 18, 2026', 15, null],
+    ['leather belt · week of Nov 15, 2026', 15, null],
+    ['leather belt · week of Oct 18, 2026', 15, null],
   ])
 })
 
@@ -72,8 +72,8 @@ test('daily, previous period: "Day 6" and each series’ own day', () => {
   const card = cardFor(points, range, compared, 1, 5)
   assert.equal(card.title, 'Day 6')
   assert.deepEqual(card.rows.map((r) => [r.label, r.value, r.delta]), [
-    ['leather belt: Nov 17, 2026', 30, 5],
-    ['leather belt: Nov 10, 2026', 25, null],
+    ['leather belt · Nov 17, 2026', 30, 5],
+    ['leather belt · Nov 10, 2026', 25, null],
   ])
 })
 
@@ -85,8 +85,8 @@ test('previous year: the comparison row names last year’s own week (364 days b
   const card = cardFor(points, range, compared, 7, i)
   assert.equal(card.title, `Week ${i + 1}`)
   assert.deepEqual(card.rows.map((r) => [r.label, r.value, r.delta]), [
-    ['leather belt: week of Nov 15, 2026', 15, 3],
-    ['leather belt: week of Nov 16, 2025', 12, null],
+    ['leather belt · week of Nov 15, 2026', 15, 3],
+    ['leather belt · week of Nov 16, 2025', 12, null],
   ])
 })
 
@@ -96,10 +96,10 @@ test('a point the comparison series doesn’t have shows no row for it (no made-
     pts: [{ i: 0, at: at('2026-09-27'), value: 9 }, { i: 1, at: at('2026-10-04'), value: 12 }] }
   const lines = [{ id: TERM, name: TERM, color: 'c', kind: 'term' }, earlier]
   const first = periodsHover({ granularity: 'week', index: 0, series: periodsSeriesAt(lines, points, 0, TERM) })
-  assert.deepEqual(first.rows.map((r) => [r.label, r.delta]), [['leather belt: week of Oct 11, 2026', 3], ['leather belt: week of Sep 27, 2026', null]])
+  assert.deepEqual(first.rows.map((r) => [r.label, r.delta]), [['leather belt · week of Oct 11, 2026', 3], ['leather belt · week of Sep 27, 2026', null]])
   const last = periodsHover({ granularity: 'week', index: 3, series: periodsSeriesAt(lines, points, 3, TERM) })
   assert.equal(last.title, 'Week 4')
-  assert.deepEqual(last.rows.map((r) => [r.label, r.delta]), [['leather belt: week of Nov 1, 2026', null]], 'no comparison row, no change')
+  assert.deepEqual(last.rows.map((r) => [r.label, r.delta]), [['leather belt · week of Nov 1, 2026', null]], 'no comparison row, no change')
 })
 
 test('the same layout in every mode, on the mock’s own data; never a range; monthly reads "Month N"', () => {
@@ -128,7 +128,7 @@ test('the same layout in every mode, on the mock’s own data; never a range; mo
     for (const r of card.rows) assert.doesNotMatch(r.label, RANGE, `${JSON.stringify(value)}: ${r.label}`)
   }
   const m = periodsHover({ granularity: 'month', index: 1, series: [{ key: 'a', label: 'a', colour: 'c', role: 'current', point: { at: at('2026-10-01'), value: 3 } }] })
-  assert.deepEqual([m.title, m.rows[0].label], ['Month 2', 'a: Oct 2026'])
+  assert.deepEqual([m.title, m.rows[0].label], ['Month 2', 'a · Oct 2026'])
   assert.equal(ownDateText('day', at('2026-11-05')), 'Nov 5, 2026')
 })
 
@@ -144,4 +144,27 @@ test('the card shows the rows as periodsHover writes them, wrapping (no truncate
   assert.match(card, /\$\{r\.wrap \? 'break-words' : 'truncate'\}/, 'a wrapping row never truncates')
   assert.match(card, /\{r\.label \?\? r\.name\}<\/span>/)
   assert.match(read('./MarketTrends.jsx'), /term: selected, color: selColor, earlier: true/)
+})
+
+// as the app's lib/trends-hover.js (owner, 2026-12-03)
+test('comparing terms: a row per term, most first, with the change vs the point before; the brand by its display name', () => {
+  const lines = [{ id: 'a', name: 'leather belt', color: 'c1' }, { id: 'b', name: 'finance of america', color: 'c2' }]
+  const points = [{ values: { a: 10, b: 40 } }, { values: { a: 15.4, b: 40.2 } }, { values: { a: 12, b: null } }]
+  assert.deepEqual(termsHover({ lines, points, index: 1, brand: 'Finance of America' }).map((r) => [r.id, r.label, r.value, r.change]),
+    [['b', 'Finance of America', 40.2, undefined], ['a', 'leather belt', 15.4, 5]])
+  assert.deepEqual(termsHover({ lines, points, index: 0 }).map((r) => r.change), [undefined, undefined]) // the first point has no point before
+  assert.deepEqual(termsHover({ lines, points, index: 2 }).map((r) => [r.id, r.value, r.change]), [['a', 12, -3], ['b', null, undefined]])
+  assert.equal(termsHover({ lines, points, index: 1 })[0].name, 'finance of america') // name stays the line's own
+})
+
+test('the brand’s display name in a comparison’s rows too; other terms as typed', () => {
+  assert.equal(termName('  finance  of america ', 'Finance of America'), 'Finance of America')
+  assert.equal(termName('leather belt', 'Finance of America'), 'leather belt')
+  assert.equal(termName('leather belt', null), 'leather belt')
+  const card = periodsHover({ granularity: 'week', index: 3, brand: 'Northfield', series: [
+    { key: 'a', label: 'northfield', colour: 'c1', role: 'current', point: { at: Date.parse('2026-11-15T12:00:00Z'), value: 15 } },
+    { key: 'earlier:a', label: 'northfield', colour: 'c1', role: 'comparison', point: { at: Date.parse('2026-10-18T12:00:00Z'), value: 18 } },
+  ] })
+  assert.equal(card.title, 'Week 4')
+  assert.deepEqual(card.rows.map((r) => [r.label, r.value, r.delta]), [['Northfield · week of Nov 15, 2026', 15, -3], ['Northfield · week of Oct 18, 2026', 18, null]])
 })
