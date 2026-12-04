@@ -16,7 +16,7 @@ export default function PromptList({ list, real, tracked, onTrack, onPreview, on
   const shown = rows.slice(at * PAGE_SIZE, at * PAGE_SIZE + PAGE_SIZE)
   const pager = 'grid size-8 place-items-center rounded-md border border-line text-stone-700 outline-none transition-colors duration-150 hover:border-[var(--color-line-strong)] hover:text-stone-900 focus-visible:ring-2 focus-visible:ring-focus disabled:pointer-events-none disabled:opacity-40'
   return (
-    <section aria-labelledby={`trends-${list.id}`} className="min-w-0">
+    <section aria-labelledby={`trends-${list.id}`} data-related={list.id} className="min-w-0">
       <div className="flex items-start justify-between gap-4">
         <div className="relative min-w-0">
           <h2 id={`trends-${list.id}`} className="flex items-center gap-2 text-[16px] leading-6 font-semibold text-stone-900">{list.title}<InfoTip label={`About ${list.title}`}>{list.tip}</InfoTip></h2>

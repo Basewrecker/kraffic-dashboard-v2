@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Gauge, Globe, Plug, Sparkles, TrendingUp } from 'lucide-react'
+import { Gauge, Globe, PenLine, Plug, Sparkles, TrendingUp } from 'lucide-react'
 import Card from '../../components/dashboard/Card'
 import { useToast } from '../../components/dashboard/overlays'
 import { useParams } from '../../components/audit/parts'
@@ -18,7 +18,7 @@ import { SECTIONS, resultText, showN, toolkitView } from './toolkit'
 // the column headers) is regular and muted. Each icon is the tool's own sidebar icon.
 const t2 = 'text-stone-600'
 const t3 = 'text-stone-500'
-const ICONS = { plug: Plug, globe: Globe, gauge: Gauge, 'trending-up': TrendingUp, sparkles: Sparkles }
+const ICONS = { plug: Plug, globe: Globe, gauge: Gauge, 'pen-line': PenLine, 'trending-up': TrendingUp, sparkles: Sparkles }
 const inkBtn = 'inline-flex h-8 items-center justify-center whitespace-nowrap rounded-lg bg-ink px-3 text-[13px] font-medium text-on-ink outline-none transition-colors duration-150 hover:bg-ink-hover focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2'
 const lineBtn = 'inline-flex h-8 items-center justify-center whitespace-nowrap rounded-lg border border-line bg-surface px-3 text-[13px] font-medium text-stone-700 outline-none transition-colors duration-150 hover:bg-tint hover:text-stone-900 focus-visible:ring-2 focus-visible:ring-focus'
 // a row's action: the small secondary button, the same width on every row
@@ -72,8 +72,16 @@ function Attention({ rows, open }) {
 
 // A row's latest result. Numbers: each bold with its muted label, side by side with a gap (a second line when the
 // column is too narrow for both); never a middle-dot string. A status word: muted, after a small dot (grey; red only
-// for a broken connection).
+// for a broken connection). Still loading: two small skeleton bars the size of a result, never words.
 function Result({ result }) {
+  if (result.loading) {
+    return (
+      <span className="inline-flex items-center gap-4 align-middle" data-tk-loading role="status" aria-label="Loading">
+        <span className="h-3 w-[88px] animate-pulse rounded bg-tint motion-reduce:animate-none" />
+        <span className="h-3 w-[56px] animate-pulse rounded bg-tint motion-reduce:animate-none" />
+      </span>
+    )
+  }
   if (result.status) {
     return (
       <span className={`inline-flex items-center gap-2 ${t3}`} data-tk-status={result.dot}>

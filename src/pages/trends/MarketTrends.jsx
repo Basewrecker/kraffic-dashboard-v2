@@ -32,6 +32,13 @@ const control = 'grid grid-cols-2 gap-2 lg:flex lg:flex-wrap lg:items-center lg:
 
 export default function MarketTrends() {
   useEffect(() => { document.title = 'Trends · Auden AI' }, [])
+  // as the app (owner, 2026-12-04): the Toolkit's "Trending prompts" row opens /trends#rising, and the Rising list is
+  // scrolled into view once the page has drawn
+  useEffect(() => {
+    if (window.location.hash !== '#rising') return undefined
+    const t = setTimeout(() => document.querySelector('[data-related="rising"], [data-rising-strip]')?.scrollIntoView({ block: 'start' }), 300)
+    return () => clearTimeout(t)
+  }, [])
   const q = useParams()
   const real = q.get('data') === 'real'
   const state = q.get('state') // 'first' | 'stale' | null

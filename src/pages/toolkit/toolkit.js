@@ -5,6 +5,7 @@
 // and Fact Check):
 //   { parts: [{ n, label }] }        the number bold, its label regular and muted: "3 wrong claims", "12 verified"
 //   { status, dot: 'idle' | 'broken' }   a status word, muted, after a small dot: grey, red only for a broken connection
+//   { loading: true }                the numbers are still being read: a small skeleton in the cell, never words
 import { toolkitSummaries, toolkitTools } from '../../data/mock.js'
 
 export const SECTIONS = ['Connect', 'Analyze', 'Improve', 'Report']
@@ -15,7 +16,7 @@ export const showN = (v) => (typeof v === 'number' ? nf.format(v) : String(v))
 const part = (v, one, many = `${one}s`) => ({ n: v, label: v === 1 ? one : many })
 const status = (text, dot = 'idle') => ({ status: text, dot })
 // the result as one plain string (screen readers, the tooltip): "3 wrong claims, 12 verified"
-export const resultText = (r) => (r.status ?? r.parts.map((p) => `${showN(p.n)} ${p.label}`).join(', '))
+export const resultText = (r) => (r.loading ? 'Loading' : r.status ?? r.parts.map((p) => `${showN(p.n)} ${p.label}`).join(', '))
 
 // what each tool says when it hasn't run yet (the attention sentence) and the button beside it
 const NEVER = {
@@ -30,8 +31,7 @@ const BROKEN_SENTENCE = {
   integrations: 'Search Console stopped syncing. Reconnect it to keep your Google clicks up to date.',
 }
 
-// → { kind: 'soon' | 'connect' | 'broken' | 'never' | 'ok', result, when (a date), whenLabel (words), quiet? }
-// quiet: no "Needs attention" row of its own (Trending prompts waits on Search Console, which Site Kit's row covers)
+// → { kind: 'soon' | 'connect' | 'broken' | 'never' | 'ok', result, when (a date) }
 export function summarize(t, s) {
   if (s.soon) return { kind: 'soon', result: status('Coming soon'), when: null }
   switch (t.id) {
@@ -48,10 +48,16 @@ export function summarize(t, s) {
     case 'sentiment':
       if (s.failed) return { kind: 'ok', result: status('Couldn’t load'), when: null }
       if (!s.lastRunAt) return { kind: 'never', result: status('Not run yet'), when: null }
-      return { kind: 'ok', result: { parts: s.parts ?? [{ n: s.score, label: 'score' }, part(s.opportunities, 'opportunity', 'opportunities')] }, when: s.lastRunAt }
+      return { kind: 'ok', result: { parts: s.parts ?? [{ n: `${s.positivePct}%`, label: 'positive' }, part(s.negativeSources, 'negative source')] }, when: s.lastRunAt }
+    case 'content':
+      if (s.loading) return { kind: 'ok', result: { loading: true }, when: null }
+      if (s.failed) return { kind: 'ok', result: status('Couldn’t load'), when: null }
+      return { kind: 'ok', result: { parts: s.parts ?? [part(s.opportunities, 'opportunity', 'opportunities'), part(s.drafts, 'draft')] }, when: s.lastRunAt ?? null }
+    // what Trends opens on: its Rising list for the default range (Google Trends: nothing to connect)
     case 'trending-prompts':
-      if (!s.connected) return { kind: 'connect', quiet: true, result: status('Not connected'), when: null }
-      return { kind: 'ok', result: { parts: s.parts ?? [part(s.rising, 'rising prompt')] }, when: null, whenLabel: s.period ?? null }
+      if (s.failed) return { kind: 'ok', result: status('Couldn’t load'), when: null }
+      if (!s.rising && !s.parts) return { kind: 'ok', result: status('Nothing rising right now'), when: s.lastReadAt ?? null }
+      return { kind: 'ok', result: { parts: s.parts ?? [part(s.rising, 'rising search', 'rising searches')] }, when: s.lastReadAt ?? null }
     case 'instant-reports':
       if (!s.reports) return { kind: 'never', result: status('No reports yet'), when: null }
       return { kind: 'ok', result: { parts: s.parts ?? [part(s.reports, 'report')] }, when: s.lastReportAt }
@@ -71,7 +77,7 @@ export function toolkitRows(tools, sums) {
     const action = t.id === 'instant-reports' && s.kind === 'never' ? 'Create' : ACTION[s.kind]
     // Connect and Reconnect go where the connection is made
     const href = (s.kind === 'connect' || s.kind === 'broken') && t.connectHref ? t.connectHref : t.href
-    return [{ ...t, ...s, href, when: s.when ? fmt(s.when) : s.whenLabel ?? null, action }]
+    return [{ ...t, ...s, href, when: s.when ? fmt(s.when) : null, action }]
   })
 }
 
@@ -80,7 +86,7 @@ export function toolkitView(state) {
   // a broken connection → not connected → never run; at most 3
   const attention = [
     ...tools.filter((t) => t.kind === 'broken').map((t) => ({ tool: t, sentence: BROKEN_SENTENCE[t.id], button: 'Reconnect' })),
-    ...tools.filter((t) => t.kind === 'connect' && !t.quiet).map((t) => ({ tool: t, sentence: CONNECT_SENTENCE[t.id], button: 'Connect' })),
+    ...tools.filter((t) => t.kind === 'connect').map((t) => ({ tool: t, sentence: CONNECT_SENTENCE[t.id], button: 'Connect' })),
     ...tools.filter((t) => t.kind === 'never').map((t) => ({ tool: t, sentence: NEVER[t.id]?.sentence, button: NEVER[t.id]?.button })),
   ].filter((r) => r.sentence).slice(0, 3)
   return { tools, attention }

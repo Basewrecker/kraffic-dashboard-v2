@@ -1733,38 +1733,44 @@ export const toolkitTools = [
   { id: 'integrations', section: 'Connect', name: 'Site Kit', prodName: 'Search & Analytics Connectors', icon: 'plug', href: '/more-tools/site-kit',
     desc: 'Search Console and Analytics data next to your AI visibility' },
   // owner, 2026-12-04: the rows are the tools that are live. Fact Check (was Evidence Vault; Entity & Hallucinations was
-  // the same thing), Sentiment, Trending prompts (was Action Mappings) and Instant reports (was Executive Reports), each
+  // the same thing), Sentiment, Content (was Content Intelligence), Trending prompts (was Action Mappings) and Instant reports (was Executive Reports), each
   // with its sidebar item's icon and page. The rows that were still "Coming soon" are gone.
   { id: 'fact-check', section: 'Analyze', name: 'Fact Check', icon: 'globe', href: '/website-facts', desc: 'Wrong or out-of-date claims AI engines make about your brand, checked against your site' },
-  { id: 'sentiment', section: 'Analyze', name: 'Sentiment', icon: 'gauge', href: '/sentiment', desc: 'How the pages AI engines cite talk about your brand' },
-  { id: 'trending-prompts', section: 'Improve', name: 'Trending prompts', icon: 'trending-up', href: '/trends?all=rising', connectHref: '/more-tools/site-kit', desc: 'Find trending prompts in Trends to win more visibility' },
+  { id: 'sentiment', section: 'Analyze', name: 'Sentiment', icon: 'gauge', href: '/sentiment', desc: 'How AI engines talk about your brand, and where the tone turns negative' },
+  // Content takes the place of "Content Intelligence" (the Content sidebar item's icon and page)
+  { id: 'content', section: 'Analyze', name: 'Content', icon: 'pen-line', href: '/opportunities/content', desc: 'Use your proprietary data to create content that performs' },
+  // #rising: Trends scrolls its Rising list into view (MarketTrends.jsx). Google Trends data: nothing to connect.
+  { id: 'trending-prompts', section: 'Improve', name: 'Trending prompts', icon: 'trending-up', href: '/trends#rising', desc: 'Find trending prompts in Trends to win more visibility' },
   { id: 'instant-reports', section: 'Report', name: 'Instant reports', icon: 'sparkles', href: '/reports', desc: 'Create instant reports in seconds' },
 ]
 
 // Each tool's summary, as the app's adapter gives it. null dates = never run / nothing made yet.
 //   integrations      connectedProviders [{ provider, status: 'CONNECTED' | 'ERROR' }], totalClicks, lastSyncAt
 //   fact-check        { lastRunAt, wrong, verified } (the app may send `parts` itself) · failed: the read failed
-//   sentiment         { lastRunAt, score (the Sentiment score, 0–100), opportunities (the Opportunities button's count) }
-//   trending-prompts  { connected (Search Console), rising, period: the named period the count is for }
+//   sentiment         { lastRunAt, positivePct, negativeSources }
+//   content           { lastRunAt, opportunities, drafts } · loading: its numbers are still being read in the background
+//   trending-prompts  { lastReadAt (the day Google Trends was last read), rising: Trends' Rising list for its default range }
 //   instant-reports   { reports, lastReportAt }
 const TK_FULL = {
   integrations: { connectedProviders: [], lastSyncAt: null },
   'fact-check': { lastRunAt: '2026-10-09', wrong: 3, verified: 12 },
-  sentiment: { lastRunAt: '2026-10-12', score: 75, opportunities: 13 }, // the Sentiment page's own score and Opportunities count
-  'trending-prompts': { connected: false },
+  sentiment: { lastRunAt: '2026-10-12', positivePct: 72, negativeSources: 3 },
+  content: { lastRunAt: '2026-10-13', opportunities: 53, drafts: 2 },
+  'trending-prompts': { lastReadAt: '2026-10-14', rising: 8 },
   'instant-reports': { reports: 4, lastReportAt: '2026-10-02' },
 }
 const TK_NEW = {
   integrations: { connectedProviders: [], lastSyncAt: null },
-  'fact-check': { lastRunAt: null }, sentiment: { lastRunAt: null },
-  'trending-prompts': { connected: false }, 'instant-reports': { reports: 0, lastReportAt: null },
+  'fact-check': { lastRunAt: null }, sentiment: { lastRunAt: null }, content: { loading: true },
+  'trending-prompts': { lastReadAt: '2026-10-14', rising: 0 }, 'instant-reports': { reports: 0, lastReportAt: null },
 }
 const TK_CONNECTED = { connectedProviders: [{ provider: 'GOOGLE_SEARCH_CONSOLE', status: 'CONNECTED' }, { provider: 'GOOGLE_ANALYTICS_4', status: 'CONNECTED' }], totalClicks: 1828, lastSyncAt: '2026-10-14' }
 const TK_HEALTHY = {
   ...TK_FULL,
   integrations: TK_CONNECTED,
   'fact-check': { lastRunAt: '2026-10-09', wrong: 0, verified: 3 },
-  'trending-prompts': { connected: true, rising: 8, period: 'Last 28 days' },
+  sentiment: { lastRunAt: '2026-10-12', positivePct: 91, negativeSources: 1 },
+  'trending-prompts': { lastReadAt: '2026-10-14', rising: 1 },
 }
 // broken: Search Console's connection stopped working (the one red dot); Fact Check's summary didn't load
 const TK_BROKEN = {
