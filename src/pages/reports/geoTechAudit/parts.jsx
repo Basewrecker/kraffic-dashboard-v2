@@ -4,7 +4,7 @@ import ActionMenu from '../../../components/audit/ActionMenu'
 import Sheet, { SheetItem } from '../../../components/ui/Sheet'
 import { FINDING_STATUSES, PRIORITY, plural } from '../../../data/geoTechAudit'
 
-// Shared pieces of the GEO Tech Audit page and its PDF view.
+// Shared pieces of the GEO Audit page and its PDF view.
 export const t2 = 'text-stone-600'
 export const t3 = 'text-stone-500'
 export const cardTitle = 'text-[15px] leading-5 font-semibold text-stone-900'

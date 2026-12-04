@@ -52,13 +52,13 @@ export function Header({ a, state, statuses, first, onRun, onRerun, pdf }) {
   const head = (
     <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
       <div className="min-w-0">
-        <div className="flex items-baseline gap-2.5"><h1 className="text-[22px] leading-7 font-bold tracking-[-0.02em] text-stone-900">GEO Tech Audit</h1><BetaTag tipAlign="left" className="-translate-y-[3px]" /></div>
+        <div className="flex items-baseline gap-2.5"><h1 className="text-[22px] leading-7 font-bold tracking-[-0.02em] text-stone-900">GEO Audit</h1><BetaTag tipAlign="left" className="-translate-y-[3px]" /></div>
         <a href={`https://${a.site.domain}`} target="_blank" rel="noreferrer" className={`inline-flex items-center gap-1 rounded ${sub} hover:text-stone-900 ${focus}`}>{a.site.domain}<ArrowUpRight size={13} aria-hidden /></a>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <span data-comments-slot="header" className="contents" />
         {report && <span className={`num hidden ${sub} lg:inline`}>Audited {a.date} · {a.pagesSampled} pages</span>}
-        {state === 'empty' && <button type="button" onClick={onRun} className={primary}><RefreshCw size={15} aria-hidden />Run GEO Tech Audit</button>}
+        {state === 'empty' && <button type="button" onClick={onRun} className={primary}><RefreshCw size={15} aria-hidden />Run GEO Audit</button>}
         {report && <button type="button" onClick={(e) => onRerun(e.currentTarget)} aria-haspopup="dialog" className={secondary}><RefreshCw size={15} aria-hidden />Re-run</button>}
         {report && <a href={pdf} onClick={linkClick(pdf)} className={secondary}><Download size={15} aria-hidden />Download PDF</a>}
         <Bellish />

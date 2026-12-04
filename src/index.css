@@ -1106,7 +1106,7 @@ html[data-theme="dark"] { --nc-unread: #3CCB7F; }
 }
 .nc-scroll { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 56px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 56px), transparent); }
 
-/* ---- GEO Tech Audit (src/pages/reports/geoTechAudit), round 2 (owner, 2026-12-02) ----------------------------------
+/* ---- GEO Audit (src/pages/reports/geoTechAudit), round 2 (owner, 2026-12-02) ----------------------------------
    Each area's own muted accent, for its icon tile and its dot in the side nav only. Green (--rep-up-*) only for
    Passed / Fixed / improving; red (--rep-down-*) for a worsening area; amber (--caution) for Medium findings. */
 :root { --area-crawlability: #5B63C9; --area-structure: #3A86BA; --area-onpage: #7A62C9; --area-social: #2B8F89; --area-performance: #6B7A90; --area-tile-mix: 13%; }

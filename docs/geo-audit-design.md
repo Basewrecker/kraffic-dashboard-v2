@@ -1,6 +1,10 @@
-# GEO Tech Audit — redesign (design/geo-audit)
+# GEO Audit — redesign (design/geo-audit)
 
-The owner's redesign of the app's GEO Tech Audit page (`/reports/technical-geo-audit`; named "Technical GEO Audit"
+> **Name (owner, 2026-12-04):** the page is "GEO Audit" everywhere: sidebar (Optimize, directly below Site Audit, the
+> Radar icon), page title, tab title, empty state ("Run GEO Audit"), report heading and the PDF's title and footers. It
+> was "GEO Tech Audit" (2026-12-02) and "Technical GEO Audit" before that. The address stays `/reports/technical-geo-audit`.
+
+The owner's redesign of the app's GEO Audit page (`/reports/technical-geo-audit`; named "Technical GEO Audit"
 until the owner's ruling of 2026-12-02, app commit 1df7ed71). The mock didn't have this page; it now does, redesigned.
 **Site Audit (`/audit`) is unchanged.** Nothing here goes to the app until the owner approves the screenshots.
 
@@ -10,9 +14,9 @@ The app's page (`components/mock/pages/reports/TechnicalGeoAuditPage.jsx`) rende
 Georgia serif headings, hex colours, a bordered table, one long sheet. The redesign keeps the app's data and its order,
 and draws it like the rest of the dashboard:
 
-- **Header like every page**: "GEO Tech Audit" + Beta, one-line subtitle, meta line "Audited Dec 2 · 11 pages sampled ·
+- **Header like every page**: "GEO Audit" + Beta, one-line subtitle, meta line "Audited Dec 2 · 11 pages sampled ·
   financeofamerica.com"; Re-run (asks first) and Download PDF on the right, then the bell after a hairline.
-- **Empty**: one action, the header's "Run GEO Tech Audit". The body names what it reads, the five areas as a compact
+- **Empty**: one action, the header's "Run GEO Audit". The body names what it reads, the five areas as a compact
   list, how long it takes, and that results stay here and download as a PDF.
 - **Running**: a progress bar and the pages checked so far (the one being checked last).
 - **Summary band** (the one strong element): open findings with a priority split (High 2 · Medium 7 · Low 1), open
@@ -105,11 +109,11 @@ button. Ids are the finding ids above plus `urlKey` page keys, so they survive a
 
 `/reports/technical-geo-audit/pdf`: a toolbar (back to the page, "n pages · A4", Print or save as PDF), then A4 sheets
 (794 × 1123 px, 48px margins). Sheet 1: the workspace's logo and name (the agency's, `store/workspace` `agency`: PTA
-Agency), "Prepared for Finance of America", "GEO Tech Audit", the subtitle and meta line, the summary band with Since
+Agency), "Prepared for Finance of America", "GEO Audit", the subtitle and meta line, the summary band with Since
 last audit (Fixed listed). Then Findings, area by area, each finding in a card with every part open and every page
-listed, then Passed checks. Each sheet's footer: "PTA Agency · GEO Tech Audit · Finance of America" and "Page n of N".
+listed, then Passed checks. Each sheet's footer: "PTA Agency · GEO Audit · Finance of America" and "Page n of N".
 Blocks are measured after fonts load and packed onto sheets; an area heading stays with its first finding. Printing
-drops the toolbar and puts one sheet per page (`@page A4, margin 0`); the tab title, "GEO Tech Audit — Finance of
+drops the toolbar and puts one sheet per page (`@page A4, margin 0`); the tab title, "GEO Audit — Finance of
 America", names the file.
 
 ## Where the mock now differs from the app's page
@@ -183,7 +187,7 @@ section titles 18/600, big numbers 26–32/600 tabular, labels regular and muted
 7. **Passed checks** — "8 of 18 checks passed" with a green ring; open: a grid of green-check chips.
 8. **Next steps** — starter cards for actions the page has: Review findings, Download PDF, Re-run the audit. ("Compare
    with last audit" is left out: there is no compare view; Since last audit is the comparison.)
-9. **Empty state** — "Run GEO Tech Audit" in the header only; a 2 × 3 grid of starter cards (one per area: what we
+9. **Empty state** — "Run GEO Audit" in the header only; a 2 × 3 grid of starter cards (one per area: what we
    check, about how long; and "What you'll get"); arrow keys move between them.
 
 Colour: green (`--rep-up-*`) only for Passed / Fixed / an improving change; red for High, a worsening change and the

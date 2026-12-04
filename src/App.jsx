@@ -114,7 +114,7 @@ export default function App() {
   // app-loading (before the sidebar draws) · loading · error · notfound · cookies
   const state = new URLSearchParams(window.location.search).get('state')
   if (state === 'app-loading') return <AppLoading />
-  // the GEO Tech Audit's print view: a document of its own (A4 sheets, no sidebar)
+  // the GEO Audit's print view: a document of its own (A4 sheets, no sidebar)
   if (path === '/reports/technical-geo-audit/pdf') return <GeoTechAuditPdf />
   const body = state === 'loading' ? <PageLoading />
     : state === 'error' ? <PageError message="The server didn’t answer in time. Check your connection, then try again." onRetry={() => {}} />

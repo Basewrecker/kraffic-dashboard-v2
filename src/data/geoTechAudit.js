@@ -1,4 +1,4 @@
-// GEO Tech Audit (/reports/technical-geo-audit): a sample report in the shape the app's report builder returns
+// GEO Audit (/reports/technical-geo-audit): a sample report in the shape the app's report builder returns
 // (app_kraffic.ai lib/technical-geo-audit.js runTechnicalGeoAudit → POST /api/reports/technical-geo-audit { report }),
 // and the pure functions that turn it into what the page shows. Unit tests: data/geoTechAudit.test.js.
 //

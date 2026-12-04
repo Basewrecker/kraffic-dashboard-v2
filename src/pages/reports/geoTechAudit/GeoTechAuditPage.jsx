@@ -18,7 +18,7 @@ import {
 import { productName } from '../../../store/workspace'
 import { linkClick } from '../../../router'
 
-// /reports/technical-geo-audit — "GEO Tech Audit" (owner, 2026-12-02; sidebar: Optimize, after Site Audit, Beta).
+// /reports/technical-geo-audit — "GEO Audit" (owner, 2026-12-02; sidebar: Optimize, after Site Audit, Beta).
 // Round 3 (owner, 2026-12-02): Fact Check's header with the AI summary as its headline and a row of big stats; a
 // toolbar (Board · List · Review, Filter, Ordering, the area chips); the findings as a board (To fix · In progress ·
 // For review · Fixed), a card opens the finding's panel with its activity. List = round 2's sections; Review = the deck.
@@ -56,7 +56,7 @@ export default function GeoTechAuditPage() {
   const state = STATES.includes(q.get('audit')) ? q.get('audit') : 'report'
   const first = q.get('first') === '1'
   const a = useMemo(() => getGeoTechAudit(first), [first])
-  useEffect(() => { document.title = `GEO Tech Audit · ${productName()}` }, [])
+  useEffect(() => { document.title = `GEO Audit · ${productName()}` }, [])
   const [toastNode, toast] = useToast({ position: 'center' })
   const [confirm, setConfirm] = useState(null)
   const [team, dispatch] = useReducer(reducer, undefined, initial)
@@ -73,7 +73,7 @@ export default function GeoTechAuditPage() {
       setJustConfirmed(new Set(Object.keys(r.patch).filter((id) => r.patch[id] === 'fixed')))
     }
     setParams({ audit: null, at: null, rerun: null })
-    toast('GEO Tech Audit finished')
+    toast('GEO Audit finished')
   }, [toast, a, team.statuses])
   const at = q.get('at') != null ? Math.max(0, Math.min(geoTechAuditRun.pagesPlanned, Number(q.get('at')) || 0)) : null
   const pdf = `${PAGE_PATH}/pdf${first ? '?first=1' : ''}`
@@ -84,13 +84,13 @@ export default function GeoTechAuditPage() {
       {state === 'empty' ? <EmptyStarter site={a.site} />
         : state === 'running' ? <RunningAudit site={a.site} at={at} onDone={done} previousDate={q.get('rerun') ? a.date : null} />
           : (
-            <ErrorBoundary resetKey={first ? 'first' : 'report'} name="GEO Tech Audit">
+            <ErrorBoundary resetKey={first ? 'first' : 'report'} name="GEO Audit">
               <Report key={first ? 'first' : 'report'} a={a} q={q} team={team} dispatch={dispatch} toast={toast} pdf={pdf} justConfirmed={justConfirmed}
                 onRerun={(el) => setConfirm(el)} />
             </ErrorBoundary>
           )}
       {confirm && (
-        <ConfirmPopover anchor={confirm} title="Re-run the GEO Tech Audit?" confirmLabel="Re-run"
+        <ConfirmPopover anchor={confirm} title="Re-run the GEO Audit?" confirmLabel="Re-run"
           body={`It reads ${a.pagesSampled} pages again and takes about ${geoTechAuditRun.minutes} minutes. Findings it no longer finds move to Fixed.`}
           onConfirm={() => { setConfirm(null); run() }} onCancel={() => setConfirm(null)} />
       )}

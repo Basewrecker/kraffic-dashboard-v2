@@ -27,7 +27,7 @@ export default function ReportsRouter() {
   }, [rest])
   if (rest === 'all') return <AllReports />
   if (rest === 'scheduled') return <ScheduledPage />
-  // as the app (owner, 2026-12-02): the GEO Tech Audit, its own page (the tab title is the page's)
+  // as the app (owner, 2026-12-02): the GEO Audit, its own page (the tab title is the page's)
   if (rest === 'technical-geo-audit') return <GeoTechAuditPage />
   return <ReportThread rest={rest} />
 }

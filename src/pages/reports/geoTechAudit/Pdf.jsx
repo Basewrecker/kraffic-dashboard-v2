@@ -10,12 +10,12 @@ import { agency } from '../../../store/workspace'
 import { linkClick } from '../../../router'
 import { scaled, uiScale } from '@/lib/ui-scale'
 
-// /reports/technical-geo-audit/pdf — the GEO Tech Audit as a printable document: the report's structure (summary,
+// /reports/technical-geo-audit/pdf — the GEO Audit as a printable document: the report's structure (summary,
 // since last audit, findings by area, passed checks) with every finding open, on A4 sheets branded with the
 // workspace's own logo and name (the agency's, from the workspace; never the product's mark). Light only (it's paper).
 // On screen: a toolbar (back, Print or save as PDF) over the sheets; printing drops the toolbar and puts one sheet per
 // page. ?first=1: the first audit. The blocks are measured once (after the fonts load) and packed onto pages; a
-// heading stays with what follows it. The print's file name comes from the tab title: "GEO Tech Audit — <brand>".
+// heading stays with what follows it. The print's file name comes from the tab title: "GEO Audit — <brand>".
 export const PAGE_PATH = '/reports/technical-geo-audit'
 const A4 = { w: 794, h: 1123 } // px at 96 dpi
 const PAD = 48
@@ -28,7 +28,7 @@ export default function GeoTechAuditPdf() {
   const a = useMemo(() => getGeoTechAudit(first), [first])
   const site = a.site
   const ws = agency
-  useEffect(() => { document.title = `GEO Tech Audit — ${site.name}` }, [site.name])
+  useEffect(() => { document.title = `GEO Audit — ${site.name}` }, [site.name])
   // paper is light: the page switches to the light theme while it's open
   useEffect(() => {
     const html = document.documentElement
@@ -66,7 +66,7 @@ export default function GeoTechAuditPdf() {
   const sheet = { width: scaled(A4.w), height: scaled(A4.h), padding: `${scaled(PAD)} ${scaled(PAD)} 0` }
   const footer = (n, of) => (
     <div className={`absolute inset-x-0 bottom-0 flex items-center justify-between border-t border-line text-[12px] leading-4 ${t3}`} style={{ height: scaled(FOOT), margin: `0 ${scaled(PAD)} ${scaled(PAD / 2)}` }}>
-      <span>{ws.name} · GEO Tech Audit · {site.name}</span>
+      <span>{ws.name} · GEO Audit · {site.name}</span>
       <span className="tabular-nums">Page {n} of {of}</span>
     </div>
   )
@@ -77,7 +77,7 @@ export default function GeoTechAuditPdf() {
       <div className="pdf-bar sticky top-0 z-10 flex h-14 items-center justify-between gap-3 border-b border-line bg-surface px-4 md:px-6">
         <a href={`${PAGE_PATH}${first ? '?first=1' : ''}`} onClick={linkClick(`${PAGE_PATH}${first ? '?first=1' : ''}`)}
           className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-[14px] leading-5 font-medium text-stone-700 outline-none hover:bg-tint hover:text-stone-900 focus-visible:ring-2 focus-visible:ring-focus">
-          <ArrowLeft size={16} aria-hidden />GEO Tech Audit
+          <ArrowLeft size={16} aria-hidden />GEO Audit
         </a>
         <span className={`hidden text-[13px] leading-[18px] tabular-nums md:block ${t2}`}>{pages ? plural(pages.length, 'page') : 'Laying out…'} · A4</span>
         <button type="button" onClick={() => window.print()} className={inkBtn}><Printer size={14} aria-hidden />Print or save as PDF</button>
@@ -115,7 +115,7 @@ function buildBlocks(a, site, ws) {
         </span>
         <span className={`text-[13px] leading-[18px] tabular-nums ${t3}`}>Prepared for {site.name}</span>
       </div>
-      <h1 className="mt-8 text-h1 text-stone-900">GEO Tech Audit</h1>
+      <h1 className="mt-8 text-h1 text-stone-900">GEO Audit</h1>
       <p className="mt-1 text-body text-stone-600">Crawlability, site structure, on-page metadata, social sharing and performance for {site.name}</p>
       <p className={`mt-1 text-[13px] leading-[18px] tabular-nums ${t3}`}>Audited {a.date} · {a.pagesSampled} pages sampled · {site.domain}</p>
     </div>
